@@ -1,13 +1,35 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hadoop eğitimi: Spark</title><link rel="stylesheet" href="style.css"></head><body>
-<nav><b>Günler</b><a href="index.html">1. HDFS ve YARN</a><a href="gun2.html">2. Hive ve Trino</a><a href="gun3.html">3. Spark</a><b>Bu gün</b><a href="#kavram">Kim ne yapar</a><a href="#a1">1. Aç</a><a href="#a2">2. Planı oku</a><a href="#a3">3. Skew</a><a href="#a4">4. Worker düşür</a><a href="#a5">5. History Server</a><a href="#sorun">Sorun çıkarsa</a><a href="#soru">Kendini sına</a></nav>
+<title>Gün 3: Spark</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>Günler</b><a href="index.html">1. HDFS ve YARN</a><a href="gun2.html">2. Hive ve Trino</a><a href="gun3.html">3. Spark</a><a href="gun4.html">4. Kafka</a><b>Anla</b><a href="#kavram">Kim ne yapar</a><a href="#sistem">Kurduğumuz sistem</a><a href="#akis">Bir iş nasıl çalışır</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Aç ve doğrula</a><a href="#a2">2. Planı oku</a><a href="#a3">3. Dengesizlik (skew)</a><a href="#a4">4. Bir worker'ı düşür</a><a href="#a5">5. History Server</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#soru">Kendini sına</a></nav>
 <main>
 <section id="ozet"><h1>3. gün: Spark</h1>
 <p>Büyük veriyi birden fazla işçiye bölerek işle. Planı oku, dengesizliği gör, bir işçiyi düşür.</p></section>
 <section id="kavram"><h2>Kim ne yapar</h2>
 <table><tr><th>Kavram</th><th>Anlamı</th></tr><tr><td>Driver</td><td>Programını çalıştırır, planı yapar, görevleri dağıtır.</td></tr><tr><td>Executor</td><td>Worker üzerinde görevleri çalıştırır.</td></tr><tr><td>Partition</td><td>Verinin bir parçası; bir görev bir partition işler.</td></tr><tr><td>Transformation</td><td>join, groupBy gibi adımlar. Yalnız plan kurar.</td></tr><tr><td>Action</td><td>show, write gibi adımlar. İş o zaman çalışır.</td></tr><tr><td>Shuffle</td><td>Aynı anahtarlı satırların ağ üzerinden bir araya getirilmesi. Pahalıdır.</td></tr></table>
 <div class="card">Bu lab Spark'ın kendi küme yöneticisini (standalone) kullanır. Hadoop kümelerinde Spark çoğunlukla YARN üzerinde çalışır; driver ve executor mantığı aynıdır.</div></section>
+<section id="sistem"><h2>Kurduğumuz sistem</h2>
+<div class="card" style="text-align:center">
+<div><div class="node">Master<br><small>localhost:8081</small></div><div class="node">History Server<br><small>localhost:18080</small></div></div>
+<div style="color:var(--mut)">↕ görevler ve event log ↕</div>
+<div><div class="node">Worker 1</div><div class="node">Worker 2</div><div class="node">NameNode</div><div class="node">DataNode 1</div><div class="node">DataNode 2</div></div></div>
+</section>
+<section id="akis"><h2>Bir iş nasıl çalışır</h2>
+<div class="grid"><div class="card"><h3>Plan</h3>Driver transformation'ları toplar.</div><div class="card"><h3>Stage</h3>Her shuffle yeni bir aşama başlatır.</div><div class="card"><h3>Task</h3>Her partition için bir görev, executor üzerinde.</div><div class="card"><h3>Yaz</h3>Sonuç Parquet olarak HDFS'e gider.</div></div>
+</section>
+<section id="ekran"><h2>Arayüzler</h2>
+<h3>Spark master</h3><p>İki worker ALIVE, biten iş listede.</p><img src="img/spark-master.png" alt="Spark master">
+<h3>History Server</h3><p>Kapanmış işlerin kayıtları.</p><img src="img/spark-history.png" alt="History Server">
+<h3>Stages</h3><p>Aşama süreleri ve Shuffle Read / Write.</p><img src="img/spark-stages.png" alt="Stages">
+</section>
+<section id="sim"><h2>Arıza simülatörü</h2>
+<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<div data-sim="spark"></div></section>
+<section id="hazirlik"><h2>Hazırlık</h2>
+<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<pre><code>git pull
+cd day03-spark</code></pre>
+<p>İlk açılışta yaklaşık 1 GB imaj iner.</p></section>
 <section id="a1"><h2>1. Aç ve doğrula</h2>
 <p>Önceki günlerin kümesi açıksa önce kapat.</p><pre><code>cd day03-spark
 ./proof.sh</code></pre>
@@ -41,6 +63,4 @@
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Driver ile executor farkı?</summary>Driver planlar ve görev dağıtır; executor görevleri çalıştırır ve veriyi tutar.</details><details><summary>Neden transformation hemen çalışmaz?</summary>Spark bütün planı görüp optimize etmek için action bekler.</details><details><summary>Shuffle neden pahalı?</summary>Disk yazma, ağ aktarımı ve sıralama gerektirir.</details><details><summary>Bir görev diğerlerinden çok uzun sürüyorsa?</summary>Önce skew'den şüphelen: Spark UI'da görev başına okunan veriye bak.</details><details><summary>Worker ölürse iş neden kaybolmaz?</summary>Spark her parçanın nasıl üretildiğini (lineage) bilir ve kayıp görevleri başka executor'da yeniden hesaplar.</details></section>
 </main>
-<script>
-document.querySelectorAll('pre:not(.out)').forEach(p=>{const t=p.querySelector('code').textContent,b=document.createElement('button');b.textContent='kopyala';b.onclick=()=>{navigator.clipboard.writeText(t);b.textContent='kopyalandı'};p.appendChild(b)});
-</script></body></html>
+<script src="app.js"></script></body></html>

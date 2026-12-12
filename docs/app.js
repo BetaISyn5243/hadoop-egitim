@@ -1,0 +1,42 @@
+document.querySelectorAll('pre:not(.out)').forEach(p => {
+  const t = p.querySelector('code').textContent, b = document.createElement('button');
+  b.textContent = 'kopyala';
+  b.onclick = () => { navigator.clipboard.writeText(t); b.textContent = 'kopyalandı'; };
+  p.appendChild(b);
+});
+
+// Failure simulators: <div data-sim="name"></div>. Click a box to stop or start it.
+const SIMS = {
+  hdfs: { nodes: ['DataNode 1', 'DataNode 2'], inside: ['A', 'B'],
+    say: u => [ 'Hiç kopya erişilemiyor: okuma başarısız. Diskler sağlamsa düğümler açılınca veri döner.',
+      'Eksik kopya: veri okunuyor ama bir arıza daha olursa erişilemez.', 'Sağlıklı: her bloğun 2 kopyası var.' ][u.filter(Boolean).length] },
+  hive: { nodes: ['Metastore', 'HiveServer2', 'Trino', 'HDFS'],
+    say: ([meta, hs2, trino, hdfs]) => !meta ? 'Metastore kapalı: motorlar tablo tanımını bulamaz. Dosyalar HDFS\'te durur.'
+      : !hdfs ? 'HDFS kapalı: tablo tanımları görünür ama veri okunamaz.'
+      : !hs2 && !trino ? 'İki sorgu motoru da kapalı: veri duruyor, sorgulayan yok.'
+      : !hs2 ? 'Hive yok, Trino çalışır.' : !trino ? 'Trino yok, Hive çalışır.' : 'Sağlıklı: iki motor da aynı veriyi okur.' },
+  spark: { nodes: ['Worker 1', 'Worker 2'], inside: ['görev', 'görev'],
+    say: u => [ 'İşçi yok: iş kaynak bekler.', 'Tek işçi: kaybolan görevler burada yeniden çalışır, iş uzar ama biter.',
+      'Sağlıklı: görevler iki işçiye dağılır.' ][u.filter(Boolean).length] },
+  kafka: { nodes: ['Broker 1', 'Broker 2', 'Broker 3'], inside: ['kopya'],
+    say: u => { const n = u.filter(Boolean).length; return n === 3 ? 'Sağlıklı: her partition 3 kopyalı.'
+      : n === 2 ? 'ISR 2: yazma sürer (min.insync.replicas=2).' : 'Yazma durur: acks=all için yeterli kopya ve controller çoğunluğu yok.'; } },
+};
+document.querySelectorAll('[data-sim]').forEach(root => {
+  const sim = SIMS[root.dataset.sim], up = sim.nodes.map(() => true);
+  const row = document.createElement('div'), note = document.createElement('div');
+  row.style.textAlign = 'center'; note.className = 'card'; root.append(row, note);
+  const draw = () => {
+    row.innerHTML = '';
+    sim.nodes.forEach((name, i) => {
+      const e = document.createElement('button');
+      e.className = 'node' + (up[i] ? '' : ' dead'); e.style.background = 'transparent'; e.style.color = 'inherit';
+      const inside = (sim.inside || []).map(x => '<span class="blk">' + x + '</span>').join('');
+      e.innerHTML = name + '<br>' + (up[i] ? inside || 'açık' : 'kapalı');
+      e.onclick = () => { up[i] = !up[i]; draw(); };
+      row.appendChild(e);
+    });
+    note.textContent = sim.say(up);
+  };
+  draw();
+});

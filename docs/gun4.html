@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gün 4: Kafka</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>Günler</b><a href="index.html">1. HDFS ve YARN</a><a href="gun2.html">2. Hive ve Trino</a><a href="gun3.html">3. Spark</a><a href="gun4.html">4. Kafka</a><b>Anla</b><a href="#kavram">Kim ne yapar: postane gibi düşün</a><a href="#sistem">Kurduğumuz sistem</a><a href="#akis">Bir mesaja ne olur</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Aç ve doğrula</a><a href="#a2">2. Lag oluştur</a><a href="#a3">3. İkinci consumer (rebalance)</a><a href="#a4">4. Bir broker düşür</a><a href="#a5">5. İkinci broker'ı da düşür</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>4. gün: Kafka</h1>
+<p>Üç broker'lı bir küme kur, mesaj üret ve tüket, gecikmeyi (lag) izle, broker düşür.</p>
+<div class="card">Bu gün HDFS kullanmaz; kendi başına çalışır.</div></section>
+<section id="kavram"><h2>Kim ne yapar: postane gibi düşün</h2>
+<table><tr><th>Kavram</th><th>Postanede</th><th>Gerçekte</th></tr><tr><td>Topic</td><td>Posta kutusu türü</td><td>Mesajların adlandırılmış akışı.</td></tr><tr><td>Partition</td><td>Sıralı raf</td><td>Sıra yalnız partition içinde korunur.</td></tr><tr><td>Offset</td><td>Raftaki sıra numarası</td><td>Tüketicinin nerede kaldığı.</td></tr><tr><td>Broker</td><td>Şube</td><td>Partition'ları tutan sunucu.</td></tr><tr><td>Consumer group</td><td>Aynı işi yapan ekip</td><td>Partition'lar üyelere paylaştırılır.</td></tr><tr><td>ISR</td><td>Güncel yedekler</td><td>Liderle senkron kopyalar.</td></tr></table></section>
+<section id="sistem"><h2>Kurduğumuz sistem</h2>
+<div class="card" style="text-align:center">
+<div><div class="node">app (Python producer/consumer)</div><div class="node">Kafka UI<br><small>localhost:8082</small></div></div>
+<div style="color:var(--mut)">↕ üret, tüket, izle ↕</div>
+<div><div class="node">Broker 1</div><div class="node">Broker 2</div><div class="node">Broker 3</div></div></div>
+</section>
+<section id="akis"><h2>Bir mesaja ne olur</h2>
+<div class="grid"><div class="card"><h3>1. Anahtar</h3>Şehir adı partition'ı belirler.</div><div class="card"><h3>2. Kopyala</h3>Lider yazar, diğer iki broker kopyalar.</div><div class="card"><h3>3. Onay</h3><code>acks=all</code>: ISR yazınca onay gelir.</div><div class="card"><h3>4. Tüket</h3>Consumer işler, sonra offset kaydeder (at-least-once).</div></div>
+</section>
+<section id="ekran"><h2>Arayüzler</h2>
+<h3>Topic</h3><p>3 partition, replication 3, In Sync Replicas 9/9.</p><img src="img/kafka-topic.png" alt="Topic">
+<h3>Consumer group</h3><p>Durum STABLE, toplam lag 0.</p><img src="img/kafka-group.png" alt="Consumer group">
+</section>
+<section id="sim"><h2>Arıza simülatörü</h2>
+<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<div data-sim="kafka"></div></section>
+<section id="hazirlik"><h2>Hazırlık</h2>
+<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<pre><code>git pull
+cd day04-kafka</code></pre>
+<p>İlk açılışta yaklaşık 1 GB imaj iner.</p>
+</section>
+<section id="a1"><h2>1. Aç ve doğrula</h2>
+<pre><code>./proof.sh</code></pre>
+<p>Beklenen: üç partition, <code>sent=3000 failed=0</code> ve sonunda her partition için <code>LAG 0</code>.</p>
+</section>
+<section id="a2"><h2>2. Lag oluştur</h2>
+<p>Consumer'ı durdur, mesaj bas, gecikmeyi oku.</p>
+<pre><code>docker compose restart app
+docker compose exec app python producer.py 6000
+docker compose exec kafka-1 /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka-1:9092 --describe --group faturalama</code></pre>
+<p>LAG sütunu toplam 6000 olur: üretilen ile işlenen arasındaki fark.</p>
+</section>
+<section id="a3"><h2>3. İkinci consumer (rebalance)</h2>
+<pre><code>docker compose up -d --scale app=2
+docker compose exec -d --index 1 app sh -c "python consumer.py &gt; /tmp/c.log"
+docker compose exec -d --index 2 app sh -c "python consumer.py &gt; /tmp/c.log"
+sleep 12
+docker compose exec --index 1 app grep partitions /tmp/c.log
+docker compose exec --index 2 app grep partitions /tmp/c.log</code></pre>
+<p>Partition'lar ikiye bölünür:</p>
+<pre class="out">partitions=[2]
+partitions=[0, 1]</pre>
+<p>Sonra birini durdur:</p>
+<pre><code>docker stop day04-kafka-app-2
+sleep 10
+docker compose exec --index 1 app grep partitions /tmp/c.log</code></pre>
+<pre class="out">partitions=[0, 1, 2]</pre>
+<p>3 partition olduğu için 3'ten fazla consumer boşta bekler.</p>
+</section>
+<section id="a4"><h2>4. Bir broker düşür</h2>
+<pre><code>docker compose stop kafka-3
+sleep 12
+docker compose exec kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:9092 --describe --topic siparisler
+docker compose exec app python producer.py 300</code></pre>
+<pre class="out">Isr: 1,2
+sent=300 failed=0</pre>
+<p>Lideri düşen partition'a yeni lider seçilir, ISR küçülür, yazma sürer.</p>
+</section>
+<section id="a5"><h2>5. İkinci broker'ı da düşür</h2>
+<pre><code>docker compose stop kafka-2
+sleep 12
+docker compose exec app python producer.py 30</code></pre>
+<pre class="out">sent=0 failed=30 error=_MSG_TIMED_OUT</pre>
+<p>Tek kopya kaldı: <code>min.insync.replicas=2</code> sağlanmıyor. Üç düğümlü KRaft controller çoğunluğu da kayboldu.</p>
+<pre><code>docker compose start kafka-2 kafka-3
+sleep 30
+docker compose exec app python producer.py 300
+docker compose exec kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:9092 --describe --topic siparisler
+docker compose down -v</code></pre>
+<pre class="out">sent=300 failed=0
+Isr: 1,2,3</pre>
+</section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td>Lag sürekli büyüyor</td><td>Consumer yaşıyor mu, işlem süresi, partition sayısı.</td></tr><tr><td>Sürekli rebalance</td><td>İşlem süresi <code>max.poll.interval.ms</code> değerini aşıyor olabilir.</td></tr><tr><td><code>_MSG_TIMED_OUT</code></td><td>ISR ve broker durumu: <code>--describe</code></td></tr></table></section>
+<section id="soru"><h2>Kendini sına</h2>
+<p>Önce kendin cevapla, sonra aç.</p>
+<details><summary>Sıra nerede garanti edilir?</summary>Yalnız bir partition içinde.</details><details><summary>at-least-once ile at-most-once farkı?</summary>Offset'i işlemden sonra kaydedersen tekrar okuma olabilir; önce kaydedersen mesaj kaybolabilir.</details><details><summary>acks=all tek başına yeter mi?</summary>Hayır; <code>min.insync.replicas</code> ile birlikte anlamlıdır.</details><details><summary>Lag büyüyorsa ne yaparsın?</summary>Nedeni bul (hata, yavaşlık, dengesiz anahtar), consumer'ı partition sayısına kadar artır, gerekirse partition ekle (anahtar eşlemesi değişir).</details></section>
+</main>
+<script src="app.js"></script></body></html>

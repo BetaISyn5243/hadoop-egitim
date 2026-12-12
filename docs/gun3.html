@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hadoop eğitimi: Spark</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>Günler</b><a href="index.html">1. HDFS ve YARN</a><a href="gun2.html">2. Hive ve Trino</a><a href="gun3.html">3. Spark</a><b>Bu gün</b><a href="#kavram">Kim ne yapar</a><a href="#a1">1. Aç</a><a href="#a2">2. Planı oku</a><a href="#a3">3. Skew</a><a href="#a4">4. Worker düşür</a><a href="#a5">5. History Server</a><a href="#sorun">Sorun çıkarsa</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>3. gün: Spark</h1>
+<p>Büyük veriyi birden fazla işçiye bölerek işle. Planı oku, dengesizliği gör, bir işçiyi düşür.</p></section>
+<section id="kavram"><h2>Kim ne yapar</h2>
+<table><tr><th>Kavram</th><th>Anlamı</th></tr><tr><td>Driver</td><td>Programını çalıştırır, planı yapar, görevleri dağıtır.</td></tr><tr><td>Executor</td><td>Worker üzerinde görevleri çalıştırır.</td></tr><tr><td>Partition</td><td>Verinin bir parçası; bir görev bir partition işler.</td></tr><tr><td>Transformation</td><td>join, groupBy gibi adımlar. Yalnız plan kurar.</td></tr><tr><td>Action</td><td>show, write gibi adımlar. İş o zaman çalışır.</td></tr><tr><td>Shuffle</td><td>Aynı anahtarlı satırların ağ üzerinden bir araya getirilmesi. Pahalıdır.</td></tr></table>
+<div class="card">Bu lab Spark'ın kendi küme yöneticisini (standalone) kullanır. Hadoop kümelerinde Spark çoğunlukla YARN üzerinde çalışır; driver ve executor mantığı aynıdır.</div></section>
+<section id="a1"><h2>1. Aç ve doğrula</h2>
+<p>Önceki günlerin kümesi açıksa önce kapat.</p><pre><code>cd day03-spark
+./proof.sh</code></pre>
+<p>Beklenen:</p><pre class="out">|    city| orders|  revenue|
+|Istanbul|4000000|198000000|
+|   Konya| 250000| 15000000|
+|   Bursa| 250000| 14750000|
+|   Izmir| 250000| 12500000|
+|  Ankara| 250000| 12250000|</pre>
+<p>Arayüzler: küme <code>localhost:8081</code>, biten işler <code>localhost:18080</code>, çalışan iş <code>localhost:4040</code> (yalnız iş sürerken).</p></section>
+<section id="a2"><h2>2. Planı oku</h2>
+<p><code>jobs/satis.py</code> aynı birleştirmeyi iki şekilde planlar:</p><table><tr><th>Planda yazan</th><th>Ne oluyor</th></tr><tr><td><code>BroadcastHashJoin</code></td><td>Küçük tablo her executor'a kopyalanır, büyük tablo yerinde kalır.</td></tr><tr><td><code>SortMergeJoin</code> + <code>Exchange</code></td><td>İki taraf da anahtara göre shuffle edilir.</td></tr></table><p><code>Exchange</code> gördüğün her yer bir shuffle'dır.</p></section>
+<section id="a3"><h2>3. Dengesizlik (skew)</h2>
+<p>Satırların %80'i tek şehirde. Şehre göre bölünce:</p><pre class="out">|partition|  count|
+|        0| 250000|
+|        3| 250000|
+|        4| 250000|
+|        5|4250000|</pre>
+<p>Bir görev diğerlerinin 17 katı satır alır; iş en yavaş görev kadar sürer. Çareler: küçük tarafı broadcast etmek, AQE skew join, anahtara rastgele ek (salting).</p><p>5 numaralı parçada 4.250.000 satır var, çünkü İstanbul ile birlikte bir küçük şehir daha aynı parçaya düştü.</p></section>
+<section id="a4"><h2>4. Bir worker'ı düşür</h2>
+<p>Birinci terminal:</p><pre><code>docker compose exec spark-master /opt/spark/bin/spark-submit /jobs/yavas.py</code></pre>
+<p>20 saniye sonra ikinci terminal:</p><pre><code>docker stop day03-spark-spark-worker-2</code></pre>
+<p>Logda <code>Lost executor</code> görünür, görevler kalan işçide yeniden çalışır ve sonuç yine doğru çıkar:</p><pre class="out">RESULT 780</pre>
+<pre><code>docker start day03-spark-spark-worker-2</code></pre>
+</section>
+<section id="a5"><h2>5. History Server</h2>
+<p><code>localhost:18080</code> adresinde <code>satis</code> işini aç. <b>Stages</b> sekmesinde bir aşamaya gir; görev süreleri ve "Shuffle Read" sütunlarını karşılaştır.</p><pre><code>docker compose down -v</code></pre>
+</section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td><code>Initial job has not accepted any resources</code></td><td>Worker yok ya da bellek yetmiyor: <code>localhost:8081</code></td></tr><tr><td>History Server açılmıyor</td><td>HDFS'te <code>/spark-logs</code> yok. <code>proof.sh</code> sırayı doğru kurar.</td></tr><tr><td>Executor OOM</td><td>Skew ve partition sayısına bak, sonra <code>spark.executor.memory</code>.</td></tr></table></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Driver ile executor farkı?</summary>Driver planlar ve görev dağıtır; executor görevleri çalıştırır ve veriyi tutar.</details><details><summary>Neden transformation hemen çalışmaz?</summary>Spark bütün planı görüp optimize etmek için action bekler.</details><details><summary>Shuffle neden pahalı?</summary>Disk yazma, ağ aktarımı ve sıralama gerektirir.</details><details><summary>Bir görev diğerlerinden çok uzun sürüyorsa?</summary>Önce skew'den şüphelen: Spark UI'da görev başına okunan veriye bak.</details><details><summary>Worker ölürse iş neden kaybolmaz?</summary>Spark her parçanın nasıl üretildiğini (lineage) bilir ve kayıp görevleri başka executor'da yeniden hesaplar.</details></section>
+</main>
+<script>
+document.querySelectorAll('pre:not(.out)').forEach(p=>{const t=p.querySelector('code').textContent,b=document.createElement('button');b.textContent='kopyala';b.onclick=()=>{navigator.clipboard.writeText(t);b.textContent='kopyalandı'};p.appendChild(b)});
+</script></body></html>

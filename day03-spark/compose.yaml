@@ -1,0 +1,29 @@
+# HDFS comes from day 1; this adds a standalone Spark cluster and a history server.
+x-spark: &spark
+  image: apache/spark:3.5.3
+  environment:
+    HADOOP_USER_NAME: hadoop # lab only: HDFS has no authentication
+    SPARK_NO_DAEMONIZE: "1"
+  volumes:
+    - ./jobs:/jobs:ro
+    - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+
+services:
+  namenode:
+    extends: { file: ../day01-hadoop/compose.yaml, service: namenode }
+  datanode:
+    extends: { file: ../day01-hadoop/compose.yaml, service: datanode }
+  spark-master:
+    <<: *spark
+    hostname: spark-master
+    command: /opt/spark/sbin/start-master.sh
+    ports: ["127.0.0.1:8081:8080", "127.0.0.1:4040:4040"]
+  spark-worker:
+    <<: *spark
+    command: /opt/spark/sbin/start-worker.sh spark://spark-master:7077 --cores 2 --memory 1g
+    deploy:
+      replicas: 2
+  spark-history:
+    <<: *spark
+    command: /opt/spark/sbin/start-history-server.sh
+    ports: ["127.0.0.1:18080:18080"]

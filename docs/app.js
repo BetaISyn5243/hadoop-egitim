@@ -27,6 +27,9 @@ const SIMS = {
   airflow: { nodes: ['Scheduler', 'Task: topla', 'Task: parcala'],
     say: ([s, a, b]) => !s ? 'Scheduler kapalı: yeni görev başlamaz.' : !a ? 'topla başarısız: sonraki görevler upstream_failed olur.'
       : !b ? 'parcala başarısız: retry hakkı varsa bekleyip yeniden dener.' : 'Sağlıklı: görevler sırayla çalışır.' },
+  vector: { nodes: ['Milvus', 'Postgres + pgvector'],
+    say: ([m, p]) => !m && !p ? 'İki veritabanı da kapalı: arama yok, RAG cevap veremez.' : !m ? 'Milvus kapalı: onun koleksiyonlarında arama hata verir; veri diskte durur.'
+      : !p ? 'Postgres kapalı: pgvector araması hata verir, Milvus çalışır.' : 'Sağlıklı: aynı vektörler iki yerde aranabilir.' },
 };
 document.querySelectorAll('[data-sim]').forEach(root => {
   const sim = SIMS[root.dataset.sim], up = sim.nodes.map(() => true);

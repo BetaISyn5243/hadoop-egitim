@@ -14,6 +14,7 @@ Sayfalar `docs/src/` içindeki parçalardan üretilir: `python3 docs/build.py`.
 | 4 | Kafka: replikasyon, consumer group, lag, rebalance, broker arızası | [day04-kafka](day04-kafka/) |
 | 5 | Spark Structured Streaming ve NiFi: checkpoint, back pressure | [day05-streaming](day05-streaming/) |
 | 6 | Airflow: retry, backfill, idempotency | [day06-airflow](day06-airflow/) |
+| 7 | Milvus ve pgvector: HNSW, IVF, recall ve gecikme | [day07-milvus](day07-milvus/) |
 
 ```bash
 git clone https://github.com/BetaISyn5243/hadoop-egitim.git

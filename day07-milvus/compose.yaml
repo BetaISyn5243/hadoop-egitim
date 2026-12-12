@@ -1,0 +1,22 @@
+# Milvus standalone (embedded etcd, local storage) next to Postgres with pgvector.
+services:
+  milvus:
+    image: milvusdb/milvus:v2.5.4
+    command: milvus run standalone
+    security_opt: ["seccomp:unconfined"]
+    environment:
+      ETCD_USE_EMBED: "true"
+      ETCD_DATA_DIR: /var/lib/milvus/etcd
+      ETCD_CONFIG_PATH: /milvus/configs/embedEtcd.yaml
+      COMMON_STORAGETYPE: local
+      DEPLOY_MODE: STANDALONE
+    volumes: ["./embedEtcd.yaml:/milvus/configs/embedEtcd.yaml:ro"]
+    ports: ["127.0.0.1:9091:9091"]
+  pg:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: lab # lab only, the port is not published
+    shm_size: 512mb
+  app:
+    build: ./app
+    depends_on: [milvus, pg]

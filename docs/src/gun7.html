@@ -1,0 +1,63 @@
+<section id="ozet"><h1>7. gün: Vektör veritabanı: Milvus</h1>
+<p>Aynı 50.000 vektörü Milvus ve pgvector'e yükle, doğruluk ile hız arasındaki ödünleşimi ölç.</p>
+<div class="card">Vektörler yapay üretilir: sayılar yalnız bu lab içinde karşılaştırılabilir.</div></section>
+<section id="kavram"><h2>Kim ne yapar: kütüphanede benzer kitap aramak</h2>
+<table><tr><th>Kavram</th><th>Kütüphanede</th><th>Gerçekte</th></tr><tr><td>Vektör</td><td>Kitabın konu parmak izi</td><td>Metnin sayılarla temsili.</td></tr><tr><td>Tam arama</td><td>Bütün rafları gezmek</td><td>Doğru ama yavaş; referans cevap.</td></tr><tr><td>HNSW</td><td>"Bunu seven şuna da baktı" bağlantıları</td><td>Katmanlı komşuluk grafiği; <code>ef</code> arama genişliği.</td></tr><tr><td>IVF</td><td>Konu reyonları</td><td>Vektörler kümelenir; <code>nprobe</code> kaç kümeye bakılacağı.</td></tr><tr><td>Recall@10</td><td>Doğru 10 kitabın kaçını buldun</td><td>Tam aramaya göre isabet.</td></tr></table></section>
+<section id="sistem"><h2>Kurduğumuz sistem</h2>
+<div class="card" style="text-align:center">
+<div><div class="node">app (Python ölçüm)</div></div>
+<div style="color:var(--mut)">↕ aynı vektörler, aynı sorgular ↕</div>
+<div><div class="node">Milvus<br><small>localhost:9091/webui</small></div><div class="node">Postgres + pgvector</div></div></div>
+</section>
+<section id="akis"><h2>Ölçüm nasıl yapılır</h2>
+<div class="grid"><div class="card"><h3>1. Üret</h3>50.000 vektör, 200 sorgu.</div><div class="card"><h3>2. Referans</h3>NumPy ile tam arama: gerçek ilk 10.</div><div class="card"><h3>3. İndeksle</h3>HNSW ve IVF kur.</div><div class="card"><h3>4. Ölç</h3>Her ayar için recall ve gecikme.</div></div>
+</section>
+<section id="ekran"><h2>Arayüzler</h2>
+<h3>Milvus WebUI</h3><p>Küme sağlığı, sürüm ve çalışma modu.</p><img src="img/milvus.png" alt="Milvus WebUI">
+</section>
+<section id="sim"><h2>Arıza simülatörü</h2>
+<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<div data-sim="vector"></div></section>
+<section id="hazirlik"><h2>Hazırlık</h2>
+<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<pre><code>git pull
+cd day07-milvus</code></pre>
+<p>İlk açılışta yaklaşık 2 GB imaj iner.</p>
+</section>
+<section id="a1"><h2>1. Aç ve ölç</h2>
+<pre><code>./proof.sh</code></pre>
+<p>Bizim makinede çıkan sonuçlar (senin süreler farklı olacaktır):</p>
+<pre class="out">milvus HNSW {'ef': 16}       recall@10=0.895  p50=  1.1 ms
+milvus HNSW {'ef': 64}       recall@10=0.999  p50=  1.1 ms
+milvus HNSW {'ef': 256}      recall@10=1.000  p50=  1.4 ms
+milvus IVF_FLAT {'nprobe': 1} recall@10=0.423  p50=  1.1 ms
+milvus IVF_FLAT {'nprobe': 16} recall@10=1.000  p50=  1.1 ms
+pgvector HNSW ef_search=16   recall@10=0.951  p50=  0.4 ms
+pgvector HNSW ef_search=64   recall@10=1.000  p50=  0.6 ms
+pgvector HNSW ef_search=256  recall@10=1.000  p50=  1.3 ms</pre>
+</section>
+<section id="a2"><h2>2. Sonucu oku</h2>
+<p><code>nprobe=1</code> recall'u 0,42'ye düşürür: yalnız bir kümeye bakılır ve doğru komşular başka kümede kalır. <code>nprobe=16</code> ile 1,00 olur. HNSW'de aynı düğme <code>ef</code>'tir.</p>
+<p>Bu veri küçük olduğu için gecikmeler birbirine yakın; büyük veride fark belirginleşir (bu lab'da ölçülmedi).</p>
+</section>
+<section id="a3"><h2>3. Parametre dene</h2>
+<p><code>app/bench.py</code> içinde <code>nlist</code> değerini 64 yap ya da gürültüyü (<code>scale=1.2</code>) artır, sonra:</p>
+<pre><code>docker compose up -d --build
+docker compose exec app python bench.py</code></pre>
+</section>
+<section id="a4"><h2>4. Arıza çıkar</h2>
+<pre><code>docker compose stop milvus
+docker compose exec app python kontrol.py</code></pre>
+<p>Bağlantı hatası alırsın.</p>
+<pre><code>docker compose start milvus
+sleep 40
+docker compose exec app python kontrol.py</code></pre>
+<pre class="out">hnsw: rows=50000
+ivf: rows=50000</pre>
+<pre><code>docker compose down -v</code></pre>
+</section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td>Milvus açılmıyor</td><td><code>docker compose logs milvus | tail -40</code></td></tr><tr><td><code>collection not loaded</code></td><td>Arama öncesi <code>load_collection</code> gerekir.</td></tr><tr><td>Bellek yetmiyor</td><td><code>bench.py</code> içinde <code>N</code> değerini düşür.</td></tr></table></section>
+<section id="soru"><h2>Kendini sına</h2>
+<p>Önce kendin cevapla, sonra aç.</p>
+<details><summary>HNSW ile IVF farkı?</summary>HNSW grafik üzerinde komşu gezer, bellek ister ve hızlıdır; IVF kümeler ve yalnız seçilen kümeleri tarar.</details><details><summary>Recall düşükse ne yaparsın?</summary><code>ef</code> ya da <code>nprobe</code> artır; gecikmeyi ölç; gerekirse indeksi farklı parametreyle yeniden kur.</details><details><summary>Ne zaman pgvector, ne zaman Milvus?</summary>Veri zaten Postgres'teyse ve ölçek orta ise pgvector; çok büyük vektör sayısı ve ayrı ölçekleme gerekiyorsa Milvus.</details><details><summary>Embedding modeli değişirse?</summary>Bütün vektörler yeniden üretilir ve yeniden indekslenir; iki modelin vektörleri karıştırılamaz.</details></section>

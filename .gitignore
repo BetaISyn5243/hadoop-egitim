@@ -2,3 +2,5 @@ __pycache__/
 day06-airflow/data/
 day10-llmops/previous.json
 day10-llmops/original.json
+day12-incidents/.drill*
+day12-incidents/olay-*.md

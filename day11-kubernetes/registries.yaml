@@ -1,0 +1,3 @@
+mirrors:
+  "nexus:8082":
+    endpoint: ["http://nexus:8082"] # lab only: plain HTTP

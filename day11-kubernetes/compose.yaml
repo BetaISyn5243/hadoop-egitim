@@ -1,0 +1,19 @@
+# A one-node Kubernetes (K3s) that pulls its images from a private registry in Nexus.
+services:
+  nexus:
+    image: sonatype/nexus3:3.76.0
+    environment:
+      INSTALL4J_ADD_VM_PARAMS: -Xms1g -Xmx1g -XX:MaxDirectMemorySize=1g
+    volumes: ["nexus:/nexus-data"]
+    ports: ["127.0.0.1:8091:8081", "127.0.0.1:8085:8082"]
+  k3s:
+    image: rancher/k3s:v1.31.4-k3s1
+    command: server --disable=traefik --disable=metrics-server
+    privileged: true # K3s runs containers inside this container
+    tmpfs: ["/run", "/var/run"]
+    volumes:
+      - ./registries.yaml:/etc/rancher/k3s/registries.yaml:ro
+      - ./k8s:/manifests:ro
+
+volumes:
+  nexus:

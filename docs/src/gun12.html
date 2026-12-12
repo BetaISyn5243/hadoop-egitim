@@ -1,0 +1,56 @@
+<section id="ozet"><h1>12. gün: Olay yönetimi</h1>
+<p>Sistemi bilmeden bozulmuş halde bul, teşhis et, düzelt ve raporunu yaz.</p>
+<div class="card">9. günün sistemini kullanır.</div></section>
+<section id="kavram"><h2>Kim ne yapar: acil servis gibi</h2>
+<table><tr><th>Kavram</th><th>Acilde</th><th>Gerçekte (ITIL)</th></tr><tr><td>Incident</td><td>Hasta geldi</td><td>Hizmeti bozan olay; öncelik hizmeti geri getirmek.</td></tr><tr><td>Problem</td><td>Hastalığın nedeni</td><td>Olayların altındaki kök neden.</td></tr><tr><td>Change</td><td>Planlı ameliyat</td><td>Onaylı ve geri alma planlı değişiklik.</td></tr><tr><td>Runbook</td><td>Tedavi protokolü</td><td>Belirtiye göre adımlar.</td></tr><tr><td>Postmortem</td><td>Vaka toplantısı</td><td>Suçlamasız değerlendirme ve önlemler.</td></tr></table><h3>Responsible AI ve güvenlik (okuma)</h3><table><tr><th>Konu</th><th>Ne demek</th></tr><tr><td>Prompt injection</td><td>Kullanıcı ya da doküman içindeki metnin modele talimat gibi davranması. Araç yetkisini kısıtla, çıktıyı doğrula, riskli işte insan onayı iste.</td></tr><tr><td>Veri sızıntısı</td><td>Loglara ve prompt'a kişisel veri yazma; maskele, erişimi sınırla.</td></tr><tr><td>İzlenebilirlik</td><td>Hangi model sürümü hangi cevabı verdi, kayıtlı olmalı.</td></tr><tr><td>İnsan denetimi</td><td>Sonucu ağır kararları model tek başına vermez.</td></tr></table></section>
+<section id="sistem"><h2>Kurduğumuz sistem</h2>
+<div class="card" style="text-align:center">
+<div><div class="node">tatbikat.sh (arıza üretir)</div></div>
+<div style="color:var(--mut)">↕ sen teşhis edersin ↕</div>
+<div><div class="node">Gateway</div><div class="node">model-a</div><div class="node">model-b</div><div class="node">Prometheus</div><div class="node">Grafana</div></div></div>
+</section>
+<section id="akis"><h2>Bir olay nasıl yönetilir</h2>
+<div class="grid"><div class="card"><h3>1. Tespit</h3>Uyarı, pano, kullanıcı.</div><div class="card"><h3>2. Etki</h3>Kim etkileniyor, ne kadar.</div><div class="card"><h3>3. Düzelt</h3>Önce hizmeti geri getir.</div><div class="card"><h3>4. Kök neden</h3>Sonra nedenini bul.</div><div class="card"><h3>5. Rapor</h3>Önlemleri yaz.</div></div>
+</section>
+<section id="ekran"><h2>Arayüzler</h2>
+<h3>Teşhise buradan başla</h3><p>Hangi rotada hata var, yedek devrede mi.</p><img src="img/grafana.png" alt="Teşhise buradan başla">
+<h3>Uyarılar</h3><p>Hangi kural çalıyor.</p><img src="img/prometheus.png" alt="Uyarılar">
+</section>
+<section id="sim"><h2>Arıza simülatörü</h2>
+<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<div data-sim="gateway"></div></section>
+<section id="hazirlik"><h2>Hazırlık</h2>
+<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<pre><code>git pull
+cd day12-incidents</code></pre>
+<p>İlk açılışta yaklaşık ek imaj yok imaj iner.</p>
+<p>Önce 9. günün sistemi açık olmalı:</p>
+<pre><code>cd ../day09-observability &amp;&amp; ./proof.sh &amp;&amp; cd ../day12-incidents</code></pre>
+</section>
+<section id="a1"><h2>1. Aç ve doğrula</h2>
+<pre><code>./proof.sh</code></pre>
+<p>Dört arızayı sırayla dener. <b>Cevapları gösterir</b>: sürpriz istiyorsan bu adımı atla ve 2'den başla.</p>
+</section>
+<section id="a2"><h2>2. Kör tatbikat</h2>
+<pre><code>./tatbikat.sh basla</code></pre>
+<p>Rastgele bir arıza başlar. Cevaba bakmadan teşhis et:</p>
+<pre><code>../day09-observability/yuk.py 10
+curl -s localhost:9095/api/v1/alerts
+docker compose -f ../day09-observability/compose.yaml ps -a
+docker compose -f ../day09-observability/compose.yaml logs --tail 20 gateway
+cat ../day09-observability/gateway/conf/routes.json</code></pre>
+</section>
+<section id="a3"><h2>3. Kontrol et ve kapat</h2>
+<pre><code>./tatbikat.sh cevap
+./tatbikat.sh bitir</code></pre>
+</section>
+<section id="a4"><h2>4. Raporu yaz</h2>
+<p><code>rapor-sablonu.md</code> dosyasını kopyala ve doldur. Arıza 2'ye dikkat: kullanıcı hiçbir şey görmez ama yedek yoktur, mevcut uyarılar da bunu söylemez. Kalıcı önlem olarak hangi uyarıyı eklerdin?</p>
+<pre><code>cp rapor-sablonu.md olay-1.md
+cd ../day09-observability &amp;&amp; docker compose down -v</code></pre>
+</section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td>"A drill is already running"</td><td><code>./tatbikat.sh bitir</code></td></tr><tr><td>Uyarı görünmüyor</td><td>Trafik yoksa hata sayacı artmaz: önce <code>yuk.py</code>.</td></tr></table></section>
+<section id="soru"><h2>Kendini sına</h2>
+<p>Önce kendin cevapla, sonra aç.</p>
+<details><summary>Incident ile problem farkı?</summary>Incident hizmetin bozulması; problem onun kök nedeni.</details><details><summary>İlk ne yaparsın?</summary>Etkiyi belirler, hizmeti geri getiririm (rollback, yedek); kök neden sonra.</details><details><summary>Suçlamasız postmortem neden?</summary>İnsanlar bilgiyi saklamasın, sistem düzelsin.</details><details><summary>RAG sisteminde prompt injection nereden gelir?</summary>Kullanıcı sorusundan ve indekslenen dokümanların içinden.</details></section>

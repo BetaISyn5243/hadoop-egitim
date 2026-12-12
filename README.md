@@ -1,6 +1,6 @@
 # hadoop-egitim
 
-Docker ile adım adım Hadoop eğitimi (Türkçe). *Hands-on Hadoop course in Turkish, runs on one machine with Docker Compose.*
+Docker ile 12 günlük veri platformu ve LLM operasyonu eğitimi (Türkçe). *A 12-day hands-on course in Turkish on data platforms and LLM operations, run on one machine with Docker Compose.*
 
 Sayfalar `docs/src/` içindeki parçalardan üretilir: `python3 docs/build.py`.
 
@@ -18,6 +18,8 @@ Sayfalar `docs/src/` içindeki parçalardan üretilir: `python3 docs/build.py`.
 | 8 | vLLM: GPU, batching, TTFT, bellek hatası (NVIDIA GPU gerekir) | [day08-serving](day08-serving/) |
 | 9 | Prometheus ve Grafana: LLM metrikleri, uyarı | [day09-observability](day09-observability/) |
 | 10 | LLMOps: kalite kapısı, canary, rollback, fallback | [day10-llmops](day10-llmops/) |
+| 11 | Kubernetes (K3s) ve Nexus: deploy, rolling update, rollback | [day11-kubernetes](day11-kubernetes/) |
+| 12 | Olay yönetimi: kör arıza tatbikatı ve rapor | [day12-incidents](day12-incidents/) |
 
 ```bash
 git clone https://github.com/BetaISyn5243/hadoop-egitim.git

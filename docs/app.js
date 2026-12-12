@@ -39,6 +39,9 @@ const SIMS = {
   serving: { nodes: ['GPU', 'Model belleği', 'KV cache yeri'],
     say: ([g, m, k]) => !g ? 'GPU yok: sunucu başlamaz.' : !m ? 'Model belleğe sığmıyor: CUDA out of memory.'
       : !k ? 'KV cache için yer yok: "No available memory for the cache blocks". gpu-memory-utilization artır ya da max-model-len düşür.' : 'Sağlıklı: istekler gruplanarak işlenir.' },
+  k8s: { nodes: ['Pod 1', 'Pod 2', 'Nexus'],
+    say: ([a, b, n]) => !a && !b ? 'Hiç pod yok: servis kesik. Deployment yenilerini açmaya çalışır.' + (n ? '' : ' Nexus da kapalı: imaj yeni node\'a çekilemez.')
+      : !n ? 'Nexus kapalı: çalışan pod\'lar sürer, yeni imaj çekilemez.' : !a || !b ? 'Bir pod yeter; Deployment eksik olanı yeniden açar.' : 'Sağlıklı: iki pod trafik alır.' },
 };
 document.querySelectorAll('[data-sim]').forEach(root => {
   const sim = SIMS[root.dataset.sim], up = sim.nodes.map(() => true);

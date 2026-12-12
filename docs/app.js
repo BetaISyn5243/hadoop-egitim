@@ -30,6 +30,12 @@ const SIMS = {
   vector: { nodes: ['Milvus', 'Postgres + pgvector'],
     say: ([m, p]) => !m && !p ? 'İki veritabanı da kapalı: arama yok, RAG cevap veremez.' : !m ? 'Milvus kapalı: onun koleksiyonlarında arama hata verir; veri diskte durur.'
       : !p ? 'Postgres kapalı: pgvector araması hata verir, Milvus çalışır.' : 'Sağlıklı: aynı vektörler iki yerde aranabilir.' },
+  gateway: { nodes: ['model-a (stable)', 'model-b (yedek)'],
+    say: ([a, b]) => a && b ? 'Sağlıklı: stable cevaplar.' : !a && b ? 'Yedek cevaplar; kullanıcı fark etmez ama uyarı tetiklenir.'
+      : a ? 'Stable cevaplar ama yedek yok: bir arıza daha kesinti demek.' : 'İki model de kapalı: 503.' },
+  release: { nodes: ['Kalite kapısı', 'Canary sağlıklı', 'Yedek model'],
+    say: ([g, c, f]) => g && !c ? 'Kapı bozuk sürümü durdurur: kullanıcıya ulaşmaz.' : !g && !c && f ? 'Kapı yok: kullanıcılar canary\'ye düşer, yedek kurtarır. Rollback gerekir.'
+      : !c && !f ? 'Kapı ve yedek yok: canary\'ye düşen istekler başarısız.' : !g ? 'Sürüm denetimsiz yayınlanıyor.' : 'Sağlıklı yayın: kapı, küçük yüzde, sonra terfi.' },
 };
 document.querySelectorAll('[data-sim]').forEach(root => {
   const sim = SIMS[root.dataset.sim], up = sim.nodes.map(() => true);

@@ -1,0 +1,63 @@
+<section id="ozet"><h1>9. gün: Prometheus ve Grafana</h1>
+<p>Bir LLM servisini izle: gecikme, hata, token. Bir model sunucusunu düşür ve uyarıyı gör.</p>
+<div class="card">Küçük modeller CPU'da çalışır; GPU gerekmez.</div></section>
+<section id="kavram"><h2>Kim ne yapar: araba göstergesi gibi</h2>
+<table><tr><th>Kavram</th><th>Arabada</th><th>Gerçekte</th></tr><tr><td>Metrik</td><td>Hız, sıcaklık</td><td>Zamanla ölçülen sayı.</td></tr><tr><td>Exporter / /metrics</td><td>Sensör</td><td>Servisin sayılarını sunduğu adres.</td></tr><tr><td>Prometheus</td><td>Kayıt cihazı</td><td>Metrikleri toplar, saklar, sorgular (PromQL).</td></tr><tr><td>Grafana</td><td>Gösterge paneli</td><td>Grafikleri çizer.</td></tr><tr><td>Alert</td><td>İkaz lambası</td><td>Koşul bir süre sürerse uyarır.</td></tr><tr><td>p95</td><td>En kötü %5 hariç gecikme</td><td>Ortalamadan daha dürüst.</td></tr></table></section>
+<section id="sistem"><h2>Kurduğumuz sistem</h2>
+<div class="card" style="text-align:center">
+<div><div class="node">Gateway<br><small>localhost:8090</small></div><div class="node">Prometheus<br><small>localhost:9095</small></div><div class="node">Grafana<br><small>localhost:3005</small></div></div>
+<div style="color:var(--mut)">↕ istek, yedek, metrik ↕</div>
+<div><div class="node">model-a (Ollama)</div><div class="node">model-b (Ollama)</div></div></div>
+</section>
+<section id="akis"><h2>Bir isteğe ne olur</h2>
+<div class="grid"><div class="card"><h3>1. Gateway</h3>İsteği stable modele yollar.</div><div class="card"><h3>2. Hata olursa</h3>Yedek modele gider.</div><div class="card"><h3>3. Say</h3>İstek, süre, token metriklere işlenir.</div><div class="card"><h3>4. Topla</h3>Prometheus 5 saniyede bir okur.</div></div>
+</section>
+<section id="ekran"><h2>Arayüzler</h2>
+<h3>Grafana panosu</h3><p>model-a kapalıyken "stable error" ve yedek cevap eğrileri görünür.</p><img src="img/grafana.png" alt="Grafana panosu">
+<h3>Prometheus uyarıları</h3><p>Kurallar ve durumları.</p><img src="img/prometheus.png" alt="Prometheus uyarıları">
+</section>
+<section id="sim"><h2>Arıza simülatörü</h2>
+<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<div data-sim="gateway"></div></section>
+<section id="hazirlik"><h2>Hazırlık</h2>
+<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<pre><code>git pull
+cd day09-observability</code></pre>
+<p>İlk açılışta yaklaşık 3 GB (iki küçük model dahil) imaj iner.</p>
+</section>
+<section id="a1"><h2>1. Aç ve doğrula</h2>
+<pre><code>./proof.sh</code></pre>
+<p>Beklenen:</p>
+<pre class="out">--- healthy
+stable=30
+--- model-a stopped: fallback answers, alert fires
+fallback=5
+[('ModelErrors', 'stable', 'firing')]
+--- recovered
+stable=10</pre>
+</section>
+<section id="a2"><h2>2. Metrikleri oku</h2>
+<pre><code>curl -s localhost:8090/metrics | grep llm_requests_total</code></pre>
+<p><code>localhost:9095</code> adresinde şu sorguları dene:</p>
+<pre><code>sum by (route, status) (rate(llm_requests_total[1m]))
+histogram_quantile(0.95, sum by (le, route) (rate(llm_latency_seconds_bucket[1m])))</code></pre>
+</section>
+<section id="a3"><h2>3. Arıza çıkar ve izle</h2>
+<p><code>localhost:3005/d/llm</code> panosunu açık tut.</p>
+<pre><code>./yuk.py 50 &amp;
+docker compose stop model-a
+sleep 40
+docker compose start model-a</code></pre>
+<p>Kullanıcı cevap almaya devam eder; bunu yalnız metrikler ve uyarı söyler.</p>
+</section>
+<section id="a4"><h2>4. Uyarı kuralı ekle</h2>
+<p><code>alerts.yml</code> içine yedeğe düşme oranı için bir kural ekle (<code>rate(llm_fallbacks_total[1m]) &gt; 0</code>), sonra:</p>
+<pre><code>docker compose restart prometheus</code></pre>
+<p>10. güne geçeceksen sistemi açık bırak; yoksa:</p>
+<pre><code>docker compose down -v</code></pre>
+</section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td>model-a kapanıyor</td><td>İki sunucu boş diski aynı anda hazırlamış olabilir: <code>proof.sh</code> sırayı doğru kurar.</td></tr><tr><td>Panoda veri yok</td><td>Yük üret: <code>./yuk.py 30</code>; aralığı "Last 5 minutes" yap.</td></tr><tr><td>İlk istek çok yavaş</td><td>Model belleğe yükleniyor.</td></tr></table></section>
+<section id="soru"><h2>Kendini sına</h2>
+<p>Önce kendin cevapla, sonra aç.</p>
+<details><summary>Counter ile gauge farkı?</summary>Counter yalnız artar (istek sayısı), gauge iner çıkar (bellek). Counter'a <code>rate()</code> uygulanır.</details><details><summary>Neden ortalama değil p95?</summary>Ortalama, yavaş isteklerin küçük grubunu gizler.</details><details><summary>LLM servisinde neye uyarı kurarsın?</summary>Hata oranı, p95 gecikme, ilk token süresi, kuyrukta bekleyen istek, GPU belleği, yedeğe düşme oranı.</details><details><summary>Uyarıdaki <code>for</code> ne işe yarar?</summary>Anlık sıçramaların uyarı üretmesini engeller.</details></section>

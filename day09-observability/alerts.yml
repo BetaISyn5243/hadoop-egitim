@@ -1,0 +1,12 @@
+groups:
+  - name: llm
+    rules:
+      - alert: ModelErrors
+        expr: sum by (route) (rate(llm_requests_total{status="error"}[1m])) > 0
+        for: 10s
+        labels: {severity: warning}
+        annotations: {summary: "Model calls are failing on route {{ $labels.route }}"}
+      - alert: GatewayDown
+        expr: up{job="gateway"} == 0
+        for: 15s
+        labels: {severity: critical}

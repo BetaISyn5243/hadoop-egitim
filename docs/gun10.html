@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gün 10: LLMOps</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>Günler</b><a href="index.html">1. HDFS ve YARN</a><a href="gun2.html">2. Hive ve Trino</a><a href="gun3.html">3. Spark</a><a href="gun4.html">4. Kafka</a><a href="gun5.html">5. Streaming ve NiFi</a><a href="gun6.html">6. Airflow</a><a href="gun7.html">7. Milvus</a><a href="gun9.html">9. Prometheus ve Grafana</a><a href="gun10.html">10. LLMOps</a><b>Anla</b><a href="#kavram">Kim ne yapar: yeni yemeği menüye almak gibi</a><a href="#sistem">Kurduğumuz sistem</a><a href="#akis">Bir yayın nasıl ilerler</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Aç ve doğrula</a><a href="#a2">2. Elle yayınla</a><a href="#a3">3. Geri al</a><a href="#a4">4. Bozuk yayın</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>10. gün: LLMOps: sürüm, canary, rollback</h1>
+<p>Yeni modeli önce kalite kapısından geçir, trafiğin bir kısmına aç, bozulursa geri al.</p>
+<div class="card">9. günün sistemini kullanır.</div></section>
+<section id="kavram"><h2>Kim ne yapar: yeni yemeği menüye almak gibi</h2>
+<table><tr><th>Kavram</th><th>Restoranda</th><th>Gerçekte</th></tr><tr><td>Stable</td><td>Menüdeki yemek</td><td>Trafiğin çoğunu alan sürüm.</td></tr><tr><td>Kalite kapısı</td><td>Şefin tadımı</td><td>Yayından önce otomatik kontrol.</td></tr><tr><td>Canary</td><td>Birkaç masaya ikram</td><td>Trafiğin küçük yüzdesi.</td></tr><tr><td>Promote</td><td>Menüye yazmak</td><td>Canary yeni stable olur.</td></tr><tr><td>Rollback</td><td>Eski tarife dönmek</td><td>Önceki yapılandırma geri gelir.</td></tr><tr><td>Fallback</td><td>Yedek yemek</td><td>Hata anında başka model.</td></tr></table></section>
+<section id="sistem"><h2>Kurduğumuz sistem</h2>
+<p>9. günün sistemi; fark <code>routes.json</code> dosyasının bir "yayın" gibi yönetilmesi.</p>
+<div class="card" style="text-align:center">
+<div><div class="node">Gateway<br><small>localhost:8090</small></div><div class="node">Prometheus<br><small>localhost:9095</small></div><div class="node">Grafana<br><small>localhost:3005</small></div></div>
+<div style="color:var(--mut)">↕ istek, yedek, metrik ↕</div>
+<div><div class="node">model-a (Ollama)</div><div class="node">model-b (Ollama)</div></div></div>
+</section>
+<section id="akis"><h2>Bir yayın nasıl ilerler</h2>
+<div class="grid"><div class="card"><h3>1. Kapı</h3><code>kapi.py</code> canary modeline 5 istek yollar.</div><div class="card"><h3>2. Canary</h3><code>yayin.py canary 20</code></div><div class="card"><h3>3. İzle</h3>Hata ve gecikme panoda.</div><div class="card"><h3>4. Karar</h3><code>promote</code> ya da <code>rollback</code>.</div></div>
+</section>
+<section id="ekran"><h2>Arayüzler</h2>
+<h3>Yayını panodan izle</h3><p>Rota bazında istek, gecikme ve yedek cevaplar.</p><img src="img/grafana.png" alt="Yayını panodan izle">
+</section>
+<section id="sim"><h2>Arıza simülatörü</h2>
+<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<div data-sim="release"></div></section>
+<section id="hazirlik"><h2>Hazırlık</h2>
+<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<pre><code>git pull
+cd day10-llmops</code></pre>
+<p>İlk açılışta yaklaşık ek imaj yok, yalnız 9. günün imajları imaj iner.</p>
+<p>Önce 9. günün sistemi açık olmalı:</p>
+<pre><code>cd ../day09-observability &amp;&amp; ./proof.sh &amp;&amp; cd ../day10-llmops</code></pre>
+</section>
+<section id="a1"><h2>1. Aç ve doğrula</h2>
+<pre><code>./proof.sh</code></pre>
+<p>Bizim çalıştırmada (yüzdeler rastgele olduğu için sayılar değişir):</p>
+<pre class="out">model=qwen2.5:0.5b failed=0/5 slowest=6.1s gate=PASS
+canary=14 stable=46
+model=yok:1b failed=5/5 slowest=1.0s gate=FAIL
+fallback=12 stable=18</pre>
+</section>
+<section id="a2"><h2>2. Elle yayınla</h2>
+<pre><code>./yayin.py status
+./kapi.py
+./yayin.py canary 20
+../day09-observability/yuk.py 50
+./yayin.py promote
+./yayin.py status</code></pre>
+</section>
+<section id="a3"><h2>3. Geri al</h2>
+<pre><code>./yayin.py rollback</code></pre>
+<p>Rollback yalnız bir adım geriye, yani son değişiklikten önceki yapılandırmaya döner. Gerçek sistemde sürümler git'te tutulur.</p>
+</section>
+<section id="a4"><h2>4. Bozuk yayın</h2>
+<pre><code>./yayin.py break
+./kapi.py
+../day09-observability/yuk.py 30
+./yayin.py rollback</code></pre>
+<p>Kapı FAIL verir. Yine de yayınlanırsa istekler yedeğe düşer ve <code>ModelErrors</code> uyarısı çalar. Bitince:</p>
+<pre><code>cd ../day09-observability &amp;&amp; docker compose down -v</code></pre>
+</section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td><code>Connection refused</code></td><td>9. günün sistemi kapalı.</td></tr><tr><td>Kapı hep FAIL</td><td>Model indi mi: <code>docker compose exec model-b ollama list</code></td></tr><tr><td>routes.json bozuldu</td><td><code>git checkout -- ../day09-observability/gateway/conf/routes.json</code></td></tr></table></section>
+<section id="soru"><h2>Kendini sına</h2>
+<p>Önce kendin cevapla, sonra aç.</p>
+<details><summary>Canary ile blue-green farkı?</summary>Canary trafiği kademeli kaydırır; blue-green iki ortam arasında bir anda geçiş yapar.</details><details><summary>Model kalitesinin düştüğünü nasıl anlarsın?</summary>Sabit bir değerlendirme seti, kullanıcı geri bildirimi, cevap uzunluğu ve ret oranı gibi dolaylı sinyaller; HTTP hatası tek başına göstermez.</details><details><summary>Bu kapının eksiği ne?</summary>Yalnız cevap ve süre kontrol eder, doğruluk ölçmez.</details><details><summary>Fallback'in riski?</summary>Sorunu gizler; yedeğe düşme ayrıca izlenmeli.</details></section>
+</main>
+<script src="app.js"></script></body></html>

@@ -1,0 +1,6 @@
+{
+  "stable": {"server": "model-a", "model": "smollm2:135m"},
+  "canary": {"server": "model-b", "model": "qwen2.5:0.5b"},
+  "canary_percent": 0,
+  "fallback": {"server": "model-b", "model": "smollm2:135m"}
+}

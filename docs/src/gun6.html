@@ -1,0 +1,50 @@
+<section id="ozet"><h1>6. gün: Airflow</h1>
+<p>Günlük çalışan bir doküman hattı kur: bir görev hata versin, yeniden denensin, geçmiş günleri doldur.</p></section>
+<section id="kavram"><h2>Kim ne yapar: yemek tarifi gibi</h2>
+<table><tr><th>Kavram</th><th>Mutfakta</th><th>Gerçekte</th></tr><tr><td>DAG</td><td>Tarif</td><td>Görevler ve sıraları.</td></tr><tr><td>Task</td><td>Adım</td><td>Tek bir iş.</td></tr><tr><td>Scheduler</td><td>Aşçıbaşı</td><td>Zamanı geleni başlatır.</td></tr><tr><td>Executor</td><td>Ocaklar</td><td>Görevin nerede çalışacağı.</td></tr><tr><td>Retry</td><td>Tekrar deneme</td><td>Geçici hatada bekleyip yeniden çalıştırma.</td></tr><tr><td>Backfill</td><td>Geçmiş siparişler</td><td>Eski tarihler için çalıştırma.</td></tr><tr><td>Idempotent</td><td>Aynı tabak</td><td>Tekrar çalışınca sonuç değişmez.</td></tr></table></section>
+<section id="sistem"><h2>Kurduğumuz sistem</h2>
+<div class="card" style="text-align:center">
+<div><div class="node">Web arayüzü<br><small>localhost:8083</small></div><div class="node">Scheduler</div></div>
+<div style="color:var(--mut)">↕ tek container (standalone) ↕</div>
+<div><div class="node">dags/</div><div class="node">data/</div><div class="node">SQLite</div></div></div>
+</section>
+<section id="akis"><h2>Bir gün için ne olur</h2>
+<div class="grid"><div class="card"><h3>topla</h3>O günün metnini üretir.</div><div class="card"><h3>parcala</h3>İlk denemede bilerek hata verir, sonra 40 kelimelik parçalara böler.</div><div class="card"><h3>yukle</h3><code>data/index-TARIH.json</code> dosyasını baştan yazar.</div></div>
+</section>
+<section id="ekran"><h2>Arayüzler</h2>
+<h3>Grid görünümü</h3><p>Dört çalışma da yeşil; küçük ok işareti yeniden deneme olduğunu gösterir.</p><img src="img/airflow.png" alt="Grid görünümü">
+</section>
+<section id="sim"><h2>Arıza simülatörü</h2>
+<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<div data-sim="airflow"></div></section>
+<section id="hazirlik"><h2>Hazırlık</h2>
+<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<pre><code>git pull
+cd day06-airflow</code></pre>
+<p>İlk açılışta yaklaşık 1.5 GB imaj iner.</p>
+</section>
+<section id="a1"><h2>1. Aç ve doğrula</h2>
+<pre><code>./proof.sh</code></pre>
+<p>Beklenen: 1-3 Aralık backfill çalışmaları ve son günün zamanlanmış çalışması <code>success</code>; <code>data/</code> altında her gün için bir <code>index-*.json</code>.</p>
+</section>
+<section id="a2"><h2>2. Arayüzde incele</h2>
+<p><code>localhost:8083</code> adresini aç (okuma için giriş gerekmez). Grid'de <code>parcala</code> kutusuna tıkla, <b>Logs</b> sekmesinde 1. denemenin hatasını, 2. denemenin başarısını oku.</p>
+<p>Değişiklik yapmak için giriş: kullanıcı <code>admin</code>, parola:</p>
+<pre><code>docker compose exec airflow cat /opt/airflow/standalone_admin_password.txt</code></pre>
+</section>
+<section id="a3"><h2>3. Idempotency'yi sına</h2>
+<pre><code>docker compose exec airflow airflow dags backfill dokuman_hatti -s 2026-12-01 -e 2026-12-03 --reset-dagruns -y
+ls data</code></pre>
+<p>Dosya sayısı değişmez: her tarih kendi dosyasını yeniden yazar. Sonuna ekleme yapsaydı tekrar çalıştırmak veriyi çoğaltırdı.</p>
+</section>
+<section id="a4"><h2>4. Kalıcı hata yarat</h2>
+<p><code>dags/dokuman_hatti.py</code> içinde <code>yukle</code> görevinin ilk satırına <code>raise ValueError("deneme")</code> ekle, 15 saniye bekle:</p>
+<pre><code>docker compose exec airflow airflow dags test dokuman_hatti 2026-12-05</code></pre>
+<p>Görev hata verir. Satırı silip tekrar çalıştır. Bitince:</p>
+<pre><code>docker compose down -v</code></pre>
+</section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td>DAG listede yok</td><td><code>docker compose exec airflow airflow dags list-import-errors</code></td></tr><tr><td>Görev hiç başlamıyor</td><td>DAG duraklatılmış olabilir: <code>airflow dags unpause</code></td></tr><tr><td><code>data/</code> yazılamıyor</td><td><code>chmod 777 data</code> (<code>proof.sh</code> yapar)</td></tr></table></section>
+<section id="soru"><h2>Kendini sına</h2>
+<p>Önce kendin cevapla, sonra aç.</p>
+<details><summary>Scheduler ile executor farkı?</summary>Scheduler neyin ne zaman çalışacağına karar verir; executor görevi çalıştırır.</details><details><summary>catchup=False ne yapar?</summary>Geçmişteki tüm aralıkları otomatik çalıştırmaz; yalnız en sonuncusu zamanlanır.</details><details><summary>Idempotency neden önemli?</summary>Retry ve backfill aynı görevi tekrar çalıştırır; sonuç bozulmamalı.</details><details><summary>XCom ne için?</summary>Görevler arasında küçük veri aktarımı; büyük veri dosya sistemine yazılır, yolu aktarılır.</details></section>

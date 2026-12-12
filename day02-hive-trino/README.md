@@ -9,4 +9,4 @@ docker compose down -v
 
 1. gün kümesi açıksa önce kapatın (9870 portu çakışır).
 
-Adım adım anlatım: https://betaisyn5243.github.io/hadoop-egitim/gun2.html
+Adım adım anlatım: https://egitim.batuhanturgut.com/gun2.html

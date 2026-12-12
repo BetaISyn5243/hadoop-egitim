@@ -4,7 +4,7 @@ Docker ile adım adım Hadoop eğitimi (Türkçe). *Hands-on Hadoop course in Tu
 
 Sayfalar `docs/src/` içindeki parçalardan üretilir: `python3 docs/build.py`.
 
-**Oku:** https://betaisyn5243.github.io/hadoop-egitim/
+**Oku:** https://egitim.batuhanturgut.com/
 
 | Gün | Konu | Klasör |
 |---|---|---|
@@ -12,6 +12,8 @@ Sayfalar `docs/src/` içindeki parçalardan üretilir: `python3 docs/build.py`.
 | 2 | Hive ve Trino: external tablo, partition, iki motorla aynı veri | [day02-hive-trino](day02-hive-trino/) |
 | 3 | Spark: plan okuma, skew, worker arızası, History Server | [day03-spark](day03-spark/) |
 | 4 | Kafka: replikasyon, consumer group, lag, rebalance, broker arızası | [day04-kafka](day04-kafka/) |
+| 5 | Spark Structured Streaming ve NiFi: checkpoint, back pressure | [day05-streaming](day05-streaming/) |
+| 6 | Airflow: retry, backfill, idempotency | [day06-airflow](day06-airflow/) |
 
 ```bash
 git clone https://github.com/BetaISyn5243/hadoop-egitim.git

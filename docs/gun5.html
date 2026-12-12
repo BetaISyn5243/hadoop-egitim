@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gün 5: Streaming ve NiFi</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>Günler</b><a href="index.html">1. HDFS ve YARN</a><a href="gun2.html">2. Hive ve Trino</a><a href="gun3.html">3. Spark</a><a href="gun4.html">4. Kafka</a><a href="gun5.html">5. Streaming ve NiFi</a><a href="gun6.html">6. Airflow</a><b>Anla</b><a href="#kavram">Kim ne yapar: su tesisatı gibi</a><a href="#sistem">Kurduğumuz sistem</a><a href="#akis">Bir olaya ne olur</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Aç ve doğrula</a><a href="#a2">2. İşi öldür, veri biriktir</a><a href="#a3">3. Checkpoint'e bak</a><a href="#a4">4. NiFi back pressure</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>5. gün: Streaming ve NiFi</h1>
+<p>Kafka'dan sürekli oku, HDFS'e yaz, işi öldür ve veri kaybolmadığını gör. NiFi'de kuyruğu doldur.</p></section>
+<section id="kavram"><h2>Kim ne yapar: su tesisatı gibi</h2>
+<table><tr><th>Kavram</th><th>Tesisatta</th><th>Gerçekte</th></tr><tr><td>Kafka</td><td>Depo</td><td>Olayları sırayla saklar.</td></tr><tr><td>Structured Streaming</td><td>Pompa</td><td>Küçük partiler halinde okur ve yazar.</td></tr><tr><td>Checkpoint</td><td>Sayaç</td><td>Nerede kalındığı (offset) ve yazılan partiler.</td></tr><tr><td>NiFi</td><td>Boru tesisatı</td><td>Kutular (processor) ve aralarındaki kuyruklar.</td></tr><tr><td>Back pressure</td><td>Vana</td><td>Kuyruk dolunca kaynağı durdurur.</td></tr><tr><td>Watermark</td><td>Geç kalan sınırı</td><td>Pencereli toplamlarda geç verinin ne kadar bekleneceği (bu lab'da kullanılmadı).</td></tr></table></section>
+<section id="sistem"><h2>Kurduğumuz sistem</h2>
+<div class="card" style="text-align:center">
+<div><div class="node">Kafka</div><div class="node">Spark (streaming işi)</div><div class="node">NiFi<br><small>localhost:8443/nifi</small></div></div>
+<div style="color:var(--mut)">↕ oku ve yaz ↕</div>
+<div><div class="node">NameNode<br><small>localhost:9870</small></div><div class="node">DataNode 1</div><div class="node">DataNode 2</div></div></div>
+</section>
+<section id="akis"><h2>Bir olaya ne olur</h2>
+<div class="grid"><div class="card"><h3>1. Üret</h3><code>uret.sh</code> olayı Kafka'ya yazar.</div><div class="card"><h3>2. Oku</h3>Spark 3 saniyede bir yeni offset'leri alır.</div><div class="card"><h3>3. Yaz</h3>Parti Parquet dosyası olarak HDFS'e yazılır.</div><div class="card"><h3>4. Kaydet</h3>Offset checkpoint'e işlenir.</div></div>
+</section>
+<section id="ekran"><h2>Arayüzler</h2>
+<h3>NiFi: dolu kuyruk</h3><p>Tüketici durmuş, kuyruk 500'de sınırlanmış ve kırmızı.</p><img src="img/nifi.png" alt="NiFi: dolu kuyruk">
+<h3>HDFS'e yazılan dosyalar</h3><p>Her parti ayrı Parquet dosyaları üretir.</p><img src="img/akis-hdfs.png" alt="HDFS'e yazılan dosyalar">
+</section>
+<section id="sim"><h2>Arıza simülatörü</h2>
+<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<div data-sim="stream"></div></section>
+<section id="hazirlik"><h2>Hazırlık</h2>
+<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<pre><code>git pull
+cd day05-streaming</code></pre>
+<p>İlk açılışta yaklaşık 3 GB imaj iner.</p>
+</section>
+<section id="a1"><h2>1. Aç ve doğrula</h2>
+<pre><code>./proof.sh</code></pre>
+<p>Beklenen:</p>
+<pre class="out">ROWS total=1000 distinct=1000
+ROWS total=2000 distinct=2000
+queued=500
+queued=0</pre>
+</section>
+<section id="a2"><h2>2. İşi öldür, veri biriktir</h2>
+<pre><code>./akis.sh stop
+./uret.sh 2001 2500
+./akis.sh start
+sleep 40
+./akis.sh count</code></pre>
+<pre class="out">ROWS total=2500 distinct=2500</pre>
+<p><code>total</code> ile <code>distinct</code> eşit: kayıp da tekrar da yok. Bunu sağlayan checkpoint ve dosya sink'inin parti kaydıdır.</p>
+</section>
+<section id="a3"><h2>3. Checkpoint'e bak</h2>
+<pre><code>docker compose exec namenode hdfs dfs -ls /akis/checkpoint
+docker compose exec namenode hdfs dfs -ls /akis/checkpoint/offsets</code></pre>
+<p>Her dosya bir partinin Kafka offset'lerini tutar. Checkpoint silinirse iş baştan okur ve veri tekrarlanır.</p>
+</section>
+<section id="a4"><h2>4. NiFi back pressure</h2>
+<p><code>proof.sh</code> iki kutuluk akışı REST API ile kurar. Arayüzde aç, sonra:</p>
+<pre><code>python3 nifi_flow.py stop-sink
+sleep 10
+python3 nifi_flow.py status
+python3 nifi_flow.py start-sink
+sleep 15
+python3 nifi_flow.py status</code></pre>
+<pre class="out">queued=500
+queued=0</pre>
+<pre><code>docker compose down -v</code></pre>
+</section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td><code>Timed out</code> ilk parti</td><td>İlk açılışta Kafka bağlayıcısı internetten iner: <code>docker compose exec spark tail -30 /tmp/akis.log</code></td></tr><tr><td>NiFi açılmıyor</td><td>Açılışı bir dakikayı bulur: <code>docker compose logs nifi | tail</code></td></tr><tr><td>Sayı artmıyor</td><td>İş çalışıyor mu, Kafka'da mesaj var mı?</td></tr></table></section>
+<section id="soru"><h2>Kendini sına</h2>
+<p>Önce kendin cevapla, sonra aç.</p>
+<details><summary>Checkpoint ne tutar?</summary>Okunan offset'leri, tamamlanan partileri ve (varsa) durum verisini.</details><details><summary>Exactly-once nasıl sağlanıyor?</summary>Tekrar okunabilir kaynak (Kafka), checkpoint ve partiyi bir kez kaydeden sink birlikte.</details><details><summary>Watermark ne işe yarar?</summary>Pencereli toplamda geç gelen veriyi ne kadar bekleyeceğini ve durumun ne zaman silineceğini belirler.</details><details><summary>Back pressure neden gerekli?</summary>Yavaş tüketici kuyruğu ve belleği sınırsız büyütmesin; kaynak yavaşlatılır.</details></section>
+</main>
+<script src="app.js"></script></body></html>

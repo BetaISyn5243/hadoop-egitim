@@ -9,4 +9,4 @@ docker compose down -v
 
 Arayüz: http://localhost:8082
 
-Adım adım anlatım: https://betaisyn5243.github.io/hadoop-egitim/gun4.html
+Adım adım anlatım: https://egitim.batuhanturgut.com/gun4.html

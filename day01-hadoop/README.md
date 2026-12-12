@@ -9,4 +9,4 @@ docker compose down -v  # kapatır ve veriyi siler
 
 Arayüzler: NameNode http://localhost:9870, YARN http://localhost:8088
 
-Adım adım anlatım: https://betaisyn5243.github.io/hadoop-egitim/
+Adım adım anlatım: https://egitim.batuhanturgut.com/

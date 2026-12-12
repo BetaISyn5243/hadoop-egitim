@@ -21,6 +21,12 @@ const SIMS = {
   kafka: { nodes: ['Broker 1', 'Broker 2', 'Broker 3'], inside: ['kopya'],
     say: u => { const n = u.filter(Boolean).length; return n === 3 ? 'Sağlıklı: her partition 3 kopyalı.'
       : n === 2 ? 'ISR 2: yazma sürer (min.insync.replicas=2).' : 'Yazma durur: acks=all için yeterli kopya ve controller çoğunluğu yok.'; } },
+  stream: { nodes: ['Kafka', 'Spark işi', 'HDFS'],
+    say: ([k, s, h]) => !k ? 'Kafka kapalı: yeni olay alınamaz; iş bekler.' : !s ? 'İş kapalı: olaylar Kafka\'da birikir, açılınca checkpoint\'ten devam eder.'
+      : !h ? 'HDFS kapalı: yazılamaz, iş hata verir. Offset ilerlemediği için veri Kafka\'da durur.' : 'Sağlıklı: olaylar dosyaya akıyor.' },
+  airflow: { nodes: ['Scheduler', 'Task: topla', 'Task: parcala'],
+    say: ([s, a, b]) => !s ? 'Scheduler kapalı: yeni görev başlamaz.' : !a ? 'topla başarısız: sonraki görevler upstream_failed olur.'
+      : !b ? 'parcala başarısız: retry hakkı varsa bekleyip yeniden dener.' : 'Sağlıklı: görevler sırayla çalışır.' },
 };
 document.querySelectorAll('[data-sim]').forEach(root => {
   const sim = SIMS[root.dataset.sim], up = sim.nodes.map(() => true);

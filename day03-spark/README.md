@@ -9,4 +9,4 @@ docker compose down -v
 
 Arayüzler: küme http://localhost:8081, History Server http://localhost:18080
 
-Adım adım anlatım: https://betaisyn5243.github.io/hadoop-egitim/gun3.html
+Adım adım anlatım: https://egitim.batuhanturgut.com/gun3.html

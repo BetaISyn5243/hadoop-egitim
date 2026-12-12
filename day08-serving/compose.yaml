@@ -1,0 +1,18 @@
+# vLLM serving a small model on an NVIDIA GPU, with an OpenAI-compatible API.
+services:
+  vllm:
+    image: vllm/vllm-openai:v0.8.5
+    command: >
+      --model Qwen/Qwen2.5-0.5B-Instruct
+      --max-model-len ${MAX_LEN:-4096}
+      --gpu-memory-utilization ${GPU_FRACTION:-0.4}
+    ipc: host
+    volumes: ["hf:/root/.cache/huggingface"]
+    ports: ["127.0.0.1:8000:8000"]
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+
+volumes:
+  hf:

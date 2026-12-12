@@ -36,6 +36,9 @@ const SIMS = {
   release: { nodes: ['Kalite kapısı', 'Canary sağlıklı', 'Yedek model'],
     say: ([g, c, f]) => g && !c ? 'Kapı bozuk sürümü durdurur: kullanıcıya ulaşmaz.' : !g && !c && f ? 'Kapı yok: kullanıcılar canary\'ye düşer, yedek kurtarır. Rollback gerekir.'
       : !c && !f ? 'Kapı ve yedek yok: canary\'ye düşen istekler başarısız.' : !g ? 'Sürüm denetimsiz yayınlanıyor.' : 'Sağlıklı yayın: kapı, küçük yüzde, sonra terfi.' },
+  serving: { nodes: ['GPU', 'Model belleği', 'KV cache yeri'],
+    say: ([g, m, k]) => !g ? 'GPU yok: sunucu başlamaz.' : !m ? 'Model belleğe sığmıyor: CUDA out of memory.'
+      : !k ? 'KV cache için yer yok: "No available memory for the cache blocks". gpu-memory-utilization artır ya da max-model-len düşür.' : 'Sağlıklı: istekler gruplanarak işlenir.' },
 };
 document.querySelectorAll('[data-sim]').forEach(root => {
   const sim = SIMS[root.dataset.sim], up = sim.nodes.map(() => true);

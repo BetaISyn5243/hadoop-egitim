@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gün 8: GPU ve model sunumu</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>Günler</b><a href="index.html">1. HDFS ve YARN</a><a href="gun2.html">2. Hive ve Trino</a><a href="gun3.html">3. Spark</a><a href="gun4.html">4. Kafka</a><a href="gun5.html">5. Streaming ve NiFi</a><a href="gun6.html">6. Airflow</a><a href="gun7.html">7. Milvus</a><a href="gun8.html">8. GPU ve model sunumu</a><a href="gun9.html">9. Prometheus ve Grafana</a><a href="gun10.html">10. LLMOps</a><b>Anla</b><a href="#kavram">Kim ne yapar: asansör gibi düşün</a><a href="#sistem">Kurduğumuz sistem</a><a href="#akis">Bir isteğe ne olur</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Aç ve doğrula</a><a href="#a2">2. Sonucu oku</a><a href="#a3">3. GPU'yu ve metrikleri izle</a><a href="#a4">4. Bellek hatası yarat</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>8. gün: GPU ve model sunumu (vLLM)</h1>
+<p>Modeli GPU'da sun, eşzamanlı yük altında gecikme ve token hızını ölç, bellek hatasını yaşa.</p>
+<div class="card">NVIDIA GPU gerekir. Ölçümler RTX 4070 Ti SUPER (16 GB) üzerinde alındı.</div></section>
+<section id="kavram"><h2>Kim ne yapar: asansör gibi düşün</h2>
+<table><tr><th>Kavram</th><th>Asansörde</th><th>Gerçekte</th></tr><tr><td>Continuous batching</td><td>Her katta yolcu alıp indirmek</td><td>Yeni istekler çalışan gruba katılır.</td></tr><tr><td>TTFT</td><td>Asansörün gelme süresi</td><td>İlk token'a kadar geçen süre.</td></tr><tr><td>Throughput</td><td>Saatte taşınan kişi</td><td>Saniyede üretilen token.</td></tr><tr><td>KV cache</td><td>Kabindeki yer</td><td>Konuşma bağlamının GPU'da tutulan hali.</td></tr><tr><td>Quantization</td><td>Yükü sıkıştırmak</td><td>Ağırlıkları az bitle tutmak (bu lab'da denenmedi).</td></tr></table></section>
+<section id="sistem"><h2>Kurduğumuz sistem</h2>
+<div class="card" style="text-align:center">
+<div><div class="node">yuk.py (yük testi)</div></div>
+<div style="color:var(--mut)">↕ OpenAI uyumlu API, localhost:8000 ↕</div>
+<div><div class="node">vLLM</div><div class="node">Qwen2.5-0.5B</div><div class="node">NVIDIA GPU</div></div></div>
+</section>
+<section id="akis"><h2>Bir isteğe ne olur</h2>
+<div class="grid"><div class="card"><h3>1. Kuyruk</h3>İstek bekleyenlere girer.</div><div class="card"><h3>2. Prefill</h3>Prompt işlenir; TTFT burada oluşur.</div><div class="card"><h3>3. Decode</h3>Token'lar tek tek, grup halinde üretilir.</div><div class="card"><h3>4. Akış</h3>Her token hemen istemciye gider.</div></div>
+</section>
+<section id="ekran"><h2>Arayüzler</h2>
+<h3>API belgesi</h3><p><code>localhost:8000/docs</code>. vLLM'in ayrı bir yönetim paneli yoktur; metrikler <code>/metrics</code> adresindedir.</p><img src="img/vllm.png" alt="API belgesi">
+</section>
+<section id="sim"><h2>Arıza simülatörü</h2>
+<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<div data-sim="serving"></div></section>
+<section id="hazirlik"><h2>Hazırlık</h2>
+<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<pre><code>git pull
+cd day08-serving</code></pre>
+<p>İlk açılışta yaklaşık 9 GB (diskte yaklaşık 27 GB yer tutar) ve 1 GB model imaj iner.</p>
+</section>
+<section id="a1"><h2>1. Aç ve doğrula</h2>
+<pre><code>./proof.sh</code></pre>
+<p>Ölçümlerimiz:</p>
+<pre class="out">concurrency=1   requests=8    ttft_p50=     7 ms  request_p50= 0.73 s  tokens/s=    177
+concurrency=8   requests=16   ttft_p50=    21 ms  request_p50= 0.90 s  tokens/s=   1122
+concurrency=32  requests=64   ttft_p50=    30 ms  request_p50= 0.96 s  tokens/s=   4197
+concurrency=128 requests=256  ttft_p50=    99 ms  request_p50= 1.99 s  tokens/s=   7907</pre>
+</section>
+<section id="a2"><h2>2. Sonucu oku</h2>
+<p>Eşzamanlılık 1'den 128'e çıkınca toplam token hızı yaklaşık 45 kat artar, tek isteğin süresi ise yaklaşık 2,7 katına çıkar. Grup işlemenin kazancı budur; TTFT'nin yükselmesi kuyruğun ilk işaretidir.</p>
+<pre><code>./yuk.py 1
+./yuk.py 128</code></pre>
+</section>
+<section id="a3"><h2>3. GPU'yu ve metrikleri izle</h2>
+<p>Bir terminalde yük, diğerinde:</p>
+<pre><code>nvidia-smi -l 1
+curl -s localhost:8000/metrics | grep -E "num_requests|gpu_cache_usage"</code></pre>
+<p>vLLM belleği baştan ayırır: <code>nvidia-smi</code> yük olmasa da dolu görünür.</p>
+</section>
+<section id="a4"><h2>4. Bellek hatası yarat</h2>
+<pre><code>GPU_FRACTION=0.05 docker compose up -d
+sleep 60
+docker compose logs vllm | grep ValueError</code></pre>
+<pre class="out">ValueError: No available memory for the cache blocks. Try increasing `gpu_memory_utilization` when initializing the engine.</pre>
+<p>Ağırlıklar ayrılan paya sığınca KV cache'e yer kalmalı. Varsayılana dön ve kapat:</p>
+<pre><code>docker compose up -d
+docker compose down -v</code></pre>
+</section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td><code>could not select device driver</code></td><td>Docker GPU'yu görmüyor: <code>docker run --rm --gpus all python:3.12-slim nvidia-smi</code></td></tr><tr><td>Başlarken bellek hatası</td><td>Başka programlar GPU kullanıyor olabilir: <code>nvidia-smi</code>; <code>GPU_FRACTION</code> ayarla.</td></tr><tr><td>İlk açılış uzun</td><td>Model indiriliyor: <code>docker compose logs -f vllm</code></td></tr></table></section>
+<section id="soru"><h2>Kendini sına</h2>
+<p>Önce kendin cevapla, sonra aç.</p>
+<details><summary>TTFT ile throughput arasındaki ödünleşim?</summary>Büyük gruplar toplam hızı artırır ama ilk token daha geç gelebilir.</details><details><summary>OOM alınca ne yaparsın?</summary><code>max-model-len</code> ve eşzamanlılığı düşür, payı artır, quantized model ya da daha büyük GPU kullan.</details><details><summary>KV cache neye göre büyür?</summary>Eşzamanlı istek sayısı ve bağlam uzunluğuna göre.</details><details><summary>vLLM ile Ollama farkı?</summary>vLLM yüksek eşzamanlı sunum için; Ollama tek kullanıcı ve kolay kurulum için daha uygundur.</details></section>
+</main>
+<script src="app.js"></script></body></html>

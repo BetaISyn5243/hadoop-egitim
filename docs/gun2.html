@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hadoop eğitimi: Hive ve Trino</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>Günler</b><a href="index.html">1. HDFS ve YARN</a><a href="gun2.html">2. Hive ve Trino</a><b>Bu gün</b><a href="#kavram">Kim ne yapar</a><a href="#a1">1. Aç</a><a href="#a2">2. Hive</a><a href="#a3">3. Trino</a><a href="#a4">4. External ve purge</a><a href="#a5">5. Partition</a><a href="#sorun">Sorun çıkarsa</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>2. gün: Hive ve Trino</h1>
+<p>HDFS'teki dosyalara SQL ile bak. Aynı veriyi iki ayrı motorla sorgula.</p></section>
+<section id="kavram"><h2>Kim ne yapar</h2>
+<table><tr><th>Parça</th><th>İşi</th></tr><tr><td>HDFS</td><td>Dosyaları tutar.</td></tr><tr><td>Hive Metastore</td><td>Tablo tanımlarını tutar: kolonlar, format, dosyaların yeri.</td></tr><tr><td>HiveServer2</td><td>SQL alır, Hive motoruyla (Tez) çalıştırır. Toplu işler için.</td></tr><tr><td>Trino</td><td>Ayrı bir sorgu motoru. Aynı metastore'u okur, etkileşimli sorgular için.</td></tr></table>
+<div class="card">Veri taşınmaz. İki motor da aynı dosyaları okur; ortak olan metastore'dur. Impala da bu yaklaşımı kullanır (bu lab'da kurulmadı).</div></section>
+<section id="a1"><h2>1. Aç ve doğrula</h2>
+<p>1. gün kümesi açıksa önce kapat (portlar çakışır).</p><pre><code>cd day02-hive-trino
+./proof.sh</code></pre>
+<p>Beklenen, iki motorda da aynı:</p><pre class="out">Istanbul  190000
+Ankara    104000
+Izmir      79000</pre>
+<p>Arayüzler: HiveServer2 <code>localhost:10002</code>, Trino <code>localhost:8080</code> (kullanıcı adı olarak herhangi bir şey yaz).</p></section>
+<section id="a2"><h2>2. Hive ile sorgula</h2>
+<pre><code>docker compose exec hiveserver2 beeline -u jdbc:hive2://localhost:10000</code></pre>
+<pre><code>show tables;
+describe formatted satislar;
+select urun, sum(adet) from satislar group by urun;</code></pre>
+<p>Çıkış: <code>!quit</code></p></section>
+<section id="a3"><h2>3. Trino ile sorgula</h2>
+<pre><code>docker compose exec trino trino --catalog hive --schema default</code></pre>
+<pre><code>show tables;
+select urun, sum(adet) from satislar group by urun;</code></pre>
+<p>Çıkış: <code>quit</code></p></section>
+<section id="a4"><h2>4. External ve purge farkı</h2>
+<p><code>tables.sql</code> iki tablo kurar. <code>satislar</code> <b>external</b>: Hive yalnız dosyanın yerini bilir. <code>satislar_orc</code> normal <code>CREATE TABLE</code> ile, şehre göre bölümlenmiş ORC olarak yazılır.</p><div class="card warn">Hive 4, ACID olmayan normal tabloyu <code>external + external.table.purge=true</code> olarak kaydeder. <code>describe formatted</code> çıktısında <code>TRANSLATED_TO_EXTERNAL</code> yazar. DROP edilince dosyaları yine silinir.</div><p>Hive kabuğunda dene:</p><pre><code>drop table satislar;</code></pre>
+<p>Sonra WSL/terminalde:</p><pre><code>docker compose exec namenode hdfs dfs -ls /veri/satislar</code></pre>
+<p>CSV dosyası yerinde durur. Tabloyu geri kurmak için <code>./proof.sh</code> tekrar çalıştır.</p></section>
+<section id="a5"><h2>5. Partition</h2>
+<pre><code>docker compose exec namenode hdfs dfs -ls /opt/hive/data/warehouse/satislar_orc</code></pre>
+<pre class="out">.../sehir=Ankara
+.../sehir=Istanbul
+.../sehir=Izmir</pre>
+<p>Her şehir ayrı klasör. <code>where sehir='Ankara'</code> sorgusunun diğer klasörleri okuması gerekmez.</p><pre><code>docker compose down -v</code></pre>
+</section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Neden</th></tr><tr><td><code>Connection refused ... 10000</code></td><td>HiveServer2 açılıyor ya da HDFS dizinleri yok. <code>docker compose exec hiveserver2 grep Caused /tmp/hive/hive.log</code></td></tr><tr><td><code>Permission denied: user=hive</code></td><td>HiveServer2 dizinlerden önce açılmış. <code>proof.sh</code> sırayı doğru kurar.</td></tr><tr><td>Bellek yetmiyor</td><td>Diğer container'ları kapat.</td></tr></table></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Metastore ne tutar, ne tutmaz?</summary>Tablo şeması, format, konum, partition listesi. Verinin kendisini tutmaz.</details><details><summary>External tablo DROP edilirse?</summary>Tanım silinir, dosyalar kalır (purge ayarlı değilse).</details><details><summary>Trino neden ayrı bir motor?</summary>Sorguyu kendi worker'larında bellekte yürütür; Hive metastore'unu yalnız tablo tanımı için kullanır.</details><details><summary>Partition ne kazandırır, fazlası ne zarar verir?</summary>Okunacak veriyi azaltır. Çok küçük çok sayıda partition NameNode ve metastore yükünü artırır.</details></section>
+</main>
+<script>
+document.querySelectorAll('pre:not(.out)').forEach(p=>{const t=p.querySelector('code').textContent,b=document.createElement('button');b.textContent='kopyala';b.onclick=()=>{navigator.clipboard.writeText(t);b.textContent='kopyalandı'};p.appendChild(b)});
+</script></body></html>

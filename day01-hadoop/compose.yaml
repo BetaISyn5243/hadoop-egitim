@@ -1,0 +1,25 @@
+x-hadoop: &hadoop
+  image: apache/hadoop:3
+  env_file: config.env
+
+services:
+  namenode:
+    <<: *hadoop
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    environment:
+      ENSURE_NAMENODE_DIR: /tmp/hadoop-hadoop/dfs/name
+    ports: ["127.0.0.1:9870:9870"]
+  datanode:
+    <<: *hadoop
+    command: ["hdfs", "datanode"]
+    deploy:
+      replicas: 2
+  resourcemanager:
+    <<: *hadoop
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    ports: ["127.0.0.1:8088:8088"]
+  nodemanager:
+    <<: *hadoop
+    command: ["yarn", "nodemanager"]

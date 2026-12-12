@@ -1,0 +1,19 @@
+# hadoop-egitim
+
+Docker ile adım adım Hadoop eğitimi (Türkçe). *Hands-on Hadoop course in Turkish, runs on one machine with Docker Compose.*
+
+**Oku:** https://betaisyn5243.github.io/hadoop-egitim/
+
+| Gün | Konu | Klasör |
+|---|---|---|
+| 1 | HDFS ve YARN: dosya yaz, wordcount, DataNode arızası | [day01-hadoop](day01-hadoop/) |
+| 2 | Hive ve Trino: external tablo, partition, iki motorla aynı veri | [day02-hive-trino](day02-hive-trino/) |
+
+```bash
+git clone https://github.com/BetaISyn5243/hadoop-egitim.git
+cd hadoop-egitim/day01-hadoop && ./proof.sh
+```
+
+Gerekenler: Docker (Compose v2), yaklaşık 6 GB boş bellek.
+
+Öğrenme amaçlıdır: kimlik doğrulama kapalı, izinler geniş, yüksek erişilebilirlik yok. Üretimde kullanmayın.

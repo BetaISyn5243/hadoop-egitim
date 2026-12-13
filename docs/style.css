@@ -20,9 +20,28 @@ h2{font-size:25px;margin:0 0 16px;letter-spacing:-.01em}h3{font-size:18px;margin
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:14px 0;box-shadow:var(--shadow)}
 .card h3{margin-top:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}.grid .card{margin:0}
-a.tile{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);transition:transform .15s,border-color .15s}
-a.tile:hover{transform:translateY(-2px);border-color:var(--acc)}
-a.tile small{color:var(--mut)}
+.tile{display:flex;flex-direction:column;gap:10px;justify-content:space-between;transition:transform .15s,border-color .15s}
+.tile:hover{transform:translateY(-2px);border-color:var(--acc)}
+.tile a{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink)}.tile small{color:var(--mut)}
+.tile.is-done{border-color:var(--acc)}.tile.planned{border-style:dashed;opacity:.65;box-shadow:none;justify-content:flex-start}.tile.planned:hover{transform:none;border-color:var(--line)}
+.done{align-self:flex-start;font-size:12px;padding:4px 10px}button.done[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+nav a.is-done::after{content:" ✓";color:var(--acc)}
+.stage-area{position:relative}.step{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font-weight:700}
+.stage-area h2{display:inline;margin-left:10px;vertical-align:middle}
+.progress{display:flex;align-items:center;gap:10px;margin:8px 0 18px;font-size:13px;color:var(--mut)}
+.progress b{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.algo .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
+.ctl{display:flex;flex-direction:column;font-size:13px;color:var(--mut);min-width:180px}.ctl input{accent-color:var(--acc)}
+.algo textarea,.algo input:not([type=range]),.algo select{background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:14px/1.5 inherit}
+.algo textarea{width:100%}.algo canvas{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:crosshair}
+.algo .say{min-height:64px}.bins{display:flex;flex-wrap:wrap;gap:8px}
+.bin{border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;min-width:120px}.bin b{display:block;font-size:14px}.bin.acc{border-color:var(--acc)}.bin.idle{opacity:.5}
+.arrow{color:var(--mut);margin:8px 0;font-size:14px}.line{font-size:14px;margin-top:4px}.line.old{color:var(--mut)}
+.bar{display:grid;grid-template-columns:90px 1fr 52px;gap:10px;align-items:center;font-size:13px;margin:5px 0}
+.bar i{height:12px;border-radius:99px;background:var(--acc);justify-self:start}.bar i.over{background:var(--bad)}
+.lane{position:relative;height:24px;margin:4px 0;background:var(--card);border-radius:6px}
+.lane i{position:absolute;top:0;bottom:0;background:var(--acc);color:var(--acc-ink);border:1px solid var(--bg);border-radius:6px;font:600 12px/22px inherit;text-align:center;overflow:hidden}
 table{border-collapse:separate;border-spacing:0;width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:block;overflow-x:auto}
 td,th{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}th{background:var(--card);font-size:14px}
 tr:last-child td{border-bottom:0}tbody{display:table;width:100%}
@@ -53,7 +72,9 @@ button.chip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink
 @media(max-width:860px){
  nav{width:100%;bottom:auto;height:54px;overflow:hidden;border-right:0;border-bottom:1px solid var(--line);padding:10px 14px}
  nav.open{height:100%;overflow:auto}
- .menu{display:block;position:absolute;right:12px;top:10px}
+ .menu{display:block;position:absolute;right:12px;top:10px}nav:not(.open) a:not(.brand),nav:not(.open) b{visibility:hidden}
  main{margin-left:0;padding:54px 16px 40px}
  section{padding:28px 0}
 }
+.algo button.node{color:var(--ink);font-weight:400;min-width:150px}.algo button.node.dead{color:var(--bad)}
+.lane i{font-style:normal}

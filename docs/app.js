@@ -131,3 +131,33 @@ if (nav) {
   }), { rootMargin: '-10% 0px -80% 0px' });
   document.querySelectorAll('section[id]').forEach(s => seen.observe(s));
 }
+
+// Progress, kept only in this browser.
+const DONE_KEY = 'ilerleme';
+const readDone = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY)) || []); } catch { return new Set(); } };
+const paintDone = () => {
+  const done = readDone();
+  document.querySelectorAll('[data-done-mark]').forEach(e => e.classList.toggle('is-done', done.has(e.dataset.doneMark)));
+  document.querySelectorAll('[data-done]').forEach(b => {
+    const on = done.has(b.dataset.done);
+    b.setAttribute('aria-pressed', on);
+    b.dataset.label ??= b.textContent;
+    b.textContent = on ? '✓ Tamamlandı' : b.dataset.label;
+  });
+  const bar = (el, items) => {
+    if (!el) return;
+    const n = items.filter(i => done.has(i)).length;
+    el.querySelector('i').style.width = `${items.length ? 100 * n / items.length : 0}%`;
+    el.querySelector('span').textContent = `${n} / ${items.length}`;
+  };
+  const ids = root => [...root.querySelectorAll('[data-done]')].map(b => b.dataset.done);
+  document.querySelectorAll('[data-area]').forEach(a => bar(a.querySelector('.progress'), ids(a)));
+  bar(document.querySelector('.progress.total'), ids(document));
+};
+document.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
+  const done = readDone();
+  done.has(b.dataset.done) ? done.delete(b.dataset.done) : done.add(b.dataset.done);
+  try { localStorage.setItem(DONE_KEY, JSON.stringify([...done])); } catch { /* private mode: progress is not kept */ }
+  paintDone();
+});
+paintDone();

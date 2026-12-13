@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cache</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Sistem tasarımı</b><a href="tasarim-1.html" data-done-mark="tasarim-1">1. Cache</a><span class="soon">2. Yük dengeleme</span><span class="soon">3. Veritabanını büyütmek</span><span class="soon">4. Mesaj kuyrukları</span><span class="soon">5. API tasarımı</span><span class="soon">6. Uçtan uca örnek</span><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Cache</h1><p>Sık istenen veriyi yakında tutmak sistemi hızlandırır; bedeli, verinin eskiyebilmesidir.</p><div class="chips"><a class="chip" href="index.html#tasarim">Yol: Sistem tasarımı</a><span class="chip">ders 1 / 6</span></div><button type="button" class="done ghost" data-done="tasarim-1" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Cache-aside</b>: uygulama önce cache’e bakar. Yoksa (miss) veritabanından okur ve cache’e yazar. Cache dolunca bir kayıt atılır; <b>LRU</b> en uzun süredir kullanılmayanı atar.</p>
+<p>Veri değişince cache’teki kopya eski kalır. Yaygın çözüm: veritabanına yaz, sonra cache anahtarını sil. Ek güvence olarak her kayda bir yaşam süresi (TTL) verilir.</p></section>
+<section id="lab"><h2>Dene</h2><div class="algo" data-algo="lru"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>docker run -d --name cache-deneme redis:7-alpine redis-server --maxmemory 2mb --maxmemory-policy allkeys-lru
+docker exec -it cache-deneme redis-cli
+SET urun:1 "kitap" EX 30
+TTL urun:1
+GET urun:1
+INFO stats        # keyspace_hits, keyspace_misses
+exit
+docker rm -f cache-deneme</code></pre>
+<p>Redis’in LRU’su örnekleme yapan yaklaşık bir LRU’dur.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Güncellemede cache’i silmek yerine yeni değeri yazsan ne olur?</summary><p>İki eşzamanlı güncelleme ters sırada ulaşırsa cache’te eski değer kalabilir. Silmek bu riski azaltır, tamamen yok etmez.</p></details>
+<details><summary>Popüler bir anahtarın süresi dolunca ne olabilir?</summary><p>Çok sayıda istek aynı anda veritabanına gider (cache stampede). Kilit ya da süreleri dağıtmak yardımcı olur.</p></details>
+<details><summary>Her şeyi cache’lemek neden iyi fikir değildir?</summary><p>Az okunan ya da sık değişen veri yer kaplar, isabet getirmez, tutarlılık yükü ekler.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script></body></html>

@@ -1,0 +1,24 @@
+<section id="ozet"><h1>Dosyalar ve izinler</h1><p>“Permission denied” gördüğünde neye bakacağını öğren: dosyanın sahibi kim, sen kimsin, hangi izin bitleri açık.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Her dosyanın bir <b>sahibi</b> ve bir <b>grubu</b> vardır. İzinler üç sınıf için ayrı tutulur: sahip, grup, diğerleri. Her sınıfta okuma (r=4), yazma (w=2) ve çalıştırma (x=1) vardır; toplamları bir rakam olur. <code>640</code>: sahip okur ve yazar, grup okur, diğerleri hiçbir şey yapamaz.</p>
+<table><tr><th>İzin</th><th>Dosyada</th><th>Klasörde</th></tr>
+<tr><td>r</td><td>içeriği okumak</td><td>adları listelemek</td></tr>
+<tr><td>w</td><td>içeriği değiştirmek</td><td>dosya eklemek ve silmek (x de gerekir)</td></tr>
+<tr><td>x</td><td>program olarak çalıştırmak</td><td>içine girmek, içindekilere ulaşmak</td></tr></table>
+<p>Sistem yalnız <b>bir</b> sınıfa bakar: sahibiysen sahip bitleri, değilsen ve gruptaysan grup bitleri geçerlidir. <code>root</code> bu kontrollerin çoğunu aşar.</p></section>
+<section id="lab"><h2>Dene</h2><div class="algo" data-algo="chmod"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>mkdir deneme && cd deneme
+echo 'echo merhaba' > betik.sh
+./betik.sh            # Permission denied
+ls -l betik.sh
+chmod u+x betik.sh
+./betik.sh            # merhaba
+chmod 000 betik.sh
+cat betik.sh          # okunamaz
+chmod 644 betik.sh</code></pre>
+<p>Windows’ta bu komutları WSL içinde, kendi ana klasöründe çalıştır.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Bir klasörde r var ama x yoksa ne olur?</summary><p>Adları görebilirsin ama dosyaları açamaz, ayrıntılarını okuyamazsın.</p></details>
+<details><summary>Salt okunur bir dosya silinebilir mi?</summary><p>Evet, silme izni dosyada değil klasördedir: klasörde w ve x yeter.</p></details>
+<details><summary><code>chmod 777</code> neden kötü bir çözümdür?</summary><p>Makinedeki herkese yazma ve çalıştırma verir. Doğrusu sahibi ya da grubu düzeltip en dar izni vermektir.</p></details></section>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arama ve büyüme hızı</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Algoritmalar ve veri yapıları</b><a href="algo-1.html" data-done-mark="algo-1">1. Arama ve büyüme hızı</a><span class="soon">2. Sıralama</span><span class="soon">3. Hash tablosu</span><span class="soon">4. Yığın, kuyruk ve heap</span><span class="soon">5. Ağaç ve graf gezme</span><span class="soon">6. Dinamik programlama</span><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Arama ve büyüme hızı</h1><p>Sıralı bir listede aradığını her adımda yarıya indirerek bulmak, tek tek bakmaktan ne kadar hızlıdır?</p><div class="chips"><a class="chip" href="index.html#algo">Yol: Algoritmalar ve veri yapıları</a><span class="chip">ders 1 / 6</span></div><button type="button" class="done ghost" data-done="algo-1" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Doğrusal arama</b> baştan sona bakar: en kötü durumda n adım, <code>O(n)</code>. <b>İkili arama</b> ortaya bakar ve yarısını atar: en kötü durumda yaklaşık log₂n adım, <code>O(log n)</code>. Şartı listenin sıralı olmasıdır.</p>
+<table><tr><th>Eleman sayısı</th><th>Doğrusal (en kötü)</th><th>İkili (en kötü)</th></tr>
+<tr><td>100</td><td>100</td><td>7</td></tr><tr><td>1.000.000</td><td>1.000.000</td><td>20</td></tr><tr><td>1.000.000.000</td><td>1.000.000.000</td><td>30</td></tr></table>
+<p>O gösterimi süreyi değil, veri büyüdükçe işin nasıl arttığını anlatır. Küçük listede fark önemsiz olabilir.</p></section>
+<section id="lab"><h2>Dene</h2><div class="algo" data-algo="search"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>def ikili(liste, aranan):
+    sol, sag = 0, len(liste) - 1
+    while sol <= sag:
+        orta = (sol + sag) // 2
+        if liste[orta] == aranan:
+            return orta
+        if liste[orta] < aranan:
+            sol = orta + 1
+        else:
+            sag = orta - 1
+    return -1
+
+print(ikili([2, 5, 8, 12, 16, 23, 38], 23))   # 5</code></pre>
+<p>Alıştırma: aynı değer birden çok kez varsa <b>ilk</b> yerini döndürecek şekilde değiştir.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Sırasız listede ikili arama yapılır mı?</summary><p>Hayır, yanlış yarıyı atabilir. Önce sıralamak O(n log n) tutar; yalnız çok kez arayacaksan değer.</p></details>
+<details><summary>Liste iki katına çıkarsa ikili arama kaç adım uzar?</summary><p>Yaklaşık bir adım.</p></details>
+<details><summary>Veritabanında bu fikir nerede?</summary><p>B-tree indeksleri: her düzeyde aranacak alan daralır.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script></body></html>

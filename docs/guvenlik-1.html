@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parolaları saklamak</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Uygulama güvenliği</b><a href="guvenlik-1.html" data-done-mark="guvenlik-1">1. Parolaları saklamak</a><span class="soon">2. SQL injection ve girdi doğrulama</span><span class="soon">3. Oturum ve token</span><span class="soon">4. XSS ve CSRF</span><span class="soon">5. Gizli bilgiler</span><span class="soon">6. Sunucuyu sıkılaştırmak</span><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Parolaları saklamak</h1><p>Veritabanın bir gün sızarsa parolalar kolayca geri bulunmamalı. Bunun yolu parolayı hiç saklamamaktır.</p><div class="chips"><a class="chip" href="index.html#guvenlik">Yol: Uygulama güvenliği</a><span class="chip">ders 1 / 6</span></div><button type="button" class="done ghost" data-done="guvenlik-1" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Hash</b> tek yönlü bir özettir: girişte parolanın özeti yeniden hesaplanıp karşılaştırılır. Tek başına yetmez:</p>
+<ul><li><b>Salt</b>: her kullanıcıya özel rastgele değer. Aynı parolayı kullanan iki kişinin kaydı farklı olur; hazır tablolar işe yaramaz. Gizli olması gerekmez.</li>
+<li><b>Yavaş algoritma</b>: SHA-256 gibi hızlı özetler saniyede çok büyük sayıda denenebilir. Parola için Argon2id, scrypt, bcrypt ya da çok turlu PBKDF2 kullanılır.</li></ul>
+<p>Kendi yöntemini yazma; dilinin bakımlı kütüphanesini kullan.</p></section>
+<section id="lab"><h2>Dene</h2><p>Hesaplar tarayıcında yapılır, hiçbir yere gönderilmez. Yine de gerçek parolanı yazma.</p><div class="algo" data-algo="password"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>import hashlib, os, hmac
+
+def kaydet(parola):
+    salt = os.urandom(16)
+    ozet = hashlib.scrypt(parola.encode(), salt=salt, n=2**14, r=8, p=1)
+    return salt, ozet
+
+def dogrula(parola, salt, ozet):
+    aday = hashlib.scrypt(parola.encode(), salt=salt, n=2**14, r=8, p=1)
+    return hmac.compare_digest(aday, ozet)
+
+s, o = kaydet("ornek-parola")
+print(dogrula("ornek-parola", s, o), dogrula("yanlis", s, o))</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Parolayı şifrelemek (encrypt) neden hash kadar iyi değildir?</summary><p>Şifreleme geri döndürülebilir: anahtar sızarsa bütün parolalar açılır.</p></details>
+<details><summary>Salt sızarsa ne olur?</summary><p>Tek başına sorun değildir; amacı gizlilik değil, her kaydı ayrı ayrı kırılmak zorunda bırakmaktır.</p></details>
+<details><summary>Parola saklamayı tamamen başkasına bırakabilir misin?</summary><p>Evet, güvenilir bir kimlik sağlayıcı (OAuth/OpenID Connect) ya da passkey kullanabilirsin.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script></body></html>

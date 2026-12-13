@@ -1,0 +1,26 @@
+<section id="ozet"><h1>Arama ve büyüme hızı</h1><p>Sıralı bir listede aradığını her adımda yarıya indirerek bulmak, tek tek bakmaktan ne kadar hızlıdır?</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Doğrusal arama</b> baştan sona bakar: en kötü durumda n adım, <code>O(n)</code>. <b>İkili arama</b> ortaya bakar ve yarısını atar: en kötü durumda yaklaşık log₂n adım, <code>O(log n)</code>. Şartı listenin sıralı olmasıdır.</p>
+<table><tr><th>Eleman sayısı</th><th>Doğrusal (en kötü)</th><th>İkili (en kötü)</th></tr>
+<tr><td>100</td><td>100</td><td>7</td></tr><tr><td>1.000.000</td><td>1.000.000</td><td>20</td></tr><tr><td>1.000.000.000</td><td>1.000.000.000</td><td>30</td></tr></table>
+<p>O gösterimi süreyi değil, veri büyüdükçe işin nasıl arttığını anlatır. Küçük listede fark önemsiz olabilir.</p></section>
+<section id="lab"><h2>Dene</h2><div class="algo" data-algo="search"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>def ikili(liste, aranan):
+    sol, sag = 0, len(liste) - 1
+    while sol <= sag:
+        orta = (sol + sag) // 2
+        if liste[orta] == aranan:
+            return orta
+        if liste[orta] < aranan:
+            sol = orta + 1
+        else:
+            sag = orta - 1
+    return -1
+
+print(ikili([2, 5, 8, 12, 16, 23, 38], 23))   # 5</code></pre>
+<p>Alıştırma: aynı değer birden çok kez varsa <b>ilk</b> yerini döndürecek şekilde değiştir.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Sırasız listede ikili arama yapılır mı?</summary><p>Hayır, yanlış yarıyı atabilir. Önce sıralamak O(n log n) tutar; yalnız çok kez arayacaksan değer.</p></details>
+<details><summary>Liste iki katına çıkarsa ikili arama kaç adım uzar?</summary><p>Yaklaşık bir adım.</p></details>
+<details><summary>Veritabanında bu fikir nerede?</summary><p>B-tree indeksleri: her düzeyde aranacak alan daralır.</p></details></section>

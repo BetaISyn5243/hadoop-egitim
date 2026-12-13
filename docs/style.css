@@ -78,3 +78,10 @@ button.chip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink
 }
 .algo button.node{color:var(--ink);font-weight:400;min-width:150px}.algo button.node.dead{color:var(--bad)}
 .lane i{font-style:normal}
+nav .soon{display:block;padding:5px 10px;color:var(--mut);opacity:.45;line-height:1.4}
+.check{font-size:14px;display:flex;gap:6px;align-items:center}.check input{accent-color:var(--acc)}
+button.bit{margin:6px 4px 0 0;min-width:36px}
+.cells{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0 14px}.cells i{width:14px;height:22px;border-radius:3px;background:var(--line)}
+.cells i.seen{background:var(--warn)}.cells i.gone{opacity:.25}.cells i.goal{outline:2px solid var(--acc);outline-offset:-2px}.cells i.goal.seen{background:var(--acc)}
+.algo pre.out{margin:0 0 10px;white-space:pre-wrap}
+@media(max-width:860px){nav:not(.open) .soon{visibility:hidden}}

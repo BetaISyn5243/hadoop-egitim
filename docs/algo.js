@@ -18,6 +18,131 @@
   const box = (title, items, cls) => { const b = el('div', 'bin ' + (cls || '')); b.append(el('b', '', title)); items.forEach(i => b.append(el('span', 'blk', i))); return b; };
 
   const ALGOS = {
+    chmod(root) {
+      const { c, out, say } = panel(root);
+      const who = ['sahip', 'grup', 'diğerleri'], bits = [['r', 4], ['w', 2], ['x', 1]];
+      const on = [[true, true, false], [true, false, false], [false, false, false]];
+      const kind = el('select'); kind.setAttribute('aria-label', 'tür'); kind.append(new Option('dosya'), new Option('klasör'));
+      const me = el('select'); me.setAttribute('aria-label', 'sen kimsin'); who.forEach((w, i) => me.append(new Option(`sen: ${w}`, i)));
+      kind.onchange = me.onchange = () => draw(); c.append(kind, me);
+      function draw() {
+        const row = el('div', 'bins');
+        who.forEach((w, i) => {
+          const b = box(w, [], Number(me.value) === i ? 'acc' : '');
+          bits.forEach(([letter], j) => button(b, letter, () => { on[i][j] = !on[i][j]; draw(); }, on[i][j] ? 'bit' : 'bit ghost'));
+          row.append(b);
+        });
+        out.replaceChildren(row);
+        const octal = on.map(x => x.reduce((a, v, j) => a + (v ? bits[j][1] : 0), 0)).join('');
+        const symbolic = on.map(x => x.map((v, j) => v ? bits[j][0] : '-').join('')).join('');
+        const dir = kind.value === 'klasör', [r, w, x] = on[Number(me.value)];
+        const can = (dir ? [[r, 'adları listele'], [x, 'içine gir'], [w && x, 'dosya ekle / sil']] : [[r, 'oku'], [w, 'değiştir'], [x, 'çalıştır']]).map(([ok, t]) => `${ok ? '✓' : '✗'} ${t}`);
+        say.textContent = `chmod ${octal}  (${dir ? 'd' : '-'}${symbolic}). ${who[Number(me.value)]} olarak: ${can.join(', ')}.`;
+      }
+      draw();
+    },
+
+    sql(root) {
+      const { c, out, say } = panel(root);
+      const rows = [['Ankara', 'kitap', 120], ['Ankara', 'kalem', 30], ['İzmir', 'kitap', 90], ['İzmir', 'çanta', 400], ['Ankara', 'çanta', 350], ['Bursa', 'kalem', 25], ['Bursa', 'kitap', 150], ['İzmir', 'kalem', 45], ['Ankara', 'kitap', 80]];
+      const min = slider(c, 'WHERE tutar >=', 0, 200, 50, () => draw());
+      const group = el('select'); group.setAttribute('aria-label', 'GROUP BY'); [['GROUP BY sehir', 'sehir'], ['GROUP BY urun', 'urun'], ['gruplama yok', '']].forEach(([t, v]) => group.append(new Option(t, v))); group.onchange = () => draw(); c.append(group);
+      const having = slider(c, 'HAVING count(*) >=', 1, 4, 1, () => draw());
+      const limit = slider(c, 'LIMIT', 1, 9, 5, () => draw());
+      const table = (head, data) => { const t = el('table'), body = el('tbody'); [head, ...data].forEach((r, i) => { const tr = el('tr'); r.forEach(v => tr.append(el(i ? 'td' : 'th', '', v))); body.append(tr); }); t.append(body); return t; };
+      function draw() {
+        const key = group.value, filtered = rows.filter(r => r[2] >= min());
+        let head = ['sehir', 'urun', 'tutar'], result = [...filtered].sort((a, b) => b[2] - a[2]), trail = `FROM ${rows.length} satır → WHERE ${filtered.length} satır`;
+        if (key) {
+          const groups = new Map();
+          filtered.forEach(r => { const k = r[key === 'sehir' ? 0 : 1], g = groups.get(k) || [k, 0, 0]; g[1]++; g[2] += r[2]; groups.set(k, g); });
+          const kept = [...groups.values()].filter(g => g[1] >= having());
+          head = [key, 'adet', 'toplam']; result = kept.sort((a, b) => b[2] - a[2]);
+          trail += ` → GROUP BY ${groups.size} grup → HAVING ${kept.length} grup`;
+        }
+        const shown = result.slice(0, limit());
+        const query = key ? `SELECT ${key}, count(*) AS adet, sum(tutar) AS toplam\nFROM siparis\nWHERE tutar >= ${min()}\nGROUP BY ${key}\nHAVING count(*) >= ${having()}\nORDER BY toplam DESC\nLIMIT ${limit()};`
+          : `SELECT sehir, urun, tutar\nFROM siparis\nWHERE tutar >= ${min()}\nORDER BY tutar DESC\nLIMIT ${limit()};`;
+        out.replaceChildren(el('pre', 'out', query), table(head, shown));
+        say.textContent = `${trail} → LIMIT sonrası ${shown.length} satır.`;
+      }
+      draw();
+    },
+
+    search(root) {
+      const { c, out, say } = panel(root);
+      const size = slider(c, 'Eleman sayısı', 8, 128, 32, () => reset());
+      const at = slider(c, 'Aranan elemanın yeri', 1, 100, 80, () => reset());
+      let step = 0, target = 0, path = [];
+      button(c, 'Sonraki adım', () => { step++; draw(); });
+      button(c, 'Sonuna git', () => { step = 999; draw(); }, 'ghost');
+      button(c, 'Baştan', () => reset(), 'ghost');
+      const reset = () => {
+        const n = size(); target = Math.min(n - 1, Math.floor(at() / 100 * n)); step = 0; path = [];
+        for (let lo = 0, hi = n - 1; lo <= hi;) { const mid = (lo + hi) >> 1; path.push([lo, hi, mid]); if (mid === target) break; if (mid < target) lo = mid + 1; else hi = mid - 1; }
+        draw();
+      };
+      const strip = (title, cls) => { const wrap = el('div'), row = el('div', 'cells'); for (let i = 0; i < size(); i++) row.append(el('i', cls(i))); wrap.append(el('b', '', title), row); return wrap; };
+      function draw() {
+        const linear = Math.min(step, target + 1), binary = Math.min(step, path.length), last = path[binary - 1];
+        out.replaceChildren(
+          strip(`Doğrusal: ${linear} bakış${linear === target + 1 ? ' ✓ bulundu' : ''}`, i => i === target ? 'goal' : i < linear ? 'seen' : ''),
+          strip(`İkili: ${binary} bakış${binary === path.length ? ' ✓ bulundu' : ''}`, i => i === target ? 'goal' : last && i === last[2] ? 'seen' : last && (i < last[0] || i > last[1]) ? 'gone' : ''));
+        say.textContent = `${size()} eleman: doğrusal ${target + 1} bakışta, ikili ${path.length} bakışta bulur.` + (last ? ` Şu an aralık ${last[0] + 1}–${last[1] + 1}, ortası ${last[2] + 1}.` : '');
+      }
+      reset();
+    },
+
+    lru(root) {
+      const { c, out, say } = panel(root);
+      const cap = slider(c, 'Cache kapasitesi', 1, 6, 3, () => reset());
+      const keys = 'ABCDEFGH'.split('');
+      const wrap = el('label', 'check'), drop = el('input'); drop.type = 'checkbox'; drop.checked = true; wrap.append(drop, ' güncellemede cache’i sil'); c.append(wrap);
+      let db, cache, hit, miss, note;
+      const r = rand(11);
+      const read = k => {
+        if (cache.has(k)) { hit++; const v = cache.get(k); cache.delete(k); cache.set(k, v); note = v === db[k] ? `${k}: isabet (cache)` : `${k}: isabet ama ESKİ değer (v${v}, veritabanında v${db[k]})`; }
+        else { miss++; cache.set(k, db[k]); note = `${k}: miss, veritabanından okundu`; if (cache.size > cap()) { const old = cache.keys().next().value; cache.delete(old); note += `, ${old} atıldı`; } }
+      };
+      const keyRow = el('div', 'bins'), actions = el('div', 'bins');
+      keys.forEach(k => button(keyRow, `oku ${k}`, () => { read(k); draw(); }, 'ghost'));
+      button(actions, '50 rastgele okuma', () => { for (let i = 0; i < 50; i++) read(keys[Math.floor(r() * r() * keys.length)]); draw(); });
+      button(actions, 'A’yı veritabanında güncelle', () => { db.A++; if (drop.checked) cache.delete('A'); note = `A güncellendi (v${db.A})${drop.checked ? ', cache anahtarı silindi' : ', cache’e dokunulmadı'}`; draw(); }, 'ghost');
+      button(actions, 'Sıfırla', () => reset(), 'ghost');
+      const reset = () => { db = Object.fromEntries(keys.map(k => [k, 1])); cache = new Map(); hit = 0; miss = 0; note = 'Bir anahtar oku'; draw(); };
+      function draw() {
+        const list = [...cache].map(([k, v]) => `${k} v${v}`);
+        out.replaceChildren(keyRow, actions, box('Cache (soldaki ilk atılacak)', list.length ? list : ['boş'], 'acc'));
+        const total = hit + miss;
+        say.textContent = `${note}. İsabet: ${hit}/${total}${total ? ` (%${Math.round(100 * hit / total)})` : ''}.`;
+      }
+      reset();
+    },
+
+    password(root) {
+      const { c, out, say } = panel(root);
+      const input = el('input'); input.value = 'ornek-parola'; input.setAttribute('aria-label', 'örnek parola'); c.append(input);
+      const wrap = el('label', 'check'), salted = el('input'); salted.type = 'checkbox'; wrap.append(salted, ' kullanıcıya özel salt'); c.append(wrap);
+      const rounds = el('select'); rounds.setAttribute('aria-label', 'tur sayısı'); [1, 1000, 100000, 600000].forEach(n => rounds.append(new Option(`PBKDF2, ${n.toLocaleString('tr')} tur`, n))); c.append(rounds);
+      const salts = [crypto.getRandomValues(new Uint8Array(16)), crypto.getRandomValues(new Uint8Array(16))];
+      const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+      let run = 0;
+      async function draw() {
+        const mine = ++run;
+        if (!crypto.subtle) { say.textContent = 'Bu deney https üzerinden çalışır.'; return; }
+        const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(input.value), 'PBKDF2', false, ['deriveBits']);
+        const derive = salt => crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: Number(rounds.value) }, key, 256);
+        const start = performance.now();
+        const results = [await derive(salted.checked ? salts[0] : new Uint8Array(16)), await derive(salted.checked ? salts[1] : new Uint8Array(16))];
+        if (mine !== run) return;
+        const ms = (performance.now() - start) / 2;
+        out.replaceChildren(...results.map((res, i) => box(`Kullanıcı ${i + 1} (aynı parola)`, [hex(res).slice(0, 32) + '…'], salted.checked ? 'acc' : '')));
+        say.textContent = (salted.checked ? 'Salt ile iki kayıt farklı görünür. ' : 'Salt yok: iki kayıt aynı, biri kırılırsa diğeri de kırılır. ') + `Bir özet bu cihazda yaklaşık ${ms.toFixed(ms < 10 ? 2 : 0)} ms sürdü; deneme yapan saldırgan da her aday için bu işi yapmak zorunda.`;
+      }
+      input.oninput = salted.onchange = rounds.onchange = () => draw();
+      draw();
+    },
+
     hashing(root) {
       const { c, out, say } = panel(root);
       const keys = Array.from({ length: 1000 }, (_, i) => 'blok-' + i);

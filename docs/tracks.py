@@ -1,0 +1,43 @@
+"""Learning tracks beside the data platform roadmap.
+
+A lesson is (title, goal). It is written when src/tracks/<track id>-<number>.html exists,
+otherwise it is shown as planned. So a new lesson needs only that file (and a lab in algo.js).
+"""
+
+TRACKS = [
+    {"id": "temel", "title": "Linux, ağ ve Docker", "goal": "Her sistemin altındaki zemin: terminal, izinler, ağ, container.",
+     "lessons": [("Dosyalar ve izinler", "Kim neyi okuyabilir, yazabilir, çalıştırabilir."),
+                 ("Süreçler, sinyaller ve servisler", "Bir program nasıl çalışır, durur ve yeniden başlar."),
+                 ("Bir istek sunucuya nasıl ulaşır", "DNS, TCP, TLS ve HTTP sırasıyla."),
+                 ("Container ve imaj", "Katmanlar, volume, port yayınlama."),
+                 ("Compose ile çok servisli sistem", "Servis adı, ağ, healthcheck, sınırlar."),
+                 ("Bir arızayı bulmak", "Log, port, disk ve bellek kontrol sırası.")]},
+    {"id": "sql", "title": "SQL ve veri modelleme", "goal": "Doğru soruyu sormak ve veriyi doğru şekilde saklamak.",
+     "lessons": [("Sorgu hangi sırayla çalışır", "WHERE, GROUP BY, HAVING, ORDER BY, LIMIT."),
+                 ("JOIN türleri", "Satırlar nasıl eşleşir, neden çoğalır."),
+                 ("Pencere fonksiyonları", "Grubu bozmadan sıra, toplam ve fark."),
+                 ("İndeks ve sorgu planı", "B-tree, seçicilik, EXPLAIN okumak."),
+                 ("İşlemler ve izolasyon", "ACID, kilitler, aynı anda yazma."),
+                 ("Modelleme", "Normalizasyon ve analitik için yıldız şema.")]},
+    {"id": "algo", "title": "Algoritmalar ve veri yapıları", "goal": "Aynı işin hızlı ve yavaş yolunu görmek.",
+     "lessons": [("Arama ve büyüme hızı", "Doğrusal arama, ikili arama, O gösterimi."),
+                 ("Sıralama", "Merge sort ve quicksort adım adım."),
+                 ("Hash tablosu", "Çakışma, yük oranı, yeniden boyutlanma."),
+                 ("Yığın, kuyruk ve heap", "Öncelik sırası ve kullanım yerleri."),
+                 ("Ağaç ve graf gezme", "BFS, DFS, en kısa yol."),
+                 ("Dinamik programlama", "Alt problemleri bir kez çözmek.")]},
+    {"id": "tasarim", "title": "Sistem tasarımı", "goal": "Tek sunucudan büyüyen bir servise giden kararlar.",
+     "lessons": [("Cache", "Cache-aside, LRU ve eski veri sorunu."),
+                 ("Yük dengeleme", "Round robin, en az bağlantı, sağlık kontrolü."),
+                 ("Veritabanını büyütmek", "Replika, sharding, okuma gecikmesi."),
+                 ("Mesaj kuyrukları", "Asenkron iş, yeniden deneme, idempotency."),
+                 ("API tasarımı", "Sayfalama, sürümleme, hata dönüşleri."),
+                 ("Uçtan uca örnek", "Kısa bağlantı servisi tasarlamak.")]},
+    {"id": "guvenlik", "title": "Uygulama güvenliği", "goal": "Kendi yazdığın sistemi korumak.",
+     "lessons": [("Parolaları saklamak", "Hash, salt ve yavaş özet."),
+                 ("SQL injection ve girdi doğrulama", "Parametreli sorgu neden kurtarır."),
+                 ("Oturum ve token", "Cookie bayrakları, JWT’nin sınırları."),
+                 ("XSS ve CSRF", "Tarayıcıda kimin kodu çalışıyor."),
+                 ("Gizli bilgiler", "Anahtarı koddan ve imajdan uzak tutmak."),
+                 ("Sunucuyu sıkılaştırmak", "SSH, güvenlik duvarı, güncelleme.")]},
+]

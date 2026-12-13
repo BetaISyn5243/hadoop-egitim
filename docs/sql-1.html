@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sorgu hangi sırayla çalışır</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>SQL ve veri modelleme</b><a href="sql-1.html" data-done-mark="sql-1">1. Sorgu hangi sırayla çalışır</a><span class="soon">2. JOIN türleri</span><span class="soon">3. Pencere fonksiyonları</span><span class="soon">4. İndeks ve sorgu planı</span><span class="soon">5. İşlemler ve izolasyon</span><span class="soon">6. Modelleme</span><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Sorgu hangi sırayla çalışır</h1><p>SQL yazıldığı sırayla değil, mantıksal bir sırayla işlenir. Sırayı bilince çoğu hata kendiliğinden açıklanır.</p><div class="chips"><a class="chip" href="index.html#sql">Yol: SQL ve veri modelleme</a><span class="chip">ders 1 / 6</span></div><button type="button" class="done ghost" data-done="sql-1" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><code>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT</code></p>
+<table><tr><th>Adım</th><th>Ne yapar</th></tr>
+<tr><td>WHERE</td><td>tek tek satırları eler</td></tr>
+<tr><td>GROUP BY</td><td>kalan satırları gruplar</td></tr>
+<tr><td>HAVING</td><td>grupları eler; <code>count(*)</code> burada kullanılabilir</td></tr>
+<tr><td>SELECT</td><td>gösterilecek sütunları ve hesapları üretir</td></tr>
+<tr><td>ORDER BY, LIMIT</td><td>sıralar ve keser</td></tr></table>
+<p>Bu mantıksal sıradır; veritabanı aynı sonucu veren daha hızlı bir plan seçebilir.</p></section>
+<section id="lab"><h2>Dene</h2><p>Ayarları değiştir: üstte sorgu, altında her adımdan kaç satır kaldığı ve sonuç.</p><div class="algo" data-algo="sql"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>sqlite3 deneme.db
+CREATE TABLE siparis(id INTEGER PRIMARY KEY, sehir TEXT, urun TEXT, tutar INT);
+INSERT INTO siparis(sehir,urun,tutar) VALUES
+ ('Ankara','kitap',120),('Ankara','kalem',30),('İzmir','kitap',90),('İzmir','çanta',400);
+SELECT sehir, count(*), sum(tutar) FROM siparis WHERE tutar >= 50 GROUP BY sehir;</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary><code>WHERE count(*) > 1</code> neden hata verir?</summary><p>WHERE çalışırken gruplar henüz yoktur. Koşul HAVING’e yazılır.</p></details>
+<details><summary>LIMIT 3, ORDER BY olmadan hangi 3 satırı verir?</summary><p>Garanti yoktur. Sıra istiyorsan ORDER BY yazman gerekir.</p></details>
+<details><summary>Satırı WHERE ile mi HAVING ile mi elemek daha iyidir?</summary><p>Satır koşulu WHERE’e yazılır: gruplamaya daha az satır girer.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script></body></html>

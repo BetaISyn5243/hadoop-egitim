@@ -9,6 +9,7 @@ import flowlib  # noqa: E402
 from algos import TEXT  # noqa: E402
 from flows import FLOWS  # noqa: E402
 from roadmap import AREAS, area_of  # noqa: E402
+from tracks import TRACKS  # noqa: E402
 
 DOCS = Path(__file__).resolve().parent
 DAYS = ["HDFS ve YARN", "Hive ve Trino", "Spark", "Kafka", "Streaming ve NiFi", "Airflow", "Milvus",
@@ -41,8 +42,57 @@ def day_links(ready, current=0):
             f'<a href="{page_name(d)}" data-done-mark="gun{d}"{" class=\'here\'" if d == current else ""}>{d}. {DAYS[d - 1]}</a>'
             for d in area["days"] if d in ready)
         for area in AREAS)
-    return ('<a class="brand" href="index.html">Veri ve LLMOps</a>'
+    return ('<a class="brand" href="index.html">Açık eğitim</a>'
             '<a href="index.html">Yol haritası</a><a href="algoritmalar.html">Algoritma laboratuvarı</a>' + groups)
+
+
+LESSON_SECTIONS = ["ozet", "kavram", "lab", "dene", "soru"]
+
+
+def lesson_path(track, n):
+    return DOCS / "src" / "tracks" / f"{track['id']}-{n}.html"
+
+
+def track_links(track):
+    return "".join(
+        f'<a href="{track["id"]}-{n}.html" data-done-mark="{track["id"]}-{n}">{n}. {title}</a>' if lesson_path(track, n).exists()
+        else f'<span class="soon">{n}. {title}</span>' for n, (title, _) in enumerate(track["lessons"], 1))
+
+
+def lessons():
+    for track in TRACKS:
+        for n, (title, _) in enumerate(track["lessons"], 1):
+            source = lesson_path(track, n)
+            if not source.exists():
+                continue
+            body = source.read_text()
+            ids = re.findall(r'<section id="(\w+)"', body)
+            assert ids == LESSON_SECTIONS, f"{source.name}: sections {ids}"
+            item = f"{track['id']}-{n}"
+            chips = (f'<div class="chips"><a class="chip" href="index.html#{track["id"]}">Yol: {track["title"]}</a>'
+                     f'<span class="chip">ders {n} / {len(track["lessons"])}</span></div>')
+            body = body.replace("</section>", chips + done_button(item, "Bu dersi tamamladım") + "</section>", 1)
+            titles = dict(re.findall(r'<section id="(\w+)"><h2>(.*?)</h2>', body))
+            nav = ('<a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a>'
+                   f'<b>{track["title"]}</b>' + track_links(track) + "<b>Bu ders</b>"
+                   + "".join(f'<a href="#{k}">{v}</a>' for k, v in titles.items()))
+            (DOCS / f"{item}.html").write_text(document(title, nav, body, '<script src="algo.js"></script>'))
+
+
+def track_stages():
+    stages = ""
+    for i, track in enumerate(TRACKS, 1):
+        tiles = ""
+        for n, (title, goal) in enumerate(track["lessons"], 1):
+            item = f"{track['id']}-{n}"
+            if lesson_path(track, n).exists():
+                tiles += (f'<div class="card tile" data-done-mark="{item}"><a href="{item}.html"><small>ders {n} · tarayıcıda</small>'
+                          f'<b>{title}</b><small>{goal}</small></a>{done_button(item)}</div>')
+            else:
+                tiles += f'<div class="card tile planned"><small>ders {n} · planlanıyor</small><b>{title}</b><small>{goal}</small></div>'
+        stages += (f'<section id="{track["id"]}" class="stage-area" data-area><span class="step">{"ABCDE"[i - 1]}</span><h2>{track["title"]}</h2>'
+                   f'<p>{track["goal"]}</p><div class="progress"><b><i></i></b><span></span></div><div class="grid">{tiles}</div></section>\n')
+    return stages
 
 
 def done_button(item, label="Tamamladım"):
@@ -70,21 +120,22 @@ def home(ready):
         tiles += "".join(f'<div class="card tile planned"><small>planlanıyor</small><b>{title}</b></div>' for title in area["planned"])
         stages += (f'<section id="{area["id"]}" class="stage-area" data-area><span class="step">{i}</span><h2>{area["title"]}</h2>'
                    f'<p>{area["goal"]}</p><div class="progress"><b><i></i></b><span></span></div><div class="grid">{tiles}</div></section>\n')
-    main = ('<section id="ozet"><h1>Veri platformu ve LLMOps yol haritası</h1>\n'
-            '<p>Beş alan, sırayla. Algoritmaları hemen tarayıcıda dene; sistemleri kendi bilgisayarında Docker ile '
+    main = ('<section id="ozet"><h1>Açık eğitim: yol haritası</h1>\n'
+            '<p>Veri platformu ve LLMOps yolu (1–5, sırayla) ve yanında bağımsız beş yol (A–E). Algoritmaları hemen tarayıcıda dene; sistemleri kendi bilgisayarında Docker ile '
             'ayağa kaldır, boz ve düzelt. İlerlemen yalnız bu tarayıcıda saklanır, üyelik yok.</p>\n'
             '<div class="progress total"><b><i></i></b><span></span></div>\n'
-            f'<div class="chips"><a class="chip" href="#veri">Başla</a><a class="chip" href="algoritmalar.html">Algoritma laboratuvarı</a>'
+            '<div class="chips">' + "".join(f'<a class="chip" href="#{t["id"]}">{t["title"]}</a>' for t in TRACKS) + '</div>'
+            f'<div class="chips"><a class="chip" href="#veri">Veri platformu ve LLMOps</a><a class="chip" href="algoritmalar.html">Algoritma laboratuvarı</a>'
             f'<a class="chip" href="{REPO}">GitHub deposu</a><a class="chip" href="{STATUS_PAGE}">Sunucudaki lab durumu</a></div>\n'
-            '<p><small>Gün adımları için Docker ve temel terminal bilgisi yeterli. 8. gün NVIDIA GPU ister.</small></p></section>\n' + stages)
-    nav = ('<a class="brand" href="index.html">Veri ve LLMOps</a><a href="algoritmalar.html">Algoritma laboratuvarı</a><b>Alanlar</b>'
+            '<p><small>Gün adımları için Docker ve temel terminal bilgisi yeterli. 8. gün NVIDIA GPU ister.</small></p></section>\n' + stages + track_stages())
+    nav = ('<a class="brand" href="index.html">Açık eğitim</a><a href="algoritmalar.html">Algoritma laboratuvarı</a><b>Veri ve LLMOps</b>'
            + "".join(f'<a href="#{a["id"]}">{i}. {a["title"]}</a>' for i, a in enumerate(AREAS, 1))
-           + "<b>İlk adım</b>" + f'<a href="{page_name(1)}">1. gün: {DAYS[0]}</a>')
-    (DOCS / "index.html").write_text(document("Veri platformu ve LLMOps yol haritası", nav, main))
+           + "<b>Diğer yollar</b>" + "".join(f'<a href="#{t["id"]}">{"ABCDE"[i]}. {t["title"]}</a>' for i, t in enumerate(TRACKS)))
+    (DOCS / "index.html").write_text(document("Açık eğitim: yol haritası", nav, main))
 
 
 def algorithms():
-    nav = '<a class="brand" href="index.html">Veri ve LLMOps</a><a href="index.html">Yol haritası</a>'
+    nav = '<a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a>'
     main = ('<section id="ozet"><h1>Algoritma laboratuvarı</h1><p>Sistemlerin içindeki fikirler, tarayıcında çalışır: '
             'kurulum yok, sunucuya hiçbir şey gönderilmez. Sürgüleri oynat, sonucu izle.</p></section>\n')
     for area in AREAS:
@@ -129,6 +180,7 @@ def build():
         (DOCS / page_name(n)).write_text(document(f"Gün {n}: {DAYS[n - 1]}", nav, body + pager))
     home(ready)
     algorithms()
+    lessons()
     print("built", ready)
 
 

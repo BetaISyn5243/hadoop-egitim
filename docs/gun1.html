@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gün 1: HDFS ve YARN</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Hadoop ve LLMOps</a><b>Günler</b><a href="gun1.html" class='here'>1. HDFS ve YARN</a><a href="gun2.html">2. Hive ve Trino</a><a href="gun3.html">3. Spark</a><a href="gun4.html">4. Kafka</a><a href="gun5.html">5. Streaming ve NiFi</a><a href="gun6.html">6. Airflow</a><a href="gun7.html">7. Milvus</a><a href="gun8.html">8. GPU ve model sunumu</a><a href="gun9.html">9. Prometheus ve Grafana</a><a href="gun10.html">10. LLMOps</a><a href="gun11.html">11. Kubernetes ve Nexus</a><a href="gun12.html">12. Olay yönetimi</a><b>Anla</b><a href="#kavram">Hadoop nedir? Kütüphane gibi düşün</a><a href="#sistem">Kurduğumuz sistem: 5 container</a><a href="#akis">Bir dosyaya ne oldu</a><a href="#istek">İstek akışı</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Sistemi aç</a><a href="#a2">2. Dosya yaz</a><a href="#a3">3. İş çalıştır</a><a href="#a4">4. Log oku</a><a href="#a5">5. Arıza çıkar</a><a href="#a6">6. Onar ve kapat</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#vaka">Vakalar ve çözümler</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Hadoop eğitimi: 1. gün</h1>
+<p>Kendi bilgisayarında Docker ile küçük bir Hadoop kümesi kur, dosya yaz, iş çalıştır, bir düğümü düşür ve ne olduğunu izle.</p>
+<div class="card">Gerekenler: Docker (Compose v2), yaklaşık 6 GB boş bellek, temel terminal bilgisi.</div><div class="chips"><a class="chip" href="#istek">İstek akışı</a><a class="chip" href="#vaka">Vakalar</a><a class="chip" href="https://github.com/BetaISyn5243/hadoop-egitim/tree/main/day01-hadoop">Lab dosyaları</a><a class="chip" href="https://lab.batuhanturgut.com">Lab durumu</a></div></section>
+<section id="kavram"><h2>Hadoop nedir? Kütüphane gibi düşün</h2>
+<p>Tek diske sığmayan veriyi birçok makineye böler, işi de verinin olduğu makinelere gönderir. İki parçası var: <b>HDFS</b> (depolama) ve <b>YARN</b> (iş dağıtımı).</p>
+<table><tr><th>Parça</th><th>Kütüphanede</th><th>Gerçekte</th></tr>
+<tr><td>NameNode</td><td>Katalog</td><td>Hangi dosya hangi bloklardan oluşuyor, bloklar nerede. Verinin kendisini tutmaz.</td></tr>
+<tr><td>DataNode</td><td>Raflar</td><td>Blokları diskte tutar, "yaşıyorum" diye düzenli sinyal yollar.</td></tr>
+<tr><td>ResourceManager</td><td>Müdür</td><td>CPU ve belleği işlere paylaştırır.</td></tr>
+<tr><td>NodeManager</td><td>Çalışan</td><td>Verilen işi container içinde çalıştırır.</td></tr></table></section>
+<section id="sistem"><h2>Kurduğumuz sistem: 5 container</h2>
+<p><code>compose.yaml</code> bunları senin bilgisayarında açar. <code>config.env</code> ayarları verir.</p>
+<div class="card" style="text-align:center">
+<div><div class="node">NameNode<br><small>localhost:9870</small></div><div class="node">ResourceManager<br><small>localhost:8088</small></div></div>
+<div style="color:var(--mut)">↕ kayıt ve sinyal ↕</div>
+<div><div class="node">DataNode 1</div><div class="node">DataNode 2</div><div class="node">NodeManager</div></div></div>
+<p>Gerçek şirkette bunlar onlarca ayrı sunucudur ve kimlik doğrulama açıktır. Bizimki öğrenme amaçlı: güvenlik kapalı, portlar yalnız kendi bilgisayarına açık.</p></section>
+<section id="akis"><h2>Bir dosyaya ne oldu</h2>
+<p><b>1.</b> "kedi köpek kedi kuş kedi köpek" dosyasını HDFS'e koyduk. NameNode kaydını tuttu.</p>
+<p><b>2.</b> Dosya bir <b>blok</b> oldu (büyük dosyalar 128 MB'lık bloklara bölünür), iki DataNode'a birer kopya yazıldı (<b>replication = 2</b>).</p>
+<p><b>3.</b> YARN üzerinde <b>wordcount</b> çalıştı:</p>
+<div class="grid"><div class="card"><h3>Map</h3>Her kelime için "kedi → 1" üretir.</div><div class="card"><h3>Shuffle</h3>Aynı kelimeleri bir araya toplar.</div><div class="card"><h3>Reduce</h3>Toplar.</div></div>
+<pre class="out">kedi	3
+kuş	1
+köpek	2</pre></section>
+<section id="istek"><h2>İstek nasıl gidip geliyor</h2>
+<p>Bir durum seç, “Oynat”a bas ya da adım adım ilerle. Kırmızı ok: başarısız çağrı.</p>
+<div class="flow" data-flow="[{&quot;name&quot;: &quot;Dosya yazma&quot;, &quot;actors&quot;: [&quot;İstemci&quot;, &quot;NameNode&quot;, &quot;DataNode 1&quot;, &quot;DataNode 2&quot;], &quot;steps&quot;: [[&quot;İstemci&gt;NameNode&quot;, &quot;create /dosya&quot;, &quot;İstemci önce yalnız adres sorar. Veri NameNode&#x27;dan geçmez.&quot;], [&quot;NameNode&gt;İstemci&quot;, &quot;blok → DN1, DN2&quot;, &quot;NameNode hangi düğümlere yazılacağını söyler.&quot;], [&quot;İstemci&gt;DataNode 1&quot;, &quot;blok verisi&quot;, &quot;Veri doğrudan ilk DataNode&#x27;a gider.&quot;], [&quot;DataNode 1&gt;DataNode 2&quot;, &quot;kopya&quot;, &quot;İlk düğüm bloğu ikinciye aktarır (replikasyon 2).&quot;], [&quot;DataNode 2&gt;DataNode 1&quot;, &quot;ack&quot;, &quot;İkinci kopya yazıldı.&quot;], [&quot;DataNode 1&gt;İstemci&quot;, &quot;ack&quot;, &quot;İstemci ancak şimdi başarı görür.&quot;]], &quot;symptom&quot;: &quot;&quot;, &quot;cause&quot;: &quot;&quot;, &quot;fix&quot;: &quot;&quot;, &quot;cmd&quot;: &quot;&quot;}, {&quot;name&quot;: &quot;DataNode düştü&quot;, &quot;actors&quot;: [&quot;İstemci&quot;, &quot;NameNode&quot;, &quot;DataNode 1&quot;, &quot;DataNode 2&quot;], &quot;steps&quot;: [[&quot;İstemci&gt;NameNode&quot;, &quot;open /dosya&quot;, &quot;Okuma isteği.&quot;], [&quot;NameNode&gt;İstemci&quot;, &quot;DN1, DN2&quot;, &quot;Bloğun iki kopyasının yeri döner.&quot;], [&quot;İstemci&gt;DataNode 1&quot;, &quot;!oku: bağlantı yok&quot;, &quot;İlk düğüm kapalı.&quot;], [&quot;İstemci&gt;DataNode 2&quot;, &quot;oku&quot;, &quot;İstemci listedeki sonraki kopyaya geçer.&quot;], [&quot;DataNode 2&gt;İstemci&quot;, &quot;veri&quot;, &quot;Dosya okunur, kullanıcı hata görmez.&quot;]], &quot;symptom&quot;: &quot;Dosya okunuyor ama rapor “under replicated blocks” diyor.&quot;, &quot;cause&quot;: &quot;Kopyalardan biri erişilemez.&quot;, &quot;fix&quot;: &quot;Düğümü geri aç; NameNode eksik kopyayı tamamlar.&quot;, &quot;cmd&quot;: &quot;docker compose exec namenode hdfs fsck / | tail -20\ndocker compose up -d&quot;}, {&quot;name&quot;: &quot;NameNode kapalı&quot;, &quot;actors&quot;: [&quot;İstemci&quot;, &quot;NameNode&quot;, &quot;DataNode 1&quot;, &quot;DataNode 2&quot;], &quot;steps&quot;: [[&quot;İstemci&gt;NameNode&quot;, &quot;!open /dosya&quot;, &quot;Adres defteri yok.&quot;], [&quot;NameNode&gt;İstemci&quot;, &quot;!Connection refused&quot;, &quot;Bloklar DataNode&#x27;larda duruyor ama yerleri bilinmiyor.&quot;]], &quot;symptom&quot;: &quot;Her hdfs komutu “Connection refused” veriyor.&quot;, &quot;cause&quot;: &quot;NameNode tek nokta: kapalıysa dosya sistemi yok.&quot;, &quot;fix&quot;: &quot;Loguna bak, yeniden başlat. Üretimde bunun için yedek NameNode (HA) kurulur.&quot;, &quot;cmd&quot;: &quot;docker compose logs namenode | tail -30\ndocker compose up -d namenode&quot;}]"></div></section>
+<section id="ekran"><h2>Arayüzler</h2>
+<h3>NameNode: kümenin sağlığı</h3><p>Bak: "active", "Safemode is off", kapasite, blok sayısı.</p><img src="img/nn.png" alt="NameNode genel bakış">
+<h3>DataNodes</h3><p>Bak: iki düğüm de yeşil, "Last contact" birkaç saniye.</p><img src="img/dn.png" alt="DataNode listesi">
+<h3>YARN: çalışan ve biten işler</h3><img src="img/yarn.png" alt="YARN uygulama listesi"></section>
+<section id="sim"><h2>Arıza simülatörü</h2>
+<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<div data-sim="hdfs"></div></section>
+<section id="hazirlik"><h2>Hazırlık</h2>
+<pre><code>git clone https://github.com/BetaISyn5243/hadoop-egitim.git
+cd hadoop-egitim/day01-hadoop
+docker version</code></pre>
+<p>İlk açılış yaklaşık 1 GB imaj indirir. WSL kullanıyorsan Docker Desktop'ta WSL integration açık olmalı.</p></section>
+<section id="a1"><h2>1. Sistemi aç</h2>
+<pre><code>docker compose up -d
+docker compose ps
+docker compose exec namenode hdfs dfsadmin -report | grep "Live datanodes"</code></pre>
+<p>Beklenen (açıldıktan yarım dakika kadar sonra):</p><pre class="out">Live datanodes (2):</pre>
+<p>Sonra tarayıcıda <a href="http://localhost:9870" style="color:var(--acc)">localhost:9870</a> ve <a href="http://localhost:8088" style="color:var(--acc)">localhost:8088</a>. Hepsini tek seferde denemek istersen: <code>./proof.sh</code></p></section>
+<section id="a2"><h2>2. Dosya yaz</h2>
+<p>Container'ın içine gir. 2, 3 ve 4. adımlar orada çalışır.</p>
+<pre><code>docker compose exec namenode bash</code></pre>
+<pre><code>echo "kedi köpek kedi kuş kedi köpek" > /tmp/hayvan.txt
+hdfs dfs -mkdir -p /ders/giris
+hdfs dfs -put -f /tmp/hayvan.txt /ders/giris/
+hdfs dfs -ls /ders/giris
+hdfs fsck /ders/giris/hayvan.txt -files -blocks -locations</code></pre>
+<p>Bak: <code>Live_repl=2</code> ve <code>Status: HEALTHY</code>. İki IP, iki kopyanın yeri.</p></section>
+<section id="a3"><h2>3. İş çalıştır</h2>
+<pre><code>hdfs dfs -rm -r -f /ders/cikti
+yarn jar /opt/hadoop/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.3.6.jar wordcount /ders/giris /ders/cikti
+hdfs dfs -cat /ders/cikti/part-r-00000</code></pre>
+<p>Çıktı klasörü varsa iş hata verir; ilk satır bu yüzden.</p></section>
+<section id="a4"><h2>4. Log oku</h2>
+<pre><code>yarn application -list -appStates FINISHED</code></pre>
+<p>Listeden <code>application_...</code> kimliğini kopyala:</p>
+<pre><code>yarn logs -applicationId application_BURAYA | less</code></pre>
+<p>Operasyon işinin yarısı budur: iş patlayınca hatayı logda bulmak. Çıkmak için <code>q</code>, container'dan çıkmak için <code>exit</code>.</p></section>
+<section id="a5"><h2>5. Arıza çıkar</h2>
+<pre><code>docker stop day01-hadoop-datanode-2
+sleep 60
+docker compose exec namenode hdfs dfsadmin -report | grep -E "Under replicated|Live|Dead"
+docker compose exec namenode hdfs dfs -cat /ders/giris/hayvan.txt</code></pre>
+<p>Denediğimizde:</p><pre class="out">Under replicated blocks: 13
+Live datanodes (1):
+Dead datanodes (1):
+kedi köpek kedi kuş kedi köpek</pre>
+<p>Düğüm öldü, veri hâlâ okunuyor, çünkü ikinci kopya var. Blok sayısı sende farklı olabilir. Bekleme süresini lab için kısalttık; varsayılan 10 dakikadan uzun.</p></section>
+<section id="a6"><h2>6. Onar ve kapat</h2>
+<pre><code>docker start day01-hadoop-datanode-2
+sleep 40
+docker compose exec namenode hdfs dfsadmin -report | grep -E "Under replicated|Live|Dead"</code></pre>
+<pre class="out">Under replicated blocks: 0
+Live datanodes (2):</pre>
+<pre><code>docker compose down -v</code></pre>
+<div class="card warn"><code>-v</code> lab verisini de siler. Bu lab'da sorun değil, gerçek sistemde dikkat.</div></section>
+<section id="sorun"><h2>Sorun çıkarsa</h2>
+<table><tr><th>Belirti</th><th>Yapılacak</th></tr>
+<tr><td><code>docker: command not found</code></td><td>Docker Desktop > Settings > Resources > WSL integration</td></tr>
+<tr><td><code>port is already allocated</code></td><td>9870 ya da 8088'i kullanan programı bul, kapat</td></tr>
+<tr><td>Live datanodes 2 olmuyor</td><td><code>docker compose logs datanode | tail -30</code></td></tr>
+<tr><td>"Name node is in safe mode"</td><td>Biraz bekle; NameNode blok raporlarını topluyor</td></tr>
+<tr><td>Karıştı, baştan başla</td><td><code>docker compose down -v && ./proof.sh</code></td></tr></table></section>
+<section id="vaka"><h2>Örnek vakalar ve çözümleri</h2>
+<div class="card case"><h3>DataNode düştü</h3><dl><dt>Belirti</dt><dd>Dosya okunuyor ama rapor “under replicated blocks” diyor.</dd><dt>Neden</dt><dd>Kopyalardan biri erişilemez.</dd><dt>Çözüm</dt><dd>Düğümü geri aç; NameNode eksik kopyayı tamamlar.</dd></dl><pre><code>docker compose exec namenode hdfs fsck / | tail -20
+docker compose up -d</code></pre></div><div class="card case"><h3>NameNode kapalı</h3><dl><dt>Belirti</dt><dd>Her hdfs komutu “Connection refused” veriyor.</dd><dt>Neden</dt><dd>NameNode tek nokta: kapalıysa dosya sistemi yok.</dd><dt>Çözüm</dt><dd>Loguna bak, yeniden başlat. Üretimde bunun için yedek NameNode (HA) kurulur.</dd></dl><pre><code>docker compose logs namenode | tail -30
+docker compose up -d namenode</code></pre></div></section>
+<section id="soru"><h2>Kendini sına</h2><p>Önce kendin cevapla, sonra aç.</p>
+<details><summary>NameNode ne tutar, DataNode ne tutar?</summary>NameNode metadata: dosya adları, izinler, dosya-blok eşlemesi, blok konumları. DataNode blokların kendisini.</details>
+<details><summary>DataNode ölürse ne olur?</summary>Sinyal kesilir, NameNode onu "dead" sayar, eksik kopyalı blokları başka canlı düğümlere yeniden kopyalatır. Okuma diğer kopyadan sürer.</details>
+<details><summary>Bizim lab'da neden yeniden kopyalanamadı?</summary>Aynı bloğun iki kopyası aynı düğümde durmaz. Geriye tek düğüm kaldı, ikinci kopyayı koyacak yer yoktu.</details>
+<details><summary>NameNode ölürse?</summary>Küme kullanılamaz. Bu yüzden üretimde HA kurulur: aktif ve yedek NameNode, ortak edit log (JournalNode), ZooKeeper ile devralma. Lab'da HA yok.</details>
+<details><summary>YARN'da ApplicationMaster ne yapar?</summary>Her iş için bir tane açılır; ResourceManager'dan container ister, görevleri takip eder, başarısız olanı yeniden dener.</details></section>
+<div class="pager"><a class="btn ghost" href="index.html">‹ Ana sayfa</a><a class="btn" href="gun2.html">2. Hive ve Trino ›</a></div></main>
+<script src="app.js"></script></body></html>

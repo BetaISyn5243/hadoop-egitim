@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Veritabanını büyütmek</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Sistem tasarımı</b><a href="tasarim-1.html" data-done-mark="tasarim-1">1. Cache</a><a href="tasarim-2.html" data-done-mark="tasarim-2">2. Yük dengeleme</a><a href="tasarim-3.html" data-done-mark="tasarim-3">3. Veritabanını büyütmek</a><a href="tasarim-4.html" data-done-mark="tasarim-4">4. Mesaj kuyrukları</a><a href="tasarim-5.html" data-done-mark="tasarim-5">5. API tasarımı</a><a href="tasarim-6.html" data-done-mark="tasarim-6">6. Uçtan uca örnek</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Veritabanını büyütmek</h1><p>Uygulama sunucusunu çoğaltmak kolaydır; veriyi birden çok makineye yaymak yeni sorunlar getirir.</p><div class="chips"><a class="chip" href="index.html#tasarim">Yol: Sistem tasarımı</a><span class="chip">ders 3 / 6</span></div><button type="button" class="done ghost" data-done="tasarim-3" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Önce sorguları ve indeksleri düzeltmek, sonra daha büyük bir makine kullanmak çoğu zaman en ucuz adımdır.</p>
+<p><b>Okuma replikası</b>: ana kopya (primary) yazmaları alır ve değişiklikleri replikalara gönderir; okumaların bir kısmı replikalardan yapılır. Gönderim çoğunlukla asenkrondur, bu yüzden replika biraz geriden gelir (<b>replication lag</b>). Kullanıcı az önce yazdığını replikadan okursa eski hâlini görebilir. Çözümlerden biri, yazma yapan kullanıcının okumalarını kısa süre ana kopyaya yönlendirmektir.</p>
+<p><b>Sharding</b>: satırlar bir <b>shard anahtarına</b> göre (ör. kullanıcı kimliği) ayrı veritabanlarına bölünür; böylece yazma yükü de bölünür. Bedeli: birden çok shard’a dokunan sorgular ve işlemler zorlaşır, shard sayısını değiştirmek veri taşımayı gerektirir.</p>
+<p><b>Sıcak anahtar</b> (hot key): trafiğin büyük kısmı tek bir anahtara gelirse o anahtarın shard’ı dolar, diğerleri boş kalır. Okumalar için cache ya da replika yardımcı olur; yazmalar için anahtarı parçalara ayırmak gerekebilir.</p></section>
+<section id="lab"><h2>Dene</h2><p>Önce replika ekle, sonra yazma oranını artır. Ardından tek anahtarın trafiğini yükseltip shard eklemeyi dene. Model basittir: okuma ve yazma aynı maliyette sayılır, sıcak anahtar dışındaki trafik shard’lara eşit dağılır.</p><div class="algo" data-algo="tasarim_scale"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Tek bir container içinde bir PostgreSQL ana kopyası ve 5 saniye geriden gelen bir replika kur.</p>
+<pre><code>docker run -d --name lesson-tasarim-pg -e POSTGRES_PASSWORD=deneme postgres:16-alpine
+sleep 10
+
+# copy the primary and start the copy as a replica on port 5433, applying changes 5 s late
+docker exec -u postgres lesson-tasarim-pg pg_basebackup -D /tmp/replica -R
+docker exec -u postgres lesson-tasarim-pg pg_ctl -D /tmp/replica -l /tmp/replica.log \
+  -o "-p 5433 -c recovery_min_apply_delay=5s" -w start
+
+docker exec -u postgres lesson-tasarim-pg psql -c "CREATE TABLE siparis (id int)"
+sleep 6
+docker exec -u postgres lesson-tasarim-pg psql -c "INSERT INTO siparis VALUES (1)"
+
+# primary shows 1 row, replica still shows 0
+docker exec -u postgres lesson-tasarim-pg psql -p 5432 -c "SELECT count(*) FROM siparis"
+docker exec -u postgres lesson-tasarim-pg psql -p 5433 -c "SELECT count(*) FROM siparis"
+sleep 6
+docker exec -u postgres lesson-tasarim-pg psql -p 5433 -c "SELECT count(*) FROM siparis"
+
+# a replica rejects writes
+docker exec -u postgres lesson-tasarim-pg psql -p 5433 -c "INSERT INTO siparis VALUES (2)"
+
+docker rm -f -v lesson-tasarim-pg</code></pre>
+<p>Gerçek sistemde replika ayrı bir makinede çalışır; gecikme de bilerek eklenmez, ağdan ve yükten doğar.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Replika eklemek yazma kapasitesini neden artırmaz?</summary><p>Bütün yazmalar yine tek ana kopyaya gider, üstelik her replika aynı yazmaları uygulamak zorundadır.</p></details>
+<details><summary>Siparişleri tarihe göre shard’lamanın sakıncası ne olabilir?</summary><p>Yeni siparişlerin hepsi aynı (en yeni) shard’a yazılır. Yük bölünmez, sıcak bir shard oluşur.</p></details>
+<details><summary>Shard seçimi <code>hash(anahtar) % N</code> ise N’yi artırınca ne olur?</summary><p>Anahtarların çoğunun shard’ı değişir ve taşınması gerekir. Consistent hashing ya da sabit sayıda mantıksal parça kullanmak taşınan veriyi azaltır.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-tasarim.js"></script></body></html>

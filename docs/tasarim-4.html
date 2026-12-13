@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesaj kuyrukları</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Sistem tasarımı</b><a href="tasarim-1.html" data-done-mark="tasarim-1">1. Cache</a><a href="tasarim-2.html" data-done-mark="tasarim-2">2. Yük dengeleme</a><a href="tasarim-3.html" data-done-mark="tasarim-3">3. Veritabanını büyütmek</a><a href="tasarim-4.html" data-done-mark="tasarim-4">4. Mesaj kuyrukları</a><a href="tasarim-5.html" data-done-mark="tasarim-5">5. API tasarımı</a><a href="tasarim-6.html" data-done-mark="tasarim-6">6. Uçtan uca örnek</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Mesaj kuyrukları</h1><p>Kullanıcıyı bekletmemesi gereken işler kuyruğa yazılır ve arka planda yapılır; bedeli, aynı işin bir kereden fazla çalışabilmesidir.</p><div class="chips"><a class="chip" href="index.html#tasarim">Yol: Sistem tasarımı</a><span class="chip">ders 4 / 6</span></div><button type="button" class="done ghost" data-done="tasarim-4" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Producer</b> mesajı kuyruğa bırakır, <b>consumer</b> alıp işler. E-posta göndermek ya da fatura üretmek gibi işler isteğin cevabını bekletmez; consumer yavaşlarsa ya da kapanırsa mesajlar kuyrukta bekler.</p>
+<p>Consumer işi bitirince <b>onay</b> (ack) gönderir. Onay gelmezse kuyruk mesajı yeniden teslim eder. Buna <b>en-az-bir-kez</b> (at-least-once) teslimat denir: mesaj kaybolmaz ama tekrar gelebilir. Onayı işten önce vermek tekrarı önler, bu kez de çökmede iş kaybolur (en-fazla-bir-kez).</p>
+<p><b>Idempotent</b> consumer aynı mesajı iki kez alsa da sonucu bir kez üretir. Yaygın yol: mesajın benzersiz kimliğini, işin sonucuyla <b>aynı veritabanı işleminde</b> kaydetmek. Dış bir servise çağrı yapılıyorsa o servisin de idempotency anahtarı kabul etmesi gerekir.</p>
+<p>Geçici hatalarda deneme aralığı giderek uzatılır (exponential backoff) ve biraz rastgeleleştirilir. Sürekli başarısız olan mesaj, sınıra ulaşınca <b>dead letter</b> kuyruğuna ayrılır; biri onu incelemelidir.</p></section>
+<section id="lab"><h2>Dene</h2><p>Onay kaybını artır, sonra idempotent kutusunu işaretle. Deneme sınırını 1 ve 6 yapıp dead letter kuyruğuna bak. 7 numaralı mesaj bilerek bozuktur.</p><div class="algo" data-algo="tasarim_queue"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>kuyruk.py</code> adıyla kaydedip <code>python3 kuyruk.py</code> ile çalıştır. Kuyruk bellekte, ödemeler SQLite’tadır.</p>
+<pre><code>import random, sqlite3
+from collections import deque
+
+def run(idempotent):
+    random.seed(1)
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE payment (order_id INT)")
+    db.execute("CREATE TABLE processed (message_id INT PRIMARY KEY)")
+    queue = deque((i, 1) for i in range(1, 101))      # (message id, attempt)
+    dead = []
+
+    while queue:
+        message, attempt = queue.popleft()
+        ok = message != 7 and random.random() > 0.2   # message 7 is always broken
+        if ok:
+            with db:                                  # one transaction
+                new = True
+                if idempotent:
+                    cur = db.execute("INSERT OR IGNORE INTO processed VALUES (?)", (message,))
+                    new = cur.rowcount == 1
+                if new:
+                    db.execute("INSERT INTO payment VALUES (?)", (message,))
+            ok = random.random() > 0.2                # False: the ack got lost
+        if not ok:
+            if attempt < 3:
+                queue.append((message, attempt + 1))  # redeliver
+            else:
+                dead.append(message)
+
+    rows, orders = db.execute("SELECT count(*), count(DISTINCT order_id) FROM payment").fetchone()
+    print(f"idempotent={idempotent}: payments={rows} orders={orders} duplicates={rows - orders} dead={dead}")
+
+run(False)
+run(True)</code></pre>
+<p>İkinci çalıştırmada <code>duplicates=0</code> olmalı. Dead letter listesindeki bazı mesajların ödemesi yapılmış olabilir: iş bitmiş, yalnız onay hiç ulaşmamıştır.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Önce “bu mesaj işlendi mi” diye bakıp sonra işlemek neden yetmez?</summary><p>İki consumer aynı anda bakıp ikisi de “işlenmemiş” görebilir. Benzersiz anahtar ve tek işlem, bu yarışı veritabanına çözdürür.</p></details>
+<details><summary>Kuyruk sürekli uzuyorsa ne anlama gelir?</summary><p>Mesajlar işlenebildiğinden hızlı geliyor. Consumer eklemek, işi hızlandırmak ya da üretimi yavaşlatmak gerekir; kuyruk yalnız kısa süreli patlamaları emer.</p></details>
+<details><summary>Siparişi veritabanına yazıp ardından mesaj yayımlarken süreç çökerse ne olur?</summary><p>Sipariş vardır ama mesaj yoktur. <b>Outbox</b> yöntemi mesajı aynı işlemde bir tabloya yazar, ayrı bir süreç oradan kuyruğa gönderir.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-tasarim.js"></script></body></html>

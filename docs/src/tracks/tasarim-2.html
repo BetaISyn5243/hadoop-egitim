@@ -1,0 +1,57 @@
+<section id="ozet"><h1>Yük dengeleme</h1><p>Tek sunucu yetmeyince aynı uygulamadan birkaç tane çalıştırılır; yük dengeleyici her isteğin hangisine gideceğine karar verir.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Round robin</b> istekleri sunuculara sırayla dağıtır. <b>Least connections</b> o anda en az açık isteği olan sunucuyu seçer. İstekler benzer sürede bitiyorsa ikisi de iyi çalışır. Süreler çok farklıysa round robin, uzun bir işle meşgul sunucuya sırası geldiği için yeni istek yollamayı sürdürür.</p>
+<p><b>Sağlık kontrolü</b>: dengeleyici sunucuları izler ve cevap vermeyeni listeden çıkarır. <b>Aktif</b> kontrolde belirli aralıklarla bir adrese (ör. <code>/health</code>) istek atar; <b>pasif</b> kontrolde gerçek isteklerdeki hataları sayar.</p>
+<p>Herhangi bir sunucunun her isteği karşılayabilmesi için oturum gibi bilgiler sunucunun belleğinde değil, ortak bir yerde (veritabanı, Redis) durmalıdır. Dengeleyicinin kendisi de tek bir kopyaysa sistemin zayıf noktası olur.</p></section>
+<section id="lab"><h2>Dene</h2><p>Uzun istek süresini artır, sonra sunucu 1’i boz ve sağlık kontrolünü aç.</p><div class="algo" data-algo="tasarim_balance"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Aşağıdaki programı <code>dengele.py</code> adıyla kaydedip <code>python3 dengele.py</code> ile çalıştır. Üç küçük HTTP sunucusu açar; üçüncüsü on kat yavaştır.</p>
+<pre><code>import threading, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+def start(delay):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            time.sleep(delay)              # work; this server handles one request at a time
+            self.send_response(200)
+            self.end_headers()
+        def log_message(self, *args):
+            pass
+    class Server(HTTPServer):
+        request_queue_size = 200
+    server = Server(("localhost", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f"http://localhost:{server.server_port}"
+
+urls = [start(0.02), start(0.02), start(0.2)]
+lock = threading.Lock()
+
+def run(method):
+    open_count, total, turn, times = [0, 0, 0], [0, 0, 0], [0], []
+    def request(_):
+        began = time.time()
+        with lock:
+            order = [(turn[0] + i) % 3 for i in range(3)]
+            s = order[0] if method == "round robin" else min(order, key=lambda i: open_count[i])
+            turn[0] = s + 1
+            open_count[s] += 1
+            total[s] += 1
+        urllib.request.urlopen(urls[s], timeout=30).read()
+        with lock:
+            open_count[s] -= 1
+            times.append(time.time() - began)
+    with ThreadPoolExecutor(200) as pool:
+        for i in range(150):
+            pool.submit(request, i)
+            time.sleep(0.02)               # about 50 new requests per second
+    times.sort()
+    print(f"{method:18} per server: {total}  average: {sum(times) / len(times):.3f} s  p95: {times[int(len(times) * 0.95)]:.3f} s")
+
+run("round robin")
+run("least connections")</code></pre>
+<p>Süreler makineye göre değişir. Round robin yavaş sunucuya da isteklerin üçte birini yollar ve orada kuyruk büyür; least connections yavaş sunucuya çok daha az istek verir.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Bozuk bir sunucu least connections altında neden daha çok istek çekebilir?</summary><p>Hatayı hemen döndürdüğü için üzerinde açık istek birikmez ve en boş sunucu gibi görünür. Sağlık kontrolü onu listeden çıkarmalıdır.</p></details>
+<details><summary>Sağlık kontrolü veritabanını da sınamalı mı?</summary><p>Dikkatli olmak gerekir. Ortak veritabanı kısa süre yanıt vermezse bütün sunucular aynı anda sağlıksız sayılır ve veritabanına ihtiyaç duymayan istekler de cevapsız kalabilir.</p></details>
+<details><summary>Başarısız bir isteği başka sunucuda yeniden denemek her zaman güvenli mi?</summary><p>Hayır. İlk sunucu işi yapıp cevap veremeden düşmüş olabilir. Okuma istekleri tekrarlanabilir; ödeme gibi yazmalar için idempotency gerekir.</p></details></section>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XSS ve CSRF</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Uygulama güvenliği</b><a href="guvenlik-1.html" data-done-mark="guvenlik-1">1. Parolaları saklamak</a><a href="guvenlik-2.html" data-done-mark="guvenlik-2">2. SQL injection ve girdi doğrulama</a><a href="guvenlik-3.html" data-done-mark="guvenlik-3">3. Oturum ve token</a><a href="guvenlik-4.html" data-done-mark="guvenlik-4">4. XSS ve CSRF</a><a href="guvenlik-5.html" data-done-mark="guvenlik-5">5. Gizli bilgiler</a><a href="guvenlik-6.html" data-done-mark="guvenlik-6">6. Sunucuyu sıkılaştırmak</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>XSS ve CSRF</h1><p>XSS’te başkasının kodu senin sitende çalışır. CSRF’te başka bir site, kullanıcının tarayıcısına senin sitene istek yaptırır.</p><div class="chips"><a class="chip" href="index.html#guvenlik">Yol: Uygulama güvenliği</a><span class="chip">ders 4 / 6</span></div><button type="button" class="done ghost" data-done="guvenlik-4" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>XSS (cross-site scripting)</b>: kullanıcıdan gelen metin sayfaya HTML ya da JavaScript olarak karışır ve ziyaretçinin oturumunda çalışır.</p>
+<ul><li>Çıktıyı konduğu yere göre <b>kodla</b>. Güncel şablon motorları ve React gibi kütüphaneler metni varsayılan olarak kodlar; bunu kapatan yolları (<code>|safe</code>, <code>v-html</code>, <code>dangerouslySetInnerHTML</code>) kullanıcı verisiyle kullanma.</li>
+<li>Tarayıcıda metin yazarken <code>innerHTML</code> yerine <code>textContent</code> kullan.</li>
+<li>Kullanıcıdan gelen bağlantılarda yalnız <code>http</code>/<code>https</code> gibi izin verdiğin şemaları kabul et.</li>
+<li>Kullanıcının HTML yazması gerekiyorsa DOMPurify gibi bakımlı bir temizleyici kullan.</li>
+<li><b>Content Security Policy</b> ikinci bir katmandır; kodlamanın yerini tutmaz.</li></ul>
+<p><b>CSRF (cross-site request forgery)</b>: tarayıcı cookie’leri kendiliğinden eklediği için, başka bir sitedeki form senin oturumunla istek gönderebilir.</p>
+<ul><li>Durum değiştiren işleri GET ile yapma.</li>
+<li><b>CSRF token</b>: sunucu oturuma bağlı rastgele bir değeri forma koyar ve istekte geri ister. Başka site bu değeri okuyamaz. Çerçevenin hazır korumasını aç.</li>
+<li>Cookie’de <code>SameSite=Lax</code> ya da <code>Strict</code> belirt; tarayıcı varsayılanına bırakma. Bu ek bir katmandır: alt alan adları “aynı site” sayılır.</li></ul>
+<p>Sitende XSS varsa saldırganın kodu token’ı da okuyabilir; CSRF koruması XSS’i telafi etmez.</p></section>
+<section id="lab"><h2>Dene</h2><p>Önce konuyu seç. Yazdığın hiçbir şey çalıştırılmaz; tarayıcının davranışı basitleştirilerek anlatılır.</p><div class="algo" data-algo="guvenlik_web"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>import hmac, html, secrets
+from urllib.parse import urlsplit
+
+yorum = '&lt;script&gt;alert(1)&lt;/script&gt;'
+print("kodlanmis:", "&lt;p&gt;" + html.escape(yorum) + "&lt;/p&gt;")
+
+def guvenli_baglanti(adres):
+    if urlsplit(adres).scheme.lower() not in ("http", "https"):
+        adres = "#"
+    return '&lt;a href="' + html.escape(adres, quote=True) + '"&gt;site&lt;/a&gt;'
+
+print(guvenli_baglanti("javascript:alert(1)"))
+print(guvenli_baglanti("https://example.com/?a=1&amp;b=2"))
+
+# CSRF token: oturum basina uretilir, sunucuda saklanir
+oturum = {"csrf": secrets.token_urlsafe(32)}
+
+def sil_istegi(yontem, form):
+    if yontem != "POST":
+        return "405 yalniz POST"
+    gelen = form.get("csrf", "")
+    if not hmac.compare_digest(gelen.encode(), oturum["csrf"].encode()):
+        return "403 token yok ya da yanlis"
+    return "200 silindi"
+
+print(sil_istegi("GET", {}))
+print(sil_istegi("POST", {}))                        # baska sitenin formu
+print(sil_istegi("POST", {"csrf": oturum["csrf"]}))  # kendi formun</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Girdiyi kaydederken <code>&lt;</code> karakterlerini silmek XSS’i çözer mi?</summary><p>Güvenilir değildir: tehlike metnin nereye konduğuna bağlıdır (HTML, özellik, adres, JavaScript) ve gerçek metinleri de bozar. Asıl savunma, çıktı anında yerine göre kodlamaktır.</p></details>
+<details><summary><code>HttpOnly</code> cookie XSS’i zararsız yapar mı?</summary><p>Hayır. Kod cookie’yi okuyamaz ama kullanıcının sayfasından onun adına istek gönderebilir.</p></details>
+<details><summary>Oturumu cookie yerine <code>Authorization</code> başlığıyla gönderen bir API’de CSRF olur mu?</summary><p>Tarayıcı bu başlığı kendiliğinden eklemediği için klasik CSRF olmaz. Ama token’ı JavaScript’in okuyabildiği bir yerde tutarsan XSS riski artar.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-guvenlik.js"></script></body></html>

@@ -1,0 +1,28 @@
+<section id="ozet"><h1>Yığın, kuyruk ve heap</h1><p>Bekleyen işlerden sırada hangisinin alınacağını veri yapısı belirler.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Yığın (stack)</b>: en son giren ilk çıkar (LIFO). Fonksiyon çağrıları ve "geri al" böyle çalışır. <b>Kuyruk (queue)</b>: ilk giren ilk çıkar (FIFO). Yazıcı sırası ve istek kuyrukları böyledir. İkisinde de ekleme ve alma <code>O(1)</code> yapılabilir.</p>
+<p><b>Öncelik kuyruğu</b> ise geliş sırasına değil, önceliğe bakar. Bunu çoğunlukla <b>heap</b> ile kurarız: her düğümün çocuklarından küçük (veya eşit) olduğu, düzeyleri soldan sağa dolan bir ikili ağaç. En küçük eleman hep tepededir. Ağaç bir diziye yazılır: <code>i</code> numaralı düğümün çocukları <code>2i+1</code> ve <code>2i+2</code> gözlerindedir.</p>
+<table><tr><th>Yapı</th><th>Ekle</th><th>Sıradakini al</th></tr>
+<tr><td>Sırasız liste</td><td>O(1)</td><td>O(n) (en küçüğü ara)</td></tr>
+<tr><td>Sıralı dizi</td><td>O(n) (kaydır)</td><td>O(1) (sondan)</td></tr>
+<tr><td>Heap</td><td>O(log n)</td><td>O(log n)</td></tr></table>
+<p>Heap bütünüyle sıralı değildir: yalnız ebeveyn ile çocuk arasındaki sıra korunur.</p></section>
+<section id="lab"><h2>Dene</h2><p>Sürgüyle önceliği seçip iş ekle, sonra "İş al" de: her yapı sıradaki işi kendi kuralıyla seçer. Ağaçtaki sarı halka, son işlemde yer değiştiren elemanın durduğu yeri gösterir.</p><div class="algo" data-algo="algo_heap"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>import heapq
+from collections import deque
+
+yigin, kuyruk, heap = [], deque(), []
+for sira, (ad, oncelik) in enumerate([("rapor", 5), ("yedek", 8), ("alarm", 1), ("e-posta", 5)]):
+    yigin.append(ad)
+    kuyruk.append(ad)
+    heapq.heappush(heap, (oncelik, sira, ad))   # sira: eşit öncelikte geliş sırası
+
+print("yığın :", [yigin.pop() for _ in range(4)])
+print("kuyruk:", [kuyruk.popleft() for _ in range(4)])
+print("heap  :", [heapq.heappop(heap)[2] for _ in range(4)])</code></pre>
+<p><code>list.pop(0)</code> geri kalan her elemanı kaydırır; kuyruk için <code>deque</code> kullan. Alıştırma: uzun bir sayı akışındaki en büyük 3 sayıyı, bellekte yalnız 3 elemanlık bir heap tutarak bul.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Heap dizisinin ikinci elemanı her zaman ikinci en küçük müdür?</summary><p>Hayır. İkinci en küçük, tepenin iki çocuğundan biridir; dizinin ikinci veya üçüncü elemanı olabilir (eşit değerler ayrı bir durumdur).</p></details>
+<details><summary>Milyon elemanlı heap’te bir ekleme en fazla kaç düzey yukarı çıkar?</summary><p>Ağacın yüksekliği kadar: yaklaşık log₂(1.000.000), yani 19-20 düzey.</p></details>
+<details><summary>Sürekli acil iş gelirse düşük öncelikli iş ne olur?</summary><p>Hiç sıra gelmeyebilir (açlık, starvation). Bir çözüm, bekleyen işin önceliğini zamanla yükseltmektir.</p></details></section>

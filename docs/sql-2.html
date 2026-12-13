@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JOIN türleri</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>SQL ve veri modelleme</b><a href="sql-1.html" data-done-mark="sql-1">1. Sorgu hangi sırayla çalışır</a><a href="sql-2.html" data-done-mark="sql-2">2. JOIN türleri</a><a href="sql-3.html" data-done-mark="sql-3">3. Pencere fonksiyonları</a><a href="sql-4.html" data-done-mark="sql-4">4. İndeks ve sorgu planı</a><a href="sql-5.html" data-done-mark="sql-5">5. İşlemler ve izolasyon</a><a href="sql-6.html" data-done-mark="sql-6">6. Modelleme</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>JOIN türleri</h1><p>JOIN iki tablonun satırlarını bir koşula göre yan yana getirir. Sonuçtaki satır sayısı tablolardan birininkiyle aynı olmak zorunda değildir.</p><div class="chips"><a class="chip" href="index.html#sql">Yol: SQL ve veri modelleme</a><span class="chip">ders 2 / 6</span></div><button type="button" class="done ghost" data-done="sql-2" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Mantıksal olarak her soldaki satır her sağdaki satırla denenir; <code>ON</code> koşulunu sağlayan çiftler sonuca girer. Türler, eşi olmayan satırlara ne olacağını belirler.</p>
+<table><tr><th>Tür</th><th>Sonuçta ne var</th></tr>
+<tr><td>INNER JOIN</td><td>yalnız eşleşen çiftler</td></tr>
+<tr><td>LEFT JOIN</td><td>eşleşenler + eşi olmayan sol satırlar (sağ sütunlar NULL)</td></tr>
+<tr><td>RIGHT JOIN</td><td>LEFT JOIN’in ters yönlüsü</td></tr>
+<tr><td>FULL JOIN</td><td>eşleşenler + iki taraftaki eşi olmayanlar</td></tr></table>
+<h3>Satırlar neden çoğalır</h3>
+<p>Bir müşterinin üç siparişi varsa o müşteri sonuçta üç satır olur. Müşteriye ait bir sütunu bu sonuç üzerinde toplarsan aynı değeri üç kez sayarsın. Çare, çok olan tarafı önce gruplayıp sonra birleştirmektir.</p>
+<h3>NULL</h3>
+<p><code>NULL</code> “bilinmiyor” demektir: <code>NULL = NULL</code> doğru çıkmaz. Bu yüzden <code>musteri_id</code> değeri NULL olan sipariş hiçbir müşteriyle eşleşmez. NULL aramak için <code>IS NULL</code> yazılır. <code>count(*)</code> satırları, <code>count(s.id)</code> ise yalnız NULL olmayan değerleri sayar.</p>
+<h3>ON ve WHERE</h3>
+<p><code>ON</code> eşleşmeyi belirler, <code>WHERE</code> birleşmiş sonucu süzer. LEFT JOIN’den sonra sağ tablonun bir sütununa <code>WHERE s.tutar &gt;= 100</code> gibi bir koşul yazarsan NULL satırları da elenir ve eşi olmayan sol satırlar kaybolur.</p></section>
+<section id="lab"><h2>Dene</h2><p>JOIN türünü, sipariş sayısını ve koşulun yerini değiştir; satır sayısını ve puan toplamını izle.</p><div class="algo" data-algo="sql_join"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>sqlite3</code> ile dene. FULL ve RIGHT JOIN için SQLite 3.39 veya yenisi gerekir.</p>
+<pre><code>.headers on
+.nullvalue NULL
+CREATE TABLE musteri(id INTEGER PRIMARY KEY, ad TEXT, puan INT);
+CREATE TABLE siparis(id INTEGER PRIMARY KEY, musteri_id INT, tutar INT);
+INSERT INTO musteri VALUES (1,'Ada',10),(2,'Bora',20),(3,'Ceyda',30);
+INSERT INTO siparis VALUES (1,1,120),(2,1,60),(5,2,50),(6,NULL,150);
+
+SELECT m.ad, m.puan, s.id, s.tutar
+FROM musteri m LEFT JOIN siparis s ON s.musteri_id = m.id
+ORDER BY m.id, s.id;
+
+-- Siparişi olmayan müşteriler
+SELECT m.ad FROM musteri m LEFT JOIN siparis s ON s.musteri_id = m.id
+WHERE s.id IS NULL;
+
+-- Yanlış: Ada’nın puanı iki kez sayılır (70 çıkar)
+SELECT sum(m.puan) FROM musteri m LEFT JOIN siparis s ON s.musteri_id = m.id;
+
+-- Doğru: önce siparişleri müşteri başına tek satıra indir
+SELECT m.ad, m.puan, coalesce(t.toplam, 0) AS toplam
+FROM musteri m
+LEFT JOIN (SELECT musteri_id, sum(tutar) AS toplam FROM siparis GROUP BY musteri_id) t
+  ON t.musteri_id = m.id
+ORDER BY m.id;</code></pre>
+<p>PostgreSQL’de aynı sorgular çalışır (<code>.headers</code> ve <code>.nullvalue</code> satırları hariç). Bir fark: artan sıralamada PostgreSQL NULL’ları sona, SQLite başa koyar; gerekirse <code>NULLS LAST</code> yaz.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>100 müşterili bir tabloyu LEFT JOIN ile siparişlere bağladın. En az ve en çok kaç satır çıkar?</summary><p>En az 100: her müşteri en az bir kez görünür. Üst sınırı sipariş sayısı belirler; bir müşterinin kaç siparişi varsa o kadar satır olur.</p></details>
+<details><summary><code>WHERE s.musteri_id = NULL</code> kaç satır döndürür?</summary><p>Hiç. Karşılaştırmanın sonucu “bilinmiyor” olur ve WHERE yalnız doğru olanları geçirir. <code>IS NULL</code> yazılır.</p></details>
+<details><summary>LEFT JOIN yazdın ama siparişi olmayan müşteriler çıkmıyor. İlk nereye bakarsın?</summary><p>WHERE’de sağ tablonun sütununa koşul olup olmadığına. O koşul çoğu zaman ON’a taşınmalıdır.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-sql.js"></script></body></html>

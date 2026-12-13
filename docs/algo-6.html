@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dinamik programlama</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Algoritmalar ve veri yapıları</b><a href="algo-1.html" data-done-mark="algo-1">1. Arama ve büyüme hızı</a><a href="algo-2.html" data-done-mark="algo-2">2. Sıralama</a><a href="algo-3.html" data-done-mark="algo-3">3. Hash tablosu</a><a href="algo-4.html" data-done-mark="algo-4">4. Yığın, kuyruk ve heap</a><a href="algo-5.html" data-done-mark="algo-5">5. Ağaç ve graf gezme</a><a href="algo-6.html" data-done-mark="algo-6">6. Dinamik programlama</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Dinamik programlama</h1><p>Aynı küçük soruyu binlerce kez çözmek yerine bir kez çözüp cevabını saklamak.</p><div class="chips"><a class="chip" href="index.html#algo">Yol: Algoritmalar ve veri yapıları</a><span class="chip">ders 6 / 6</span></div><button type="button" class="done ghost" data-done="algo-6" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Örnek soru: elinde yeterince 1, 3 ve 4 liralık para varsa bir tutarı en az kaç parayla ödersin? Son verdiğin para <code>p</code> ise geriye <code>tutar − p</code> kalır. Öyleyse <code>dp[tutar] = 1 + en küçük dp[tutar − p]</code> ve <code>dp[0] = 0</code>.</p>
+<p>Bunu düz özyinelemeyle yazarsan aynı tutarlar tekrar tekrar hesaplanır ve çağrı sayısı üstel büyür. <b>Memo</b> (yukarıdan aşağı), hesaplanan cevabı saklar. <b>Tablo</b> (aşağıdan yukarı), <code>dp[0]</code>’dan başlayıp gözleri sırayla doldurur.</p>
+<p>Dinamik programlama iki koşulda işe yarar: alt problemler <b>tekrar eder</b> ve büyük problemin en iyi çözümü alt problemlerin <b>en iyi çözümlerinden</b> kurulabilir.</p>
+<p>"Her seferinde en büyük parayı ver" (açgözlü yöntem) daha hızlıdır ama her para kümesinde doğru sonuç vermez: 1, 3, 4 ile 6 lira için 4+1+1 der, doğrusu 3+3’tür.</p></section>
+<section id="lab"><h2>Dene</h2><p>Tabloyu hücre hücre doldur: sarı kenarlı gözler, o anki gözün baktığı önceki cevaplardır. Sonra hedef tutarı büyütüp çağrı sayılarını izle.</p><div class="algo" data-algo="algo_dp"></div>
+<p><small>Çağrı sayıları, her tutarı ve ona sığan her parayı deneyen özyinelemeli çözüm içindir.</small></p></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>from functools import lru_cache
+
+PARALAR = (1, 3, 4)
+cagri = 0
+
+def saf(tutar):
+    global cagri
+    cagri += 1
+    if tutar == 0:
+        return 0
+    return 1 + min(saf(tutar - p) for p in PARALAR if p &lt;= tutar)
+
+@lru_cache(maxsize=None)
+def memo(tutar):
+    if tutar == 0:
+        return 0
+    return 1 + min(memo(tutar - p) for p in PARALAR if p &lt;= tutar)
+
+def tablo(tutar):
+    dp = [0] * (tutar + 1)
+    for t in range(1, tutar + 1):
+        dp[t] = 1 + min(dp[t - p] for p in PARALAR if p &lt;= t)
+    return dp[tutar]
+
+print(saf(25), "para,", cagri, "saf çağrı")
+bilgi = (memo(25), memo.cache_info())
+print(bilgi[0], "para,", bilgi[1].hits + bilgi[1].misses, "memo çağrısı")
+print(tablo(25), "para, tablo")</code></pre>
+<p>Alıştırma: <code>tablo</code> fonksiyonu yalnız sayıyı değil, kullanılan paraları da döndürsün. Her göz için seçilen parayı ikinci bir listede sakla.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Memo ile tablo arasında ne fark var?</summary><p>Aynı fikrin iki yönü. Memo yalnız gerçekten sorulan alt problemleri çözer ama özyineleme kullanır. Tablo sırayla doldurur, derin çağrı zinciri oluşturmaz.</p></details>
+<details><summary>Merge sort de böl ve yönet; neden ona memo eklemiyoruz?</summary><p>Parçaları birbirinden ayrıdır, aynı alt problem tekrar gelmez. Saklanan cevap bir daha kullanılmaz.</p></details>
+<details><summary>Para kümesinde 1 olmasaydı ne değişirdi?</summary><p>Bazı tutarlar ödenemezdi. O gözlere "imkânsız" (örneğin sonsuz) yazıp seçim yaparken bunu hesaba katmak gerekirdi.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-algo.js"></script></body></html>

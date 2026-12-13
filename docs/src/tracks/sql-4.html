@@ -1,0 +1,39 @@
+<section id="ozet"><h1>İndeks ve sorgu planı</h1><p>İndeks, aranan satırların yerini bütün tabloyu okumadan bulmaya yarar. Veritabanı onu yalnız daha ucuz olacağını tahmin ettiğinde kullanır.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>En yaygın indeks <b>B-tree</b>’dir: anahtarları sıralı tutan, geniş dallanan ve bu yüzden birkaç seviyede kalan bir ağaç. <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code> ve <code>ORDER BY</code> bu sıradan yararlanır.</p>
+<p><b>Seçicilik</b>, koşulun tablonun ne kadarını seçtiğidir. Birkaç satır arıyorsan indeks çok kazandırır. Satırların büyük kısmını istiyorsan indeksten tabloya tek tek gidip gelmek, tabloyu baştan sona okumaktan pahalıdır.</p>
+<table><tr><th>İndeks ne zaman işe yaramayabilir</th><th>Neden</th></tr>
+<tr><td><code>WHERE musteri_id + 0 = 42</code>, <code>WHERE lower(email) = …</code></td><td>indeks sütunun kendisine göre sıralı; ifade için ayrıca ifade indeksi gerekir</td></tr>
+<tr><td><code>(sehir, tarih)</code> indeksi, koşul yalnız <code>tarih</code></td><td>birleşik indeks önce ilk sütuna göre sıralıdır</td></tr>
+<tr><td>küçük tablo veya koşula çok satır uyması</td><td>tam tarama daha ucuzdur</td></tr></table>
+<p>İndeks bedava değildir: diskte yer tutar ve INSERT, DELETE ile indeksli sütunu değiştiren UPDATE onu da güncellemek zorundadır.</p>
+<h3>Planı okumak</h3>
+<table><tr><th>Veritabanı</th><th>Tam okuma</th><th>İndeksle</th></tr>
+<tr><td>SQLite: <code>EXPLAIN QUERY PLAN</code></td><td><code>SCAN tablo</code></td><td><code>SEARCH … USING INDEX</code></td></tr>
+<tr><td>PostgreSQL: <code>EXPLAIN</code></td><td><code>Seq Scan</code></td><td><code>Index Scan</code>, <code>Bitmap Heap Scan</code>, <code>Index Only Scan</code></td></tr></table>
+<p><code>EXPLAIN</code> tahmini gösterir. PostgreSQL’de <code>EXPLAIN ANALYZE</code> sorguyu gerçekten çalıştırır ve gerçek süre ile satır sayısını da yazar; veri değiştiren sorgularda dikkat et.</p></section>
+<section id="lab"><h2>Dene</h2><p>Bu basit bir maliyet modelidir. Gerçek planlayıcılar önbelleği, verinin diskteki dizilişini ve ara yolları da hesaba katar; geçiş eşiği farklı çıkar.</p><div class="algo" data-algo="sql_index"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>sqlite3</code> ile 100.000 satır üret ve planı indeksten önce ve sonra karşılaştır:</p>
+<pre><code>CREATE TABLE siparis(id INTEGER PRIMARY KEY, musteri_id INT, tutar INT);
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i &lt; 100000)
+INSERT INTO siparis SELECT i, i % 5000, i % 997 FROM n;
+
+EXPLAIN QUERY PLAN SELECT * FROM siparis WHERE musteri_id = 42;      -- SCAN
+CREATE INDEX siparis_musteri ON siparis(musteri_id);
+EXPLAIN QUERY PLAN SELECT * FROM siparis WHERE musteri_id = 42;      -- SEARCH
+EXPLAIN QUERY PLAN SELECT * FROM siparis WHERE musteri_id + 0 = 42;  -- SCAN
+EXPLAIN QUERY PLAN SELECT musteri_id FROM siparis WHERE musteri_id = 42;  -- COVERING INDEX</code></pre>
+<p>Son sorguda gereken her şey indekste olduğu için tabloya hiç gidilmez.</p>
+<p>PostgreSQL’de aynı deney (<code>psql</code>):</p>
+<pre><code>CREATE TABLE siparis(id int PRIMARY KEY, musteri_id int, tutar int);
+INSERT INTO siparis SELECT i, i % 5000, i % 997 FROM generate_series(1, 100000) i;
+CREATE INDEX siparis_musteri ON siparis(musteri_id);
+ANALYZE siparis;
+
+EXPLAIN ANALYZE SELECT * FROM siparis WHERE musteri_id = 42;     -- indeks kullanır
+EXPLAIN ANALYZE SELECT * FROM siparis WHERE musteri_id &lt; 4000;   -- Seq Scan</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Her sütuna indeks eklemek neden kötü fikirdir?</summary><p>Her indeks yer kaplar ve yazmaları yavaşlatır; çoğu da hiçbir sorguda kullanılmaz.</p></details>
+<details><summary>İndeks var ama PostgreSQL Seq Scan yapıyor. Bu hata mı?</summary><p>Şart değil. Koşul çok satır seçiyorsa veya tablo küçükse tam tarama daha ucuzdur. Tahmin edilen ve gerçek satır sayıları çok farklıysa istatistikler eski olabilir; <code>ANALYZE</code> çalıştır.</p></details>
+<details><summary><code>WHERE sehir = 'İzmir' AND tarih &gt; '2026-01-01'</code> için hangi birleşik indeks daha uygundur?</summary><p><code>(sehir, tarih)</code>: eşitlik sütunu önde olunca ağaçta tek bir aralık okunur.</p></details></section>

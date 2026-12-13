@@ -1,0 +1,52 @@
+<section id="ozet"><h1>Sunucuyu sıkılaştırmak</h1><p>İnternete açık bir sunucu kısa sürede taranmaya ve parola denemelerine maruz kalır. Az sayıda ayar saldırı yüzeyini belirgin biçimde küçültür.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<ul><li><b>Güncelleme</b>: otomatik güvenlik güncellemelerini aç; çekirdek güncellemesi için yeniden başlatmayı da planla.</li>
+<li><b>SSH anahtarı</b>: parola yerine anahtar kullan. Normal bir kullanıcı aç, root ile doğrudan girişi kapat.</li>
+<li><b>Güvenlik duvarı</b>: gelen her şeyi reddet, yalnız gereken portlara izin ver.</li>
+<li><b>Az servis</b>: kullanmadığın programı kaldır; veritabanı gibi iç servisleri dışarı açma.</li>
+<li><b>Docker uyarısı</b>: <code>-p 5432:5432</code> ile yayınlanan port <code>ufw</code> kurallarını <b>aşar</b>, çünkü Docker kendi yönlendirme kurallarını yazar. Portu hiç yayınlama ya da <code>127.0.0.1</code> adresine bağla. Sağlayıcının sunucu dışındaki güvenlik duvarı ek koruma sağlar.</li></ul>
+<p><b>Kendini kilitlememek için:</b> açık SSH oturumunu kapatma, her değişikliği <b>ikinci bir terminalden yeni bağlantıyla</b> dene, sağlayıcının web konsoluna erişebildiğini önceden kontrol et.</p></section>
+<section id="lab"><h2>Dene</h2><p>Başlangıç durumu: sunucuda yalnız root hesabı var ve parolayla giriliyor; güvenlik duvarı kapalı. Kilitlenmeden bütün sorunları kapatmaya çalış.</p><div class="algo" data-algo="guvenlik_hardening"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Komutlar Ubuntu/Debian içindir. Yalnız sana ait bir sunucuda ya da sanal makinede uygula. <b>Başlamadan:</b> açık bir oturumu sonuna kadar kapatma ve sağlayıcı konsolunu hazır tut. <code>kullanici</code> ve <code>example.com</code> yerine kendi değerlerini yaz.</p>
+<p>1) Güncelle ve normal kullanıcı aç (sunucuda):</p>
+<pre><code>sudo apt update &amp;&amp; sudo apt upgrade
+sudo apt install unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades
+sudo adduser kullanici
+sudo usermod -aG sudo kullanici</code></pre>
+<p>2) Anahtar üret ve kopyala (kendi bilgisayarında), sonra <b>yeni bağlantıyla dene</b>:</p>
+<pre><code>ssh-keygen -t ed25519 -f ~/.ssh/sunucu_ed25519
+ssh-copy-id -i ~/.ssh/sunucu_ed25519.pub kullanici@example.com
+ssh -i ~/.ssh/sunucu_ed25519 kullanici@example.com
+# sunucuda: sudo calisiyor mu?
+sudo whoami</code></pre>
+<p>3) Ancak bu çalıştıktan sonra parolayı ve root girişini kapat (sunucuda). SSH bir ayarın <b>ilk</b> gördüğü değerini kullanır; Ubuntu’da <code>sshd_config.d</code> klasörü ana dosyadan önce okunduğu için dosya adı <code>00-</code> ile başlar.</p>
+<pre><code>sudo tee /etc/ssh/sshd_config.d/00-sikilastirma.conf &lt;&lt;'SON'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+SON
+sudo sshd -t      # hata verirse reload etme
+sudo sshd -T | grep -Ei '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin)'
+sudo systemctl reload ssh</code></pre>
+<p>İkinci terminalde anahtarla yeni bir bağlantı aç. Çalışmıyorsa açık oturumdan dosyayı sil ve yeniden yükle.</p>
+<p>4) Güvenlik duvarı. <b>Önce SSH iznini ver, sonra aç.</b> SSH farklı bir porttaysa o porta izin ver.</p>
+<pre><code>sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+sudo ufw status verbose</code></pre>
+<p>Yine ikinci terminalden bağlanıp dene. 5) Neyin dinlediğine bak:</p>
+<pre><code>sudo ss -tulpn
+docker ps --format '{{.Names}}: {{.Ports}}'
+# 0.0.0.0:5432 ya da [::]:5432 gorursen disariya acik demektir
+docker run -d --name web-deneme -p 127.0.0.1:8080:80 nginx:alpine
+docker port web-deneme
+docker rm -f web-deneme</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>SSH portunu 22’den başka bir porta taşımak güvenlik sağlar mı?</summary><p>Loglardaki otomatik denemeleri azaltır ama asıl koruma değildir; port taramayla bulunur. Anahtarla giriş ve parolayı kapatmak önemlidir.</p></details>
+<details><summary><code>ufw status</code> 5432’ye izin göstermiyor. Veritabanı kesin kapalı mı?</summary><p>Hayır. Docker ile yayınlanan port ufw’den bağımsız olarak erişilebilir. <code>docker ps</code> çıktısına bak ve başka bir makineden kendi sunucunun portunu dene.</p></details>
+<details><summary>Kullanıcıyı <code>docker</code> grubuna eklemek neden dikkat ister?</summary><p>Docker’ı yönetebilen kullanıcı sunucuda pratikte root yetkisine sahiptir. Bu gruba yalnız gerçekten güvendiğin hesapları ekle.</p></details></section>

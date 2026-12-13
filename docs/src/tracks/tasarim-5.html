@@ -1,0 +1,30 @@
+<section id="ozet"><h1>API tasarımı</h1><p>API, başkalarının koduyla yapılmış bir sözleşmedir: büyük listelerde, hatalarda ve değişikliklerde öngörülebilir davranmalıdır.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Offset sayfalama</b> (<code>?offset=40&amp;limit=20</code>) baştan satır sayar. Basittir ve istenen sayfaya atlanabilir; ama iki istek arasında kayıt eklenir ya da silinirse satır tekrar gelebilir ya da atlanabilir, büyük offset’lerde veritabanı atlanan satırları da okur. <b>Cursor sayfalama</b> (<code>?after=…&amp;limit=20</code>) son görülen kaydın sıralama değerinden devam eder. Sıralama anahtarı benzersiz olmalıdır (ör. tarih + kimlik) ve indeksle desteklenmelidir.</p>
+<p><b>Sürümleme</b>: yeni bir alan eklemek, istemciler bilmedikleri alanları yok sayıyorsa uyumludur. Alan silmek, adını ya da türünü değiştirmek eski istemcileri bozar; bunun için yeni bir sürüm (ör. <code>/v2</code>) açılır ve eskisi bir süre daha çalıştırılır.</p>
+<p><b>Hata dönüşü</b>: doğru durum kodu (400 hatalı istek, 401 kimlik yok, 403 yetki yok, 404 yok, 409 çakışma, 429 çok istek, 500 sunucu hatası) ve her yerde aynı biçimde bir gövde. <code>application/problem+json</code> (RFC 9457) bunun standart bir biçimidir. İç ayrıntılar (SQL, stack trace) istemciye verilmez.</p>
+<p><b>Idempotency anahtarı</b>: istemci bir <code>POST</code> için benzersiz bir değer üretip başlıkta yollar ve yeniden denerken aynısını kullanır. Sunucu anahtarı sonuçla birlikte saklar; tekrar gelirse işi yinelemeden aynı cevabı döner.</p></section>
+<section id="lab"><h2>Dene</h2><p>Bir sayfa al, yeni kayıt ekle ya da sil, sonraki sayfayı iste. Aynısını offset ve cursor ile yap.</p><div class="algo" data-algo="tasarim_paging"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>sayfa.py</code> adıyla kaydedip <code>python3 sayfa.py</code> ile çalıştır.</p>
+<pre><code>import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE post (id INTEGER PRIMARY KEY)")
+db.executemany("INSERT INTO post VALUES (?)", [(i,) for i in range(1, 11)])
+
+def ids(sql, *args):
+    return [row[0] for row in db.execute(sql, args)]
+
+first = ids("SELECT id FROM post ORDER BY id DESC LIMIT 3")
+print("page 1:        ", first)
+
+db.execute("INSERT INTO post VALUES (11)")     # someone publishes between two requests
+
+print("page 2 offset: ", ids("SELECT id FROM post ORDER BY id DESC LIMIT 3 OFFSET 3"))
+print("page 2 cursor: ", ids("SELECT id FROM post WHERE id < ? ORDER BY id DESC LIMIT 3", first[-1]))</code></pre>
+<p>Offset’li ikinci sayfa 8 numarayı yeniden getirir; cursor’lı sayfa 7’den devam eder.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Cursor yalnız <code>created_at</code> değerine dayanırsa ne ters gidebilir?</summary><p>Aynı zaman damgasına sahip kayıtlar sayfa sınırına denk gelirse bazıları atlanır ya da tekrar gelir. Sıralamaya benzersiz kimlik de eklenmelidir.</p></details>
+<details><summary>Ödeme isteği zaman aşımına uğradı. İstemci ne yapmalı?</summary><p>İşlemin yapılıp yapılmadığı bilinmez. Aynı idempotency anahtarıyla yeniden denemeli; yeni bir anahtar ikinci bir ödemeye yol açabilir.</p></details>
+<details><summary>Hata durumunda 200 dönüp gövdeye <code>"error"</code> yazmak neden sorunludur?</summary><p>İstemci kütüphaneleri, proxy’ler ve izleme araçları durum koduna bakar. İsteği başarılı sayar, yeniden denemez ve hata oranında göstermez.</p></details></section>

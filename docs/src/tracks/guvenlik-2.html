@@ -1,0 +1,42 @@
+<section id="ozet"><h1>SQL injection ve girdi doğrulama</h1><p>Kullanıcının yazdığı metin SQL sorgusunun parçası olursa, kullanıcı sorguyu değiştirebilir. Çözüm, sorgunun yapısını veriden ayrı göndermektir.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Sorguyu metin birleştirerek kurarsan veritabanı hangi kısmı senin, hangi kısmı kullanıcının yazdığını bilemez. Girdideki bir tek tırnak bile metni erken bitirip arkasındakini SQL olarak okutabilir. Buna <b>SQL injection</b> denir.</p>
+<p><b>Parametreli sorguda</b> (prepared statement) sorgu metninde değerin yerine <code>?</code> ya da <code>%s</code> gibi bir yer tutucu bulunur ve değer ayrıca verilir. Veritabanı ya da sürücü değeri her zaman veri olarak işler; içinde ne yazdığı sorgunun yapısını değiştirmez.</p>
+<ul><li>ORM kullanmak yardımcı olur, ama ham sorgu yazdığın yerde birleştirme yaparsan açık geri gelir.</li>
+<li>Tablo adı, sütun adı ve <code>ASC</code>/<code>DESC</code> parametre olamaz. Bunları kullanıcının girdisinden seçiyorsan kendi <b>izin listendeki</b> sabit değerlere eşle.</li>
+<li><b>Girdi doğrulama</b> (tür, uzunluk, biçim; sunucu tarafında) hatalı veriyi erken keser ama parametreli sorgunun yerini tutmaz.</li>
+<li><b>En az yetki</b>: uygulamanın veritabanı hesabı yönetici olmasın; yalnız gereken tablolarda gereken işlemleri yapabilsin. Bir hata olursa zarar sınırlı kalır.</li>
+<li>Veritabanı hata mesajını kullanıcıya gösterme; ayrıntıyı kendi loguna yaz.</li></ul></section>
+<section id="lab"><h2>Dene</h2><p>Oturumdaki kullanıcı kullanici1; yalnız kendi siparişlerini aramalı. Bu küçük bir benzetimdir: yalnız <code>=</code>, <code>AND</code> ve <code>OR</code> anlar.</p><div class="algo" data-algo="guvenlik_sqli"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Python ile gelen SQLite yeterli. Veritabanı yalnız bellekte tutulur.</p>
+<pre><code>import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE siparis (musteri TEXT, urun TEXT)")
+db.executemany("INSERT INTO siparis VALUES (?, ?)",
+               [("kullanici1", "kalem"), ("kullanici2", "kulaklik")])
+
+girdi = "x' OR '1'='1"
+
+# YANLIS: girdi sorgu metninin parcasi oluyor
+sorgu = f"SELECT * FROM siparis WHERE musteri = 'kullanici1' AND urun = '{girdi}'"
+print("birlestirme:", db.execute(sorgu).fetchall())
+
+# DOGRU: yapi sabit, degerler ayri
+sorgu = "SELECT * FROM siparis WHERE musteri = ? AND urun = ?"
+print("parametreli:", db.execute(sorgu, ("kullanici1", girdi)).fetchall())
+
+# Sutun adi parametre olamaz: izin listesi kullan
+SIRALAMA = {"urun": "urun", "musteri": "musteri"}
+def listele(siralama):
+    sutun = SIRALAMA.get(siralama, "urun")
+    return db.execute(f"SELECT * FROM siparis WHERE musteri = ? ORDER BY {sutun}",
+                      ("kullanici1",)).fetchall()
+
+print("siralama:", listele("urun; DROP TABLE siparis"))</code></pre>
+<p>İlk satır iki müşterinin de kaydını, ikincisi boş liste döndürür. Kendi projende f-string, <code>+</code> ya da <code>format</code> ile kurulan sorguları ara.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Tırnakları kendin kaçırsan (escape) yetmez mi?</summary><p>Kurallar veritabanına, karakter kümesine ve girdinin sorgudaki yerine göre değişir; bir yeri unutmak kolaydır. OWASP bunu önerilen yöntem saymaz; parametreli sorgu kullan.</p></details>
+<details><summary>Değer daha önce kendi veritabanından okunduysa birleştirmek güvenli mi?</summary><p>Hayır. O değeri bir zamanlar kullanıcı yazmış olabilir (second-order injection). Kaynağı ne olursa olsun değerleri parametre olarak ver.</p></details>
+<details><summary>Girdi doğrulaması tarayıcıda yapılıyorsa yeterli mi?</summary><p>Hayır. İstek tarayıcındaki form olmadan da gönderilebilir. Tarayıcıdaki kontrol kullanıcıya kolaylıktır; güvenlik kontrolü sunucuda yapılır.</p></details></section>

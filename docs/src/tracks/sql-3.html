@@ -1,0 +1,39 @@
+<section id="ozet"><h1>Pencere fonksiyonları</h1><p>GROUP BY satırları birleştirir. Pencere fonksiyonu ise her satırı yerinde bırakır ve yanına komşu satırlardan hesaplanan bir değer yazar.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><code>fonksiyon() OVER (PARTITION BY … ORDER BY … çerçeve)</code></p>
+<table><tr><th>Parça</th><th>Ne yapar</th></tr>
+<tr><td>PARTITION BY</td><td>satırları bölümlere ayırır; hesap her bölümde baştan başlar</td></tr>
+<tr><td>ORDER BY</td><td>bölüm içindeki sırayı belirler</td></tr>
+<tr><td>çerçeve (ROWS, RANGE)</td><td>bölümün hangi satırlarının hesaba gireceğini belirler</td></tr></table>
+<p>Sıralama fonksiyonları eşit değerlerde ayrışır:</p>
+<table><tr><th>Fonksiyon</th><th>Değerler 300, 300, 200 için sonuç</th></tr>
+<tr><td><code>row_number()</code></td><td>1, 2, 3 (eşitlerin sırası, ek bir sıralama sütunu yoksa belirsizdir)</td></tr>
+<tr><td><code>rank()</code></td><td>1, 1, 3</td></tr>
+<tr><td><code>dense_rank()</code></td><td>1, 1, 2</td></tr></table>
+<p><code>lag(x)</code> önceki satırın, <code>lead(x)</code> sonraki satırın değerini verir; o satır yoksa sonuç NULL olur.</p>
+<h3>Birikimli toplam ve çerçeve</h3>
+<p><code>sum(tutar) OVER (ORDER BY gun)</code> yazınca varsayılan çerçeve, bölümün başından o anki satıra kadardır ve sıralamada eşit olan satırların hepsini de içerir. Aynı günün satırları bu yüzden aynı toplamı gösterir. Satır satır ilerlemek için <code>ROWS UNBOUNDED PRECEDING</code> yaz ve sıralamayı benzersiz yap.</p>
+<p>Pencere fonksiyonları WHERE, GROUP BY ve HAVING’den sonra hesaplanır. Sonucuna göre süzmek için sorguyu alt sorguya veya <code>WITH</code> bloğuna alırsın.</p></section>
+<section id="lab"><h2>Dene</h2><p>Fonksiyonu seç, sonra incelenen satırı kaydır: hangi satırlara bakıldığı boyanır.</p><div class="algo" data-algo="sql_window"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>sqlite3</code> (3.25 veya yenisi) ya da PostgreSQL ile:</p>
+<pre><code>CREATE TABLE satis(id INTEGER PRIMARY KEY, sube TEXT, gun INT, tutar INT);
+INSERT INTO satis VALUES (1,'A',1,100),(2,'A',2,300),(3,'A',2,200),(4,'A',3,300),
+ (5,'B',1,250),(6,'B',2,150),(7,'B',3,250),(8,'B',4,400);
+
+SELECT id, sube, gun, tutar,
+  rank()       OVER (PARTITION BY sube ORDER BY tutar DESC) AS sira,
+  sum(tutar)   OVER (PARTITION BY sube ORDER BY gun)        AS birikimli,
+  tutar - lag(tutar) OVER (PARTITION BY sube ORDER BY gun, id) AS fark
+FROM satis
+ORDER BY sube, gun, id;
+
+-- Her şubenin en yüksek iki satışı
+WITH s AS (
+  SELECT *, row_number() OVER (PARTITION BY sube ORDER BY tutar DESC, id) AS n
+  FROM satis)
+SELECT sube, gun, tutar FROM s WHERE n &lt;= 2 ORDER BY sube, n;</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary><code>WHERE rank() OVER (…) = 1</code> neden hata verir?</summary><p>WHERE çalışırken pencere fonksiyonu henüz hesaplanmamıştır. Sorguyu <code>WITH</code> bloğuna alıp dışarıda süzersin.</p></details>
+<details><summary>“Her şubenin en yüksek satışı” için row_number yerine rank kullanırsan ne değişir?</summary><p>En yüksek tutar iki satırda varsa rank ikisini de 1 yapar; row_number yalnız birini seçer.</p></details>
+<details><summary><code>sum(tutar) OVER (PARTITION BY sube)</code> (ORDER BY yok) ne verir?</summary><p>Her satıra kendi şubesinin genel toplamını yazar; çerçeve bütün bölümdür.</p></details></section>

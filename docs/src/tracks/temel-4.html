@@ -1,0 +1,42 @@
+<section id="ozet"><h1>Container ve imaj</h1><p>İmaj paketlenmiş dosyalardır, container o paketten başlatılan süreçtir. Katmanları, kalıcı veriyi ve port yayınlamayı öğren.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>İmaj</b>, programı ve ihtiyaç duyduğu dosyaları içeren salt okunur bir pakettir. <b>Container</b> ise o imajdan başlatılan; dosya sistemi, ağı ve süreç listesi yalıtılmış süreçtir. Sanal makineden farkı: kendi çekirdeği yoktur, ana makinenin Linux çekirdeğini paylaşır (Windows ve macOS’ta Docker Desktop bunun için arkada bir Linux sanal makinesi çalıştırır).</p>
+<p>İmaj <b>katmanlardan</b> oluşur. <code>Dockerfile</code> içindeki talimatlar sırayla uygulanır; <code>RUN</code> ve <code>COPY</code> gibi dosya değiştiren adımlar yeni bir katman ekler. Yeniden build ederken Docker, talimatı ve girdisi değişmemiş adımı <b>önbellekten</b> alır. Bir adım değişirse ondan sonrakiler de yeniden çalışır. Kural: seyrek değişeni yukarı, sık değişeni aşağı koy.</p>
+<p>Container’da yazdıkların onun ince <b>yazılabilir katmanında</b> durur ve container silinince kaybolur. Yalnız durdurup yeniden başlatmak silmez. Kalıcı olması gereken veri <b>volume</b>’a yazılır.</p>
+<p>Container’ın portu ana makinede kendiliğinden açılmaz. <code>-p 8080:80</code> ana makinenin 8080 portunu container’ın 80 portuna bağlar. Bu biçim portu varsayılan olarak tüm ağ arayüzlerinde açar; yalnız kendi makinen için <code>-p 127.0.0.1:8080:80</code> yaz.</p></section>
+<section id="lab"><h2>Dene</h2><p>İlk bölümde Dockerfile sırasını ve değişen dosyayı seç; ikinci bölümde veriyi ve portu dene. Süreler örnektir.</p><div class="algo" data-algo="temel_image"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Docker kurulu olmalı. Boş bir klasörde:</p>
+<pre><code>echo 'print("merhaba")' &gt; app.py
+echo 'requests' &gt; requirements.txt
+cat &gt; Dockerfile &lt;&lt;'EOF'
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+CMD ["python", "app.py"]
+EOF
+docker build -t deneme .
+docker run --rm deneme                  # merhaba
+
+echo 'print("selam")' &gt; app.py
+docker build -t deneme .                # pip adımı CACHED
+docker history deneme                   # katmanlar ve boyutları
+
+# volume: container silinse de veri kalır
+docker run --rm -v denemeveri:/data alpine sh -c 'echo kalici &gt; /data/not'
+docker run --rm -v denemeveri:/data alpine cat /data/not
+
+# port yayınlama
+docker run -d --name deneme-web -p 127.0.0.1:8080:80 nginx:alpine
+sleep 1; curl -I http://127.0.0.1:8080
+
+# temizlik
+docker rm -f deneme-web
+docker volume rm denemeveri
+docker rmi deneme</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Kodda tek satır değiştirdin, build yine bütün paketleri kuruyor. Neden?</summary><p>Kod, paket kurulumundan önce kopyalanıyor. Önce yalnız bağımlılık dosyasını kopyalayıp kur, sonra kalan kodu kopyala.</p></details>
+<details><summary>Bir adımda imaja koyduğun parolayı sonraki adımda silmek yeter mi?</summary><p>Hayır. Dosya önceki katmanda durmaya devam eder ve imajı alan herkes çıkarabilir. Gizli bilgiyi imaja hiç koyma; build sırasında gerekiyorsa build secret kullan.</p></details>
+<details><summary>Program container içinde <code>127.0.0.1</code> dinliyor ve port yayınlı. Neden ulaşılamıyor?</summary><p><code>127.0.0.1</code> container’ın kendi döngü arayüzüdür. Varsayılan köprü ağında yayınlanan porttan gelen trafik container’ın ağ arayüzüne gelir; program <code>0.0.0.0</code> dinlemelidir.</p></details></section>

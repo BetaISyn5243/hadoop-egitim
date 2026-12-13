@@ -1,0 +1,37 @@
+<section id="ozet"><h1>Compose ile çok servisli sistem</h1><p>Uygulama, veritabanı ve ön yüzü tek dosyada tanımla; birbirlerini nasıl bulduklarını ve ne zaman hazır olduklarını öğren.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Docker Compose</b>, birden fazla container’ı bir <code>compose.yaml</code> dosyasından birlikte yönetir. Her <b>servis</b> için imaj, port, volume ve ortam değişkenleri yazılır.</p>
+<p>Compose projeye bir <b>ağ</b> açar ve servisleri ona bağlar. Bu ağda servisler birbirini <b>servis adıyla</b> bulur: uygulama veritabanına <code>db:5432</code> diye bağlanır. Container içinde <code>localhost</code> o container’ın kendisidir. Servisler arası trafik için port yayınlamak gerekmez. Ayrı ağlar tanımlarsan yalnız ortak ağı olan servisler konuşabilir.</p>
+<p>Container’ın başlamış olması, içindeki programın hazır olduğu anlamına gelmez. <b>healthcheck</b> hazır olup olmadığını bir komutla sorar. Kısa yazılan <code>depends_on</code> yalnız başlama sırasını ayarlar; <code>condition: service_healthy</code> ise bağımlılık sağlıklı olana kadar bekler. Veritabanı sonradan da yeniden başlayabileceği için uygulama yine de yeniden bağlanmayı bilmelidir.</p>
+<p><b>Kaynak sınırı</b> (<code>mem_limit</code>, <code>cpus</code>) bir servisin makineyi tek başına tüketmesini önler. Bellek sınırı aşılır ve geri alınacak bellek kalmazsa çekirdek süreci öldürür; CPU sınırında süreç ölmez, yavaşlar.</p></section>
+<section id="lab"><h2>Dene</h2><p>web, api ve db’den oluşan bir sistem. Ayarları boz, hangi servisin neden düştüğüne bak. Zamanlama sadeleştirilmiştir; api’nin 180 MB bellek kullandığı varsayılır.</p><div class="algo" data-algo="temel_compose"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Boş bir klasörde <code>compose.yaml</code> oluştur. Veritabanı yerine küçük bir Redis, uygulama yerine ona bir kez <code>ping</code> atan bir container kullanıyoruz.</p>
+<pre><code>cat &gt; compose.yaml &lt;&lt;'EOF'
+services:
+  db:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 10
+    mem_limit: 128m
+  app:
+    image: redis:7-alpine
+    command: ["redis-cli", "-h", "db", "ping"]
+    depends_on:
+      db:
+        condition: service_healthy
+EOF
+docker compose up -d
+sleep 2
+docker compose ps -a                          # db healthy, app Exited (0)
+docker compose logs app                       # PONG
+docker compose run --rm app getent hosts db   # servis adı -> IP
+docker compose run --rm app redis-cli -h localhost ping   # Connection refused
+docker stats --no-stream                      # bellek kullanımı ve sınır
+docker compose down -v                        # -v: Redis'in veri volume'ünü de siler</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary><code>ports: "15432:5432"</code> yazılı. Aynı ağdaki uygulama hangi porta bağlanır?</summary><p>5432’ye. 15432 yalnız ana makine üzerinden erişim içindir.</p></details>
+<details><summary><code>depends_on: [db]</code> yazdın, uygulama yine “bağlantı reddedildi” veriyor. Neden?</summary><p>Yalnız db container’ının başlaması beklendi, veritabanının bağlantı kabul etmesi değil. healthcheck ile <code>service_healthy</code> kullan ve uygulamaya yeniden deneme ekle.</p></details>
+<details><summary><code>docker compose down -v</code> neyi fazladan siler?</summary><p>Container ve ağlara ek olarak dosyada tanımlı adlandırılmış volume’ları ve container’lara bağlı anonim volume’ları siler. Veritabanı verisi gider; <code>-v</code> yazmadan önce düşün.</p></details></section>

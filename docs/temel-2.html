@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Süreçler, sinyaller ve servisler</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Linux, ağ ve Docker</b><a href="temel-1.html" data-done-mark="temel-1">1. Dosyalar ve izinler</a><a href="temel-2.html" data-done-mark="temel-2">2. Süreçler, sinyaller ve servisler</a><a href="temel-3.html" data-done-mark="temel-3">3. Bir istek sunucuya nasıl ulaşır</a><a href="temel-4.html" data-done-mark="temel-4">4. Container ve imaj</a><a href="temel-5.html" data-done-mark="temel-5">5. Compose ile çok servisli sistem</a><a href="temel-6.html" data-done-mark="temel-6">6. Bir arızayı bulmak</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Süreçler, sinyaller ve servisler</h1><p>Bir program nasıl çalışır, nasıl durdurulur ve çöktüğünde onu kim yeniden başlatır.</p><div class="chips"><a class="chip" href="index.html#temel">Yol: Linux, ağ ve Docker</a><span class="chip">ders 2 / 6</span></div><button type="button" class="done ghost" data-done="temel-2" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Çalışan her programa <b>süreç</b> denir. Her sürecin bir numarası (PID) ve bir ana süreci vardır. Süreç bitince geriye bir <b>çıkış kodu</b> bırakır: 0 başarı, 0’dan farklı her değer hatadır.</p>
+<p><b>Sinyal</b>, bir sürece gönderilen kısa bir haberdir:</p>
+<table><tr><th>Sinyal</th><th>Ne zaman</th><th>Program ne yapabilir</th></tr>
+<tr><td>SIGINT (2)</td><td>terminalde Ctrl+C</td><td>yakalayabilir, yok sayabilir</td></tr>
+<tr><td>SIGTERM (15)</td><td><code>kill</code> varsayılanı, “lütfen kapan”</td><td>yakalayıp açık işleri bitirebilir</td></tr>
+<tr><td>SIGKILL (9)</td><td><code>kill -9</code>, “hemen öl”</td><td>hiçbir şey; çekirdek süreci sonlandırır</td></tr></table>
+<p>Bu yüzden önce SIGTERM gönderilir, süre tanınır, ancak sonra SIGKILL kullanılır. Bir süreç sinyalle ölürse kabuk çıkış kodunu <code>128 + sinyal numarası</code> olarak gösterir: 143 SIGTERM, 137 SIGKILL.</p>
+<p>Sunucuda programları terminalden değil bir <b>servis yöneticisinden</b> çalıştırırsın. Çoğu Linux dağıtımında bu <code>systemd</code>’dir: programı başlatır (etkinleştirildiyse açılışta), çıktısını kaydeder, <code>Restart=</code> ayarına göre yeniden başlatır. <code>on-failure</code> yalnız hatalı bitişte, <code>always</code> her bitişte yeniden başlatır; <code>systemctl stop</code> ile durdurduğunda ikisi de karışmaz. systemd SIGTERM ile ölmeyi temiz bitiş sayar.</p>
+<p>Docker’ın restart policy’si benzer ama aynı değildir: <code>on-failure</code> sıfır olmayan her çıkış koduna bakar. <code>docker stop</code> ise SIGTERM gönderir ve süreç kapanmazsa varsayılan olarak 10 saniye sonra SIGKILL uygular. Dikkat: container içinde PID 1 olan program SIGTERM için kod yazmamışsa sinyal yok sayılır; <code>docker stop</code> süreyi bekleyip onu zorla kapatır (<code>docker run --init</code> araya küçük bir init süreci koyar).</p></section>
+<section id="lab"><h2>Dene</h2><p>Aynı olayı farklı program davranışı ve Restart ayarıyla tekrarla. Model sadeleştirilmiştir: gerçek systemd art arda çok hızlı çöken bir servisi yeniden başlatmaktan vazgeçer.</p><div class="algo" data-algo="temel_process"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>sleep 300 &amp;
+ps -o pid,ppid,stat,cmd -p $!
+kill $!
+wait $!; echo $?          # 143 = 128 + 15
+
+sleep 300 &amp;
+kill -9 $!
+wait $!; echo $?          # 137 = 128 + 9
+
+# SIGTERM'i yok sayan bir program
+python3 -c 'import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(300)' &amp;
+sleep 1; kill $!
+sleep 1; ps -p $!         # hâlâ çalışıyor
+kill -9 $!</code></pre>
+<p>systemd çalışan bir Linux’ta (WSL’de açıksa) yönetici yetkisi olmadan geçici bir servis kurabilirsin:</p>
+<pre><code>systemd-run --user --unit=deneme -p Restart=on-failure sleep 300
+systemctl --user show deneme -p MainPID
+systemctl --user kill -s KILL deneme
+sleep 1
+systemctl --user show deneme -p MainPID -p NRestarts   # yeni PID, NRestarts=1
+journalctl --user -u deneme -n 10
+systemctl --user stop deneme</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Neden ilk iş <code>kill -9</code> kullanılmaz?</summary><p>Program temizlik yapamaz: açık istekler yarıda kalır, geride yarım yazılmış dosyalar ya da kilit dosyaları kalabilir.</p></details>
+<details><summary>Container <code>137</code> koduyla çıkmış. Ne anlarsın?</summary><p>Süreç büyük olasılıkla SIGKILL almıştır. Sebebi bellek sınırı olabilir (<code>docker inspect</code> çıktısında OOMKilled alanı) ya da süresinde kapanmadığı için <code>docker stop</code> onu zorla sonlandırmıştır.</p></details>
+<details><summary><code>Restart=on-failure</code> olan servisi <code>kill</code> ile öldürdün ve geri gelmedi. Neden?</summary><p>systemd SIGTERM ile bitişi temiz sayar. Her durumda geri gelsin istiyorsan <code>Restart=always</code> kullan.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-temel.js"></script></body></html>

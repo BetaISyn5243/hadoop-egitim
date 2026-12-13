@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bir arızayı bulmak</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Linux, ağ ve Docker</b><a href="temel-1.html" data-done-mark="temel-1">1. Dosyalar ve izinler</a><a href="temel-2.html" data-done-mark="temel-2">2. Süreçler, sinyaller ve servisler</a><a href="temel-3.html" data-done-mark="temel-3">3. Bir istek sunucuya nasıl ulaşır</a><a href="temel-4.html" data-done-mark="temel-4">4. Container ve imaj</a><a href="temel-5.html" data-done-mark="temel-5">5. Compose ile çok servisli sistem</a><a href="temel-6.html" data-done-mark="temel-6">6. Bir arızayı bulmak</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Bir arızayı bulmak</h1><p>“Çalışmıyor” bir teşhis değildir. Aynı sırayla bakarsan tahmin yerine kanıt toplarsın.</p><div class="chips"><a class="chip" href="index.html#temel">Yol: Linux, ağ ve Docker</a><span class="chip">ders 6 / 6</span></div><button type="button" class="done ghost" data-done="temel-6" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Bir şeyi yeniden başlatmadan ya da silmeden önce bak: yeniden başlatmak kanıtın bir kısmını yok edebilir, sorun da geri gelir. Ucuz ve çok şey söyleyen kontrolden başla:</p>
+<table><tr><th>Sıra</th><th>Soru</th><th>Komutlar</th></tr>
+<tr><td>1. Durum</td><td>Çalışıyor mu, ne zaman ve hangi kodla çıktı?</td><td><code>docker ps -a</code>, <code>systemctl status</code></td></tr>
+<tr><td>2. Log</td><td>Program ne diyor? İlk hata hangisi?</td><td><code>docker logs --tail 50</code>, <code>journalctl -u AD -n 50</code></td></tr>
+<tr><td>3. Port</td><td>Kim dinliyor, hangi adreste, yanıt veriyor mu?</td><td><code>ss -ltnp</code>, <code>curl -i</code></td></tr>
+<tr><td>4. Disk</td><td>Yer ya da inode bitti mi?</td><td><code>df -h</code>, <code>df -i</code>, <code>du -sh</code></td></tr>
+<tr><td>5. Bellek</td><td>Süreç bellek yüzünden mi öldürüldü?</td><td><code>free -h</code>, <code>docker stats</code>, OOMKilled, <code>journalctl -k</code></td></tr></table>
+<p>Sıra bir yasa değil alışkanlıktır: log “disk dolu” diyorsa doğrudan diske git. Ayrıca şunu her zaman sor: <b>en son ne değişti?</b> Teşhisten sonra tek bir şeyi değiştir ve aynı kontrolle düzeldiğini doğrula.</p></section>
+<section id="lab"><h2>Dene</h2><p>Beş olay, hepsinde aynı şikâyet. Kontrol düğmeleriyle kanıt topla, sonra teşhisini seç. Çıktılar kısaltılmış örneklerdir.</p><div class="algo" data-algo="temel_debug"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Arızaları bilerek üret, sonra izini sür:</p>
+<pre><code># 1) Açılışta çıkan container
+docker run --name bozuk alpine sh -c 'echo "ayar dosyasi yok" &gt;&amp;2; exit 1'
+docker ps -a --filter name=bozuk
+docker logs bozuk
+docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' bozuk     # 1 false
+
+# 2) Bellek sınırına çarpan container
+docker run --name oburcuk -m 32m --memory-swap 32m alpine tail /dev/zero
+docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oburcuk   # 137 true
+docker rm bozuk oburcuk
+
+# 3) Port çakışması
+python3 -m http.server 8000 --bind 127.0.0.1 &gt;/dev/null 2&gt;&amp;1 &amp;
+sleep 1
+python3 -m http.server 8000 --bind 127.0.0.1     # Address already in use
+ss -ltnp | grep ':8000'                          # portu kim tutuyor
+kill $!
+
+# 4) Disk ve bellek (yalnız okur)
+df -h .
+df -i .
+du -sh * 2&gt;/dev/null | sort -h | tail -5
+free -h</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary><code>df -h</code> boş yer gösteriyor ama “No space left on device” alıyorsun. Neden olabilir?</summary><p>Inode’lar bitmiş olabilir (çok sayıda küçük dosya): <code>df -i</code> ile bak. Başka bir olasılık, yazılan yerin farklı bir dosya sisteminde olmasıdır.</p></details>
+<details><summary>Container 137 ile çıktı, logda hata yok. Sıradaki kontrol?</summary><p><code>docker inspect</code> ile OOMKilled alanına bak. SIGKILL alan süreç son söz yazamaz, bu yüzden log sessizce kesilir.</p></details>
+<details><summary>Logda yüzlerce hata var. Hangisini okursun?</summary><p>Önce ilkini, yani sorunun başladığı andakini. Sonrakiler çoğunlukla onun sonucudur.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-temel.js"></script></body></html>

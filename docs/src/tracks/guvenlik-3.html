@@ -1,0 +1,52 @@
+<section id="ozet"><h1>Oturum ve token</h1><p>Giriş yaptıktan sonra sunucu seni her istekte yeniden tanımalı. Bunu sağlayan cookie ya da token, parolan kadar değerlidir.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>İki yaygın yol vardır:</p>
+<ul><li><b>Sunucu oturumu</b>: tarayıcıda tahmin edilemez rastgele bir kimlik durur, bilgiler sunucudadır. Sunucudan silince oturum hemen biter.</li>
+<li><b>İmzalı token (JWT)</b>: bilgiler token’ın içindedir, sunucu imzayı doğrular. <b>İmzalıdır, şifreli değildir</b>: yaygın biçimde içeriği herkes okuyabilir, ama anahtarsız değiştiremez. İçine parola ya da gizli bilgi koyma.</li></ul>
+<p>Cookie bayrakları:</p>
+<table><tr><th>Bayrak</th><th>Ne yapar</th></tr>
+<tr><td><code>HttpOnly</code></td><td>JavaScript cookie’yi okuyamaz. XSS’i önlemez, yalnız kimliğin çalınmasını zorlaştırır.</td></tr>
+<tr><td><code>Secure</code></td><td>Cookie yalnız HTTPS ile gönderilir.</td></tr>
+<tr><td><code>SameSite</code></td><td><code>Strict</code>: başka siteden gelen isteklerde gönderilmez. <code>Lax</code>: yalnız üst düzey GET gezinmesinde gönderilir. <code>None</code>: hep gönderilir ve <code>Secure</code> ister.</td></tr></table>
+<p>Ayrıca: <code>__Host-</code> ile başlayan ad, cookie’yi tek bir alan adına bağlar. Girişten sonra yeni oturum kimliği üret, çıkışta sunucu tarafında sil, hem hareketsizlik hem toplam süre sınırı koy.</p>
+<p>JWT doğrularken bakımlı bir kütüphane kullan, kabul ettiğin algoritmayı kendin belirt (token’ın başlığına güvenme), <code>exp</code>, <code>iss</code> ve <code>aud</code> alanlarını kontrol et. Süresi dolmamış bir JWT’yi geri almak için sunucuda bir kayıt gerekir: iptal listesi ya da kısa ömürlü erişim token’ı ile iptal edilebilen yenileme token’ı.</p></section>
+<section id="lab"><h2>Dene</h2><p>HMAC-SHA256 imzası tarayıcında gerçekten hesaplanır; anahtar rastgele üretilir ve sayfadan çıkmaz. İçeriği değiştir, süreyi ilerlet, çıkış yap.</p><div class="algo" data-algo="guvenlik_token"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Aşağıdaki kod mantığı göstermek içindir; gerçek projede JWT için hazır kütüphane kullan.</p>
+<pre><code>import base64, hashlib, hmac, json, secrets, time
+from http.cookies import SimpleCookie
+
+ANAHTAR = secrets.token_bytes(32)
+
+def b64(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+def coz(s): return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+def imzala(veri): return b64(hmac.new(ANAHTAR, veri.encode(), hashlib.sha256).digest())
+
+def uret(icerik):
+    veri = b64(b'{"alg":"HS256","typ":"JWT"}') + "." + b64(json.dumps(icerik).encode())
+    return veri + "." + imzala(veri)
+
+def dogrula(token):
+    veri, _, imza = token.rpartition(".")
+    if not hmac.compare_digest(imzala(veri).encode(), imza.encode()):
+        return None
+    icerik = json.loads(coz(veri.split(".")[1]))
+    return icerik if icerik["exp"] > time.time() else None
+
+token = uret({"sub": "kullanici1", "rol": "user", "exp": int(time.time()) + 900})
+baslik, icerik, imza = token.split(".")
+print("anahtarsiz okuma:", coz(icerik).decode())
+print("dogru token:", dogrula(token))
+sahte = b64(coz(icerik).replace(b'"user"', b'"admin"'))
+print("degistirilmis:", dogrula(f"{baslik}.{sahte}.{imza}"))
+
+# Sunucu oturumu icin guvenli cookie
+c = SimpleCookie()
+c["__Host-oturum"] = secrets.token_urlsafe(32)
+m = c["__Host-oturum"]
+m["path"], m["secure"], m["httponly"], m["samesite"], m["max-age"] = "/", True, True, "Lax", 3600
+print(c.output())</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Token’ı <code>localStorage</code> içinde tutmanın sakıncası ne?</summary><p>Sayfada çalışan her JavaScript onu okuyabilir; bir XSS açığı token’ı dışarı taşımaya yeter. <code>HttpOnly</code> cookie okunamaz, ama cookie kullanınca CSRF korumasını da düşünmelisin.</p></details>
+<details><summary>Kullanıcı parolasını değiştirdi. Eski JWT’ler ne olur?</summary><p>Sunucuda ek bir kontrol yoksa süreleri dolana kadar geçerli kalır. Kısa ömür ver, yenileme token’larını iptal et ya da kullanıcı başına bir sürüm numarası kontrol et.</p></details>
+<details><summary><code>Secure</code> ve <code>HttpOnly</code> aynı şeyi mi korur?</summary><p>Hayır. <code>Secure</code> ağda şifresiz gönderilmesini, <code>HttpOnly</code> sayfadaki JavaScript’in okumasını engeller. İkisini birlikte kullan.</p></details></section>

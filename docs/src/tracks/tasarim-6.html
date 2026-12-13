@@ -1,0 +1,63 @@
+<section id="ozet"><h1>Uçtan uca örnek</h1><p>Kısa bağlantı servisi: uzun bir adres ver, kısa bir kod al; koda gelen ziyaretçi asıl adrese yönlensin.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Önce hesap</b>. Varsayım: günde 1 milyon yeni bağlantı, her biri için 100 okuma, 5 yıl saklama. Yazma ≈ 1.000.000 / 86.400 ≈ 12/sn, okuma ≈ 1.200/sn (tepe yük bunun birkaç katı olabilir). Kayıt sayısı ≈ 1,8 milyar; kayıt başına 500 bayt varsayılırsa yaklaşık 0,9 TB, indeks ve kopyalar hariç.</p>
+<p><b>Kod üretmek</b>. Harf ve rakamlar 62 karakterdir; 7 karakter 62<sup>7</sup> ≈ 3,5 trilyon farklı kod verir. Bir sayacı base62’ye çevirmek çakışmaz ama kodlar tahmin edilebilir. Rastgele kod daha zor tahmin edilir; benzersizliği veritabanındaki birincil anahtar garanti eder, çakışırsa yenisi üretilir. Kısa kod gizlilik sağlamaz.</p>
+<p><b>Parçalar</b>. Durumsuz uygulama sunucuları bir yük dengeleyicinin arkasında durur. Veritabanı <code>kod → adres</code> eşlemesini tutar. Okuma ağırlıklı olduğu için önüne cache-aside bir cache konur. Büyüyünce önce replika, sonra koda göre sharding eklenir. Tıklama sayımı cevabı bekletmeden bir kuyruğa yazılır.</p>
+<p><b>301 mi 302 mi</b>: 301 kalıcı yönlendirmedir, tarayıcı bunu saklayıp sunucuya bir daha uğramayabilir. Her tıklamayı saymak ya da hedefi sonradan değiştirebilmek için 302 kullanılır.</p></section>
+<section id="lab"><h2>Dene</h2><p>Varsayımları değiştir ve hangi sayıların büyüdüğüne bak. Sayılar ortalamadır, gerçek kapasite planı tepe yükü ve pay bırakmayı da içerir.</p><div class="algo" data-algo="tasarim_shortener"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Küçük bir sürümünü <code>kisa.py</code> adıyla kaydedip <code>python3 kisa.py</code> ile çalıştır. Öğrenme içindir: kimlik doğrulama, hız sınırı ve zararlı adres denetimi yoktur.</p>
+<pre><code>import secrets, sqlite3, string
+from functools import lru_cache
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+db = sqlite3.connect("links.db")
+db.execute("CREATE TABLE IF NOT EXISTS link (code TEXT PRIMARY KEY, url TEXT NOT NULL)")
+ALPHABET = string.digits + string.ascii_letters           # 62 characters
+
+def create(url):
+    while True:
+        code = "".join(secrets.choice(ALPHABET) for _ in range(7))
+        try:
+            with db:
+                db.execute("INSERT INTO link VALUES (?, ?)", (code, url))
+            return code
+        except sqlite3.IntegrityError:
+            pass                                          # collision: try another code
+
+@lru_cache(maxsize=10_000)
+def lookup(code):
+    row = db.execute("SELECT url FROM link WHERE code = ?", (code,)).fetchone()
+    if row is None:
+        raise KeyError(code)                              # do not cache misses
+    return row[0]
+
+class Handler(BaseHTTPRequestHandler):
+    def reply(self, status, text="", headers=()):
+        self.send_response(status)
+        for name, value in headers:
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(text.encode())
+
+    def do_POST(self):
+        url = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode().strip()
+        if not url.startswith(("http://", "https://")) or not url.isprintable():
+            return self.reply(400, "invalid url\n")
+        self.reply(201, create(url) + "\n")
+
+    def do_GET(self):
+        try:
+            url = lookup(self.path[1:])
+        except KeyError:
+            return self.reply(404, "not found\n")
+        self.reply(302, headers=[("Location", url)])
+
+HTTPServer(("localhost", 8000), Handler).serve_forever()</code></pre>
+<p>İkinci bir terminalde dene. <code>KOD</code> yerine ilk komutun yazdığı kodu koy.</p>
+<pre><code>curl -d 'https://example.com/a/very/long/address' http://localhost:8000/
+curl -i http://localhost:8000/KOD</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Aynı uzun adres iki kez gönderilirse aynı kod mu dönmeli?</summary><p>Bu bir ürün kararıdır. Aynı kod yer kazandırır ama adres üzerinde ek indeks ister ve farklı kullanıcıların tıklama sayıları karışır.</p></details>
+<details><summary>Cache çökerse ne olur?</summary><p>Okumaların tamamı veritabanına gider. Veritabanı bu yükü taşıyamıyorsa cache artık yalnız bir hızlandırma değil, kritik bir parçadır; kapasite hesabı bunu gözetmelidir.</p></details>
+<details><summary>Bağlantı silinince ya da süresi dolunca nelere dikkat etmeli?</summary><p>Cache’teki kopya silinmeli, yoksa yönlendirme sürer. 301 kullanıldıysa tarayıcıdaki saklı yönlendirme geri alınamayabilir. Eski kodu başka adrese yeniden vermek, eski bağlantıyı tıklayanları yanlış yere götürür.</p></details></section>

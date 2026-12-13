@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bir istek sunucuya nasıl ulaşır</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Linux, ağ ve Docker</b><a href="temel-1.html" data-done-mark="temel-1">1. Dosyalar ve izinler</a><a href="temel-2.html" data-done-mark="temel-2">2. Süreçler, sinyaller ve servisler</a><a href="temel-3.html" data-done-mark="temel-3">3. Bir istek sunucuya nasıl ulaşır</a><a href="temel-4.html" data-done-mark="temel-4">4. Container ve imaj</a><a href="temel-5.html" data-done-mark="temel-5">5. Compose ile çok servisli sistem</a><a href="temel-6.html" data-done-mark="temel-6">6. Bir arızayı bulmak</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Bir istek sunucuya nasıl ulaşır</h1><p>Adres çubuğundan yanıta kadar dört aşama var. Hangisinde takıldığını bilirsen nereye bakacağını da bilirsin.</p><div class="chips"><a class="chip" href="index.html#temel">Yol: Linux, ağ ve Docker</a><span class="chip">ders 3 / 6</span></div><button type="button" class="done ghost" data-done="temel-3" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><code>https://example.com/urunler</code> istediğinde sırayla şunlar olur:</p>
+<ol><li><b>DNS</b>: <code>example.com</code> adı bir IP adresine çevrilir. Yanıt bir süre önbellekte tutulur (TTL), bu yüzden kayıt değişikliği herkese aynı anda ulaşmaz.</li>
+<li><b>TCP</b>: o IP’nin bir portuna bağlantı açılır. HTTPS için varsayılan port 443, HTTP için 80’dir.</li>
+<li><b>TLS</b>: sunucu sertifikasını gösterir. İstemci sertifikanın güvenilen bir otoriteye dayandığını, süresinin geçmediğini ve istenen adı kapsadığını kontrol eder, sonra trafik şifrelenir.</li>
+<li><b>HTTP</b>: istek gider (<code>GET /urunler</code>), sunucu durum kodu, başlıklar ve gövde döner.</li></ol>
+<p>Bir aşama başarısız olursa sonrakiler hiç çalışmaz. HTTP/3’te TCP ve TLS’in yerini QUIC alır; bu ders klasik yolu anlatır.</p>
+<table><tr><th>Kod</th><th>Anlamı</th></tr>
+<tr><td>2xx</td><td>başarılı (200, 201, 204)</td></tr>
+<tr><td>3xx</td><td>yönlendirme ya da önbellek (301, 302, 304)</td></tr>
+<tr><td>4xx</td><td>istekte sorun: 401 kimlik doğrulanmadı, 403 yetki yok, 404 bulunamadı, 429 çok fazla istek</td></tr>
+<tr><td>5xx</td><td>sunucu tarafında sorun: 500 beklenmeyen hata, 502 aradaki vekil geçersiz yanıt aldı, 503 şu an hizmet verilemiyor, 504 vekil yanıtı beklerken süre doldu</td></tr></table></section>
+<section id="lab"><h2>Dene</h2><p>Bir arıza seç ve zincirin nerede koptuğuna bak. Süreler sadeleştirilmiştir: gerçekte DNS yanıtı önbellekten gelebilir ya da birden fazla tur sürebilir.</p><div class="algo" data-algo="temel_request"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>getent hosts example.com                  # ad -> IP
+curl -I https://example.com               # yalnız yanıt başlıkları
+curl -v https://example.com -o /dev/null  # bağlantı ve TLS adımlarını gösterir
+
+# süreler isteğin başından itibaren birikimlidir
+curl -s -o /dev/null -w 'dns %{time_namelookup}\ntcp %{time_connect}\ntls %{time_appconnect}\ntoplam %{time_total}\n' https://example.com
+
+# sertifika kimin, ne zaman bitiyor
+openssl s_client -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null \
+  | openssl x509 -noout -subject -dates
+
+# Bilerek bozuk istekler
+curl http://yok.invalid; echo $?                     # 6: ad çözülemedi
+curl http://127.0.0.1:1; echo $?                     # 7: bağlantı reddedildi (1. portta dinleyen yoksa)
+curl --connect-timeout 3 http://192.0.2.1; echo $?   # çoğunlukla 28: yanıt yok, zaman aşımı
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/olmayan-sayfa   # 404</code></pre>
+<p><code>192.0.2.0/24</code> belgeler için ayrılmış bir aralıktır. Bazı ağlarda zaman aşımı yerine hemen “ulaşılamıyor” hatası (7) alabilirsin.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>“Connection refused” ile “timeout” arasındaki fark ne söyler?</summary><p>Reddedilme bir yanıttır: genellikle makineye ulaştın ama o portu dinleyen yok (güvenlik duvarı da bilerek reddedebilir). Zaman aşımında hiç yanıt gelmez: paketler yolda ya da güvenlik duvarında kayboluyor olabilir.</p></details>
+<details><summary>404 alıyorsan sorun DNS’te olabilir mi?</summary><p>404 bir HTTP yanıtıdır, yani DNS bir adres vermiş ve bağlantı kurulmuştur. Yine de adres eski ya da yanlış bir sunucuyu gösteriyor olabilir; yol doğruysa bunu da kontrol et.</p></details>
+<details><summary>502 ile 500 arasında ne fark var?</summary><p>500’de sunucu isteği işlerken beklenmeyen bir hata olmuştur. 502’de aradaki vekil, arkadaki sunucudan geçerli bir yanıt alamamıştır; çoğu zaman uygulama kapalıdır ya da vekil yanlış porta bakıyordur.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-temel.js"></script></body></html>

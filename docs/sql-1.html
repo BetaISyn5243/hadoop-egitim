@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sorgu hangi sırayla çalışır</title><link rel="stylesheet" href="style.css"></head><body>
-<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>SQL ve veri modelleme</b><a href="sql-1.html" data-done-mark="sql-1">1. Sorgu hangi sırayla çalışır</a><span class="soon">2. JOIN türleri</span><span class="soon">3. Pencere fonksiyonları</span><span class="soon">4. İndeks ve sorgu planı</span><span class="soon">5. İşlemler ve izolasyon</span><span class="soon">6. Modelleme</span><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>SQL ve veri modelleme</b><a href="sql-1.html" data-done-mark="sql-1">1. Sorgu hangi sırayla çalışır</a><a href="sql-2.html" data-done-mark="sql-2">2. JOIN türleri</a><a href="sql-3.html" data-done-mark="sql-3">3. Pencere fonksiyonları</a><a href="sql-4.html" data-done-mark="sql-4">4. İndeks ve sorgu planı</a><a href="sql-5.html" data-done-mark="sql-5">5. İşlemler ve izolasyon</a><a href="sql-6.html" data-done-mark="sql-6">6. Modelleme</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
 <main>
 <section id="ozet"><h1>Sorgu hangi sırayla çalışır</h1><p>SQL yazıldığı sırayla değil, mantıksal bir sırayla işlenir. Sırayı bilince çoğu hata kendiliğinden açıklanır.</p><div class="chips"><a class="chip" href="index.html#sql">Yol: SQL ve veri modelleme</a><span class="chip">ders 1 / 6</span></div><button type="button" class="done ghost" data-done="sql-1" aria-pressed="false">Bu dersi tamamladım</button></section>
 <section id="kavram"><h2>Kavram</h2>
@@ -25,4 +25,4 @@ SELECT sehir, count(*), sum(tutar) FROM siparis WHERE tutar >= 50 GROUP BY sehir
 <details><summary>LIMIT 3, ORDER BY olmadan hangi 3 satırı verir?</summary><p>Garanti yoktur. Sıra istiyorsan ORDER BY yazman gerekir.</p></details>
 <details><summary>Satırı WHERE ile mi HAVING ile mi elemek daha iyidir?</summary><p>Satır koşulu WHERE’e yazılır: gruplamaya daha az satır girer.</p></details></section>
 </main>
-<script src="app.js"></script><script src="algo.js"></script></body></html>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-sql.js"></script></body></html>

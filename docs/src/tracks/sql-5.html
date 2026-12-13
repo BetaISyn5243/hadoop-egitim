@@ -1,0 +1,64 @@
+<section id="ozet"><h1>İşlemler ve izolasyon</h1><p>İşlem (transaction), ya hep birlikte olan ya da hiç olmayan komut grubudur. İzolasyon düzeyi, aynı anda çalışan işlemlerin birbirinden ne görebileceğini belirler.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<table><tr><th>ACID</th><th>Anlamı</th></tr>
+<tr><td>Atomicity</td><td>COMMIT ile hepsi kalıcı olur, ROLLBACK veya çökmede hiçbiri</td></tr>
+<tr><td>Consistency</td><td>işlem, tanımlı kuralları (kısıtları) bozuk bırakamaz</td></tr>
+<tr><td>Isolation</td><td>eşzamanlı işlemlerin birbirine etkisi sınırlıdır</td></tr>
+<tr><td>Durability</td><td>COMMIT edilen veri çökmeden sonra da durur (diske yazma ayarları buna uygunsa)</td></tr></table>
+<h3>Kayıp güncelleme</h3>
+<p>İki işlem bakiyeyi 100 okur, her biri kendi çekimini düşüp yazar. İkinci yazma birinciyi ezer. Üç yaygın çare:</p>
+<ul><li>Hesabı veritabanına yaptır: <code>SET bakiye = bakiye - 30</code>.</li>
+<li>Okurken satırı kilitle: <code>SELECT … FOR UPDATE</code> (PostgreSQL’de var, SQLite’ta yok).</li>
+<li>Daha sıkı izolasyon kullan ve hata alan işlemi baştan dene.</li></ul>
+<h3>PostgreSQL’de izolasyon düzeyleri</h3>
+<table><tr><th>Düzey</th><th>Davranış</th></tr>
+<tr><td>READ COMMITTED (varsayılan)</td><td>her komut, başladığı ana kadar COMMIT edilmiş veriyi görür; aynı sorgu işlem içinde farklı sonuç verebilir</td></tr>
+<tr><td>REPEATABLE READ</td><td>işlem, ilk sorgusundaki görüntüyü okur; o görüntüden sonra değiştirilmiş satırı güncellemeye kalkarsa hata alır</td></tr>
+<tr><td>SERIALIZABLE</td><td>sonuç, işlemler tek tek sırayla çalışmış gibi olur; bunu bozacak durumda bir işlem hata alır</td></tr></table>
+<p>PostgreSQL COMMIT edilmemiş veriyi hiçbir düzeyde göstermez: READ UNCOMMITTED, READ COMMITTED gibi davranır. SQL standardı ve başka veritabanları aynı adlara farklı garantiler verebilir.</p>
+<h3>Kilit ve deadlock</h3>
+<p>UPDATE, değiştirdiği satırı işlem bitene kadar kilitler; aynı satırı yazmak isteyen bekler. İki işlem iki satırı ters sırayla kilitlerse birbirini bekler (deadlock). PostgreSQL bunu fark edip birini hatayla sonlandırır.</p>
+<p>SQLite farklı çalışır: aynı anda tek yazar vardır ve kilit satıra değil veritabanı dosyasına uygulanır.</p></section>
+<section id="lab"><h2>Dene</h2><p>PostgreSQL davranışının basitleştirilmiş hali. Yöntemi seç, iki işlemin adımlarını istediğin sırayla çalıştır.</p><div class="algo" data-algo="sql_tx"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>PostgreSQL’de iki ayrı <code>psql</code> penceresi aç. Tabloyu birinde kur:</p>
+<pre><code>CREATE TABLE hesap(id int PRIMARY KEY, bakiye int);
+INSERT INTO hesap VALUES (1, 100);</code></pre>
+<p>Komutları numara sırasıyla, belirtilen pencerede çalıştır:</p>
+<pre><code>-- 1) pencere A
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+SELECT bakiye FROM hesap WHERE id = 1;          -- 100
+-- 2) pencere B
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+SELECT bakiye FROM hesap WHERE id = 1;          -- 100
+-- 3) pencere A
+UPDATE hesap SET bakiye = 70 WHERE id = 1;
+-- 4) pencere B (bekler)
+UPDATE hesap SET bakiye = 50 WHERE id = 1;
+-- 5) pencere A
+COMMIT;   -- B: ERROR: could not serialize access due to concurrent update
+-- 6) pencere B
+ROLLBACK;</code></pre>
+<p>Aynı adımları <code>BEGIN;</code> ile (READ COMMITTED) tekrarlarsan B hata almaz ve bakiye 50 olur.</p>
+<p>SQLite’ın davranışı için bu Python betiğini çalıştır:</p>
+<pre><code>import os, sqlite3, tempfile
+yol = os.path.join(tempfile.mkdtemp(), 'banka.db')
+a = sqlite3.connect(yol, isolation_level=None, timeout=1)
+b = sqlite3.connect(yol, isolation_level=None, timeout=1)
+a.execute('CREATE TABLE hesap(id INTEGER PRIMARY KEY, bakiye INT)')
+a.execute('INSERT INTO hesap VALUES (1, 100)')
+a.execute('BEGIN'); b.execute('BEGIN')
+print(a.execute('SELECT bakiye FROM hesap').fetchone())
+print(b.execute('SELECT bakiye FROM hesap').fetchone())
+a.execute('UPDATE hesap SET bakiye = 70')
+try:
+    b.execute('UPDATE hesap SET bakiye = 50')
+except sqlite3.OperationalError as hata:
+    print('B:', hata)   # database is locked
+    b.execute('ROLLBACK')
+a.execute('COMMIT')
+print(b.execute('SELECT bakiye FROM hesap').fetchone())   # (70,)</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Uygulama bakiyeyi okuyup kodda hesaplayarak yazıyor. İkisini tek işleme almak kayıp güncellemeyi önler mi?</summary><p>PostgreSQL’in varsayılan READ COMMITTED düzeyinde önlemez. Tek UPDATE, FOR UPDATE ya da daha sıkı izolasyon ve yeniden deneme gerekir.</p></details>
+<details><summary>REPEATABLE READ veya SERIALIZABLE kullanan kodda mutlaka ne olmalıdır?</summary><p>Serileştirme hatası alan işlemi baştan, okumalarıyla birlikte yeniden çalıştıran bir döngü.</p></details>
+<details><summary>Deadlock riskini azaltmanın basit bir yolu nedir?</summary><p>Satırları her yerde aynı sırayla, örneğin id sırasıyla kilitlemek ve işlemleri kısa tutmak.</p></details></section>

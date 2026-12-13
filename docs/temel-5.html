@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compose ile çok servisli sistem</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Linux, ağ ve Docker</b><a href="temel-1.html" data-done-mark="temel-1">1. Dosyalar ve izinler</a><a href="temel-2.html" data-done-mark="temel-2">2. Süreçler, sinyaller ve servisler</a><a href="temel-3.html" data-done-mark="temel-3">3. Bir istek sunucuya nasıl ulaşır</a><a href="temel-4.html" data-done-mark="temel-4">4. Container ve imaj</a><a href="temel-5.html" data-done-mark="temel-5">5. Compose ile çok servisli sistem</a><a href="temel-6.html" data-done-mark="temel-6">6. Bir arızayı bulmak</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Compose ile çok servisli sistem</h1><p>Uygulama, veritabanı ve ön yüzü tek dosyada tanımla; birbirlerini nasıl bulduklarını ve ne zaman hazır olduklarını öğren.</p><div class="chips"><a class="chip" href="index.html#temel">Yol: Linux, ağ ve Docker</a><span class="chip">ders 5 / 6</span></div><button type="button" class="done ghost" data-done="temel-5" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Docker Compose</b>, birden fazla container’ı bir <code>compose.yaml</code> dosyasından birlikte yönetir. Her <b>servis</b> için imaj, port, volume ve ortam değişkenleri yazılır.</p>
+<p>Compose projeye bir <b>ağ</b> açar ve servisleri ona bağlar. Bu ağda servisler birbirini <b>servis adıyla</b> bulur: uygulama veritabanına <code>db:5432</code> diye bağlanır. Container içinde <code>localhost</code> o container’ın kendisidir. Servisler arası trafik için port yayınlamak gerekmez. Ayrı ağlar tanımlarsan yalnız ortak ağı olan servisler konuşabilir.</p>
+<p>Container’ın başlamış olması, içindeki programın hazır olduğu anlamına gelmez. <b>healthcheck</b> hazır olup olmadığını bir komutla sorar. Kısa yazılan <code>depends_on</code> yalnız başlama sırasını ayarlar; <code>condition: service_healthy</code> ise bağımlılık sağlıklı olana kadar bekler. Veritabanı sonradan da yeniden başlayabileceği için uygulama yine de yeniden bağlanmayı bilmelidir.</p>
+<p><b>Kaynak sınırı</b> (<code>mem_limit</code>, <code>cpus</code>) bir servisin makineyi tek başına tüketmesini önler. Bellek sınırı aşılır ve geri alınacak bellek kalmazsa çekirdek süreci öldürür; CPU sınırında süreç ölmez, yavaşlar.</p></section>
+<section id="lab"><h2>Dene</h2><p>web, api ve db’den oluşan bir sistem. Ayarları boz, hangi servisin neden düştüğüne bak. Zamanlama sadeleştirilmiştir; api’nin 180 MB bellek kullandığı varsayılır.</p><div class="algo" data-algo="temel_compose"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Boş bir klasörde <code>compose.yaml</code> oluştur. Veritabanı yerine küçük bir Redis, uygulama yerine ona bir kez <code>ping</code> atan bir container kullanıyoruz.</p>
+<pre><code>cat &gt; compose.yaml &lt;&lt;'EOF'
+services:
+  db:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 10
+    mem_limit: 128m
+  app:
+    image: redis:7-alpine
+    command: ["redis-cli", "-h", "db", "ping"]
+    depends_on:
+      db:
+        condition: service_healthy
+EOF
+docker compose up -d
+sleep 2
+docker compose ps -a                          # db healthy, app Exited (0)
+docker compose logs app                       # PONG
+docker compose run --rm app getent hosts db   # servis adı -> IP
+docker compose run --rm app redis-cli -h localhost ping   # Connection refused
+docker stats --no-stream                      # bellek kullanımı ve sınır
+docker compose down -v                        # -v: Redis'in veri volume'ünü de siler</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary><code>ports: "15432:5432"</code> yazılı. Aynı ağdaki uygulama hangi porta bağlanır?</summary><p>5432’ye. 15432 yalnız ana makine üzerinden erişim içindir.</p></details>
+<details><summary><code>depends_on: [db]</code> yazdın, uygulama yine “bağlantı reddedildi” veriyor. Neden?</summary><p>Yalnız db container’ının başlaması beklendi, veritabanının bağlantı kabul etmesi değil. healthcheck ile <code>service_healthy</code> kullan ve uygulamaya yeniden deneme ekle.</p></details>
+<details><summary><code>docker compose down -v</code> neyi fazladan siler?</summary><p>Container ve ağlara ek olarak dosyada tanımlı adlandırılmış volume’ları ve container’lara bağlı anonim volume’ları siler. Veritabanı verisi gider; <code>-v</code> yazmadan önce düşün.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-temel.js"></script></body></html>

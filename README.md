@@ -69,62 +69,62 @@ Tarayıcıda dene: [Rolling update](https://egitim.batuhanturgut.com/algoritmala
 
 ## Diğer yollar
 
-Her biri bağımsız, tarayıcıda denenir. ✅ yazıldı, ⏳ planlanıyor. Plan: `docs/tracks.py`, dersler: `docs/src/tracks/`.
+Her biri bağımsız, deneyleri tarayıcıda çalışır. Plan: `docs/tracks.py`, dersler: `docs/src/tracks/`, deneyler: `docs/lab-<yol>.js`. Bir dersi denemek: `python3 tools/check_lesson.py temel-2`.
 
 ### Linux, ağ ve Docker
 
 Her sistemin altındaki zemin: terminal, izinler, ağ, container.
 
-1. ✅ [Dosyalar ve izinler](https://egitim.batuhanturgut.com/temel-1.html): Kim neyi okuyabilir, yazabilir, çalıştırabilir.
-2. ⏳ Süreçler, sinyaller ve servisler: Bir program nasıl çalışır, durur ve yeniden başlar.
-3. ⏳ Bir istek sunucuya nasıl ulaşır: DNS, TCP, TLS ve HTTP sırasıyla.
-4. ⏳ Container ve imaj: Katmanlar, volume, port yayınlama.
-5. ⏳ Compose ile çok servisli sistem: Servis adı, ağ, healthcheck, sınırlar.
-6. ⏳ Bir arızayı bulmak: Log, port, disk ve bellek kontrol sırası.
+1. [Dosyalar ve izinler](https://egitim.batuhanturgut.com/temel-1.html): Kim neyi okuyabilir, yazabilir, çalıştırabilir.
+2. [Süreçler, sinyaller ve servisler](https://egitim.batuhanturgut.com/temel-2.html): Bir program nasıl çalışır, durur ve yeniden başlar.
+3. [Bir istek sunucuya nasıl ulaşır](https://egitim.batuhanturgut.com/temel-3.html): DNS, TCP, TLS ve HTTP sırasıyla.
+4. [Container ve imaj](https://egitim.batuhanturgut.com/temel-4.html): Katmanlar, volume, port yayınlama.
+5. [Compose ile çok servisli sistem](https://egitim.batuhanturgut.com/temel-5.html): Servis adı, ağ, healthcheck, sınırlar.
+6. [Bir arızayı bulmak](https://egitim.batuhanturgut.com/temel-6.html): Log, port, disk ve bellek kontrol sırası.
 
 ### SQL ve veri modelleme
 
 Doğru soruyu sormak ve veriyi doğru şekilde saklamak.
 
-1. ✅ [Sorgu hangi sırayla çalışır](https://egitim.batuhanturgut.com/sql-1.html): WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.
-2. ⏳ JOIN türleri: Satırlar nasıl eşleşir, neden çoğalır.
-3. ⏳ Pencere fonksiyonları: Grubu bozmadan sıra, toplam ve fark.
-4. ⏳ İndeks ve sorgu planı: B-tree, seçicilik, EXPLAIN okumak.
-5. ⏳ İşlemler ve izolasyon: ACID, kilitler, aynı anda yazma.
-6. ⏳ Modelleme: Normalizasyon ve analitik için yıldız şema.
+1. [Sorgu hangi sırayla çalışır](https://egitim.batuhanturgut.com/sql-1.html): WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.
+2. [JOIN türleri](https://egitim.batuhanturgut.com/sql-2.html): Satırlar nasıl eşleşir, neden çoğalır.
+3. [Pencere fonksiyonları](https://egitim.batuhanturgut.com/sql-3.html): Grubu bozmadan sıra, toplam ve fark.
+4. [İndeks ve sorgu planı](https://egitim.batuhanturgut.com/sql-4.html): B-tree, seçicilik, EXPLAIN okumak.
+5. [İşlemler ve izolasyon](https://egitim.batuhanturgut.com/sql-5.html): ACID, kilitler, aynı anda yazma.
+6. [Modelleme](https://egitim.batuhanturgut.com/sql-6.html): Normalizasyon ve analitik için yıldız şema.
 
 ### Algoritmalar ve veri yapıları
 
 Aynı işin hızlı ve yavaş yolunu görmek.
 
-1. ✅ [Arama ve büyüme hızı](https://egitim.batuhanturgut.com/algo-1.html): Doğrusal arama, ikili arama, O gösterimi.
-2. ⏳ Sıralama: Merge sort ve quicksort adım adım.
-3. ⏳ Hash tablosu: Çakışma, yük oranı, yeniden boyutlanma.
-4. ⏳ Yığın, kuyruk ve heap: Öncelik sırası ve kullanım yerleri.
-5. ⏳ Ağaç ve graf gezme: BFS, DFS, en kısa yol.
-6. ⏳ Dinamik programlama: Alt problemleri bir kez çözmek.
+1. [Arama ve büyüme hızı](https://egitim.batuhanturgut.com/algo-1.html): Doğrusal arama, ikili arama, O gösterimi.
+2. [Sıralama](https://egitim.batuhanturgut.com/algo-2.html): Merge sort ve quicksort adım adım.
+3. [Hash tablosu](https://egitim.batuhanturgut.com/algo-3.html): Çakışma, yük oranı, yeniden boyutlanma.
+4. [Yığın, kuyruk ve heap](https://egitim.batuhanturgut.com/algo-4.html): Öncelik sırası ve kullanım yerleri.
+5. [Ağaç ve graf gezme](https://egitim.batuhanturgut.com/algo-5.html): BFS, DFS, en kısa yol.
+6. [Dinamik programlama](https://egitim.batuhanturgut.com/algo-6.html): Alt problemleri bir kez çözmek.
 
 ### Sistem tasarımı
 
 Tek sunucudan büyüyen bir servise giden kararlar.
 
-1. ✅ [Cache](https://egitim.batuhanturgut.com/tasarim-1.html): Cache-aside, LRU ve eski veri sorunu.
-2. ⏳ Yük dengeleme: Round robin, en az bağlantı, sağlık kontrolü.
-3. ⏳ Veritabanını büyütmek: Replika, sharding, okuma gecikmesi.
-4. ⏳ Mesaj kuyrukları: Asenkron iş, yeniden deneme, idempotency.
-5. ⏳ API tasarımı: Sayfalama, sürümleme, hata dönüşleri.
-6. ⏳ Uçtan uca örnek: Kısa bağlantı servisi tasarlamak.
+1. [Cache](https://egitim.batuhanturgut.com/tasarim-1.html): Cache-aside, LRU ve eski veri sorunu.
+2. [Yük dengeleme](https://egitim.batuhanturgut.com/tasarim-2.html): Round robin, en az bağlantı, sağlık kontrolü.
+3. [Veritabanını büyütmek](https://egitim.batuhanturgut.com/tasarim-3.html): Replika, sharding, okuma gecikmesi.
+4. [Mesaj kuyrukları](https://egitim.batuhanturgut.com/tasarim-4.html): Asenkron iş, yeniden deneme, idempotency.
+5. [API tasarımı](https://egitim.batuhanturgut.com/tasarim-5.html): Sayfalama, sürümleme, hata dönüşleri.
+6. [Uçtan uca örnek](https://egitim.batuhanturgut.com/tasarim-6.html): Kısa bağlantı servisi tasarlamak.
 
 ### Uygulama güvenliği
 
 Kendi yazdığın sistemi korumak.
 
-1. ✅ [Parolaları saklamak](https://egitim.batuhanturgut.com/guvenlik-1.html): Hash, salt ve yavaş özet.
-2. ⏳ SQL injection ve girdi doğrulama: Parametreli sorgu neden kurtarır.
-3. ⏳ Oturum ve token: Cookie bayrakları, JWT’nin sınırları.
-4. ⏳ XSS ve CSRF: Tarayıcıda kimin kodu çalışıyor.
-5. ⏳ Gizli bilgiler: Anahtarı koddan ve imajdan uzak tutmak.
-6. ⏳ Sunucuyu sıkılaştırmak: SSH, güvenlik duvarı, güncelleme.
+1. [Parolaları saklamak](https://egitim.batuhanturgut.com/guvenlik-1.html): Hash, salt ve yavaş özet.
+2. [SQL injection ve girdi doğrulama](https://egitim.batuhanturgut.com/guvenlik-2.html): Parametreli sorgu neden kurtarır.
+3. [Oturum ve token](https://egitim.batuhanturgut.com/guvenlik-3.html): Cookie bayrakları, JWT’nin sınırları.
+4. [XSS ve CSRF](https://egitim.batuhanturgut.com/guvenlik-4.html): Tarayıcıda kimin kodu çalışıyor.
+5. [Gizli bilgiler](https://egitim.batuhanturgut.com/guvenlik-5.html): Anahtarı koddan ve imajdan uzak tutmak.
+6. [Sunucuyu sıkılaştırmak](https://egitim.batuhanturgut.com/guvenlik-6.html): SSH, güvenlik duvarı, güncelleme.
 
 ```bash
 git clone https://github.com/BetaISyn5243/hadoop-egitim.git

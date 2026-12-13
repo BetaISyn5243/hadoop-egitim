@@ -1,0 +1,46 @@
+<section id="ozet"><h1>Modelleme</h1><p>Uygulama veritabanında amaç her bilgiyi tek yerde tutmaktır. Analizde ise amaç, soruları az sayıda ve anlaşılır JOIN ile sorabilmektir.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Her şey tek tabloda durursa müşterinin şehri her sipariş satırında tekrarlanır. Sonuçları: bir kısmı güncellenip bir kısmı kalabilir (güncelleme anomalisi), son siparişi silince müşteri de kaybolur (silme), siparişi olmayan müşteri yazılamaz (ekleme).</p>
+<h3>Normalizasyon</h3>
+<table><tr><th>Biçim</th><th>Kural (kısaca)</th></tr>
+<tr><td>1NF</td><td>bir hücrede tek değer; virgülle ayrılmış liste yok</td></tr>
+<tr><td>2NF</td><td>birleşik anahtar varsa, anahtar dışı sütun anahtarın yalnız bir parçasına bağlı olmaz</td></tr>
+<tr><td>3NF</td><td>anahtar dışı sütun başka bir anahtar dışı sütuna bağlı olmaz</td></tr></table>
+<p>Pratikte: müşteri, ürün ve sipariş ayrı tablolardır, birbirine anahtarla bağlanır. Satış anındaki fiyatı siparişte saklamak tekrar değildir; ürünün bugünkü fiyatından ayrı bir bilgidir.</p>
+<h3>Yıldız şema</h3>
+<p>Ortada ölçümleri tutan <b>fact</b> tablosu (satış: adet, tutar), çevresinde onu anlatan <b>boyut</b> tabloları (müşteri, ürün, tarih) durur. Önce fact’in tanesi (grain) belirlenir: “bir satır = bir sipariş kalemi”. Boyutlar bilerek daha az normalize edilir; kategori ürün boyutunun içinde durur.</p>
+<p>Boyuttaki bir değer değişince iki yaygın seçenek vardır:</p>
+<ul><li><b>SCD tip 1:</b> üzerine yaz. Geçmiş satışlar yeni değerle raporlanır.</li>
+<li><b>SCD tip 2:</b> boyuta yeni bir sürüm satırı ekle. Eski satışlar eski sürüme bağlı kalır.</li></ul></section>
+<section id="lab"><h2>Dene</h2><p>Aynı olayları üç tasarımda uygula ve rapordaki farka bak.</p><div class="algo" data-algo="sql_model"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>sqlite3</code> ile küçük bir yıldız şema kur. SQLite yabancı anahtarları ancak <code>PRAGMA foreign_keys = ON</code> ile denetler; PostgreSQL’de bu satır yazılmaz, denetim hep açıktır.</p>
+<pre><code>PRAGMA foreign_keys = ON;
+CREATE TABLE dim_musteri(musteri_key INTEGER PRIMARY KEY, musteri_id INT, ad TEXT, sehir TEXT, guncel INT);
+CREATE TABLE dim_urun(urun_key INTEGER PRIMARY KEY, ad TEXT, kategori TEXT);
+CREATE TABLE fact_satis(siparis_id INTEGER PRIMARY KEY,
+  musteri_key INT NOT NULL REFERENCES dim_musteri,
+  urun_key INT NOT NULL REFERENCES dim_urun,
+  tutar INT NOT NULL);
+INSERT INTO dim_musteri VALUES (1,1,'Ada','Ankara',1),(2,2,'Bora','İzmir',1),(3,3,'Ceyda','Bursa',1);
+INSERT INTO dim_urun VALUES (1,'kitap','yayın'),(2,'kalem','kırtasiye'),(3,'çanta','aksesuar');
+INSERT INTO fact_satis VALUES (1,1,1,240),(2,1,2,30),(3,2,3,400),(4,3,1,120);
+
+-- Ada taşındı (SCD tip 2), sonra yeni sipariş verdi
+BEGIN;
+UPDATE dim_musteri SET guncel = 0 WHERE musteri_id = 1 AND guncel = 1;
+INSERT INTO dim_musteri VALUES (4,1,'Ada','İzmir',1);
+INSERT INTO fact_satis VALUES (5,4,2,100);
+COMMIT;
+
+SELECT m.sehir, sum(f.tutar) AS ciro
+FROM fact_satis f JOIN dim_musteri m USING (musteri_key)
+GROUP BY m.sehir ORDER BY ciro DESC;
+
+SELECT u.kategori, sum(f.tutar) AS ciro
+FROM fact_satis f JOIN dim_urun u USING (urun_key)
+GROUP BY u.kategori ORDER BY ciro DESC;</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>siparis(id, musteri_id, musteri_sehri) tablosu hangi kuralı bozar?</summary><p>3NF: şehir siparişe değil müşteriye bağlıdır. (Teslimat adresi ise siparişe ait ayrı bir bilgidir.)</p></details>
+<details><summary>Fact tablosunun tanesini baştan yazmak neden önemlidir?</summary><p>Sipariş başına ve kalem başına değerler aynı tabloya karışırsa toplamlar iki kez sayılır.</p></details>
+<details><summary>SCD tip 2 kullanırken “Ada’nın toplam harcaması” neye göre gruplanır?</summary><p><code>musteri_id</code>’ye göre. <code>musteri_key</code> her sürüm için farklıdır ve harcamayı böler.</p></details></section>

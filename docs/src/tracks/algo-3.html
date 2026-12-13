@@ -1,0 +1,40 @@
+<section id="ozet"><h1>Hash tablosu</h1><p>Bir anahtarı, listeyi baştan taramadan, nerede olması gerektiğini hesaplayarak bulmak.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Hash fonksiyonu</b> anahtardan bir sayı üretir. Sayının kova sayısına bölümünden kalan, anahtarın konacağı <b>kovayı</b> verir. Ararken aynı hesap yapılır ve yalnız o kovaya bakılır.</p>
+<p>İki farklı anahtar aynı kovaya düşebilir: buna <b>çakışma</b> denir. Bir çözüm <b>zincirleme</b>dir (her kova bir liste tutar); diğeri <b>açık adresleme</b>dir (çakışan anahtar başka bir boş göze konur).</p>
+<p><b>Yük oranı</b> = anahtar sayısı / kova sayısı. Oran büyüdükçe zincirler uzar. Bu yüzden tablo, bir eşik aşılınca kova sayısını artırır (çoğunlukla iki katına) ve anahtarları yeniden yerleştirir. O tek ekleme <code>O(n)</code> sürer, ama seyrek olduğu için ekleme başına ortalama maliyet sabit kalır.</p>
+<p>Hash fonksiyonu anahtarları iyi dağıtırsa arama ve ekleme ortalama <code>O(1)</code>; hepsi aynı kovaya düşerse <code>O(n)</code> olur.</p></section>
+<section id="lab"><h2>Dene</h2><p>Önce iyi hash ile anahtar ekle ve tablonun ne zaman büyüdüğünü izle. Sonra büyütmeyi kapat; ardından kötü hash’i seç.</p><div class="algo" data-algo="algo_hashtable"></div>
+<p><small>Deney zincirleme kullanır ve aynı anahtarın ikinci kez eklenmesini ele almaz.</small></p></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<pre><code>def kotu(anahtar):
+    return len(anahtar)
+
+def iyi(anahtar):
+    h = 0
+    for harf in anahtar:
+        h = h * 31 + ord(harf)
+    return h
+
+def doldur(anahtarlar, hash_fn):
+    kovalar = [[] for _ in range(8)]
+    adet = 0
+    for a in anahtarlar:
+        kovalar[hash_fn(a) % len(kovalar)].append(a)
+        adet += 1
+        if adet / len(kovalar) &gt; 0.75:          # büyüt ve yeniden yerleştir
+            eski = [x for kova in kovalar for x in kova]
+            kovalar = [[] for _ in range(len(kovalar) * 2)]
+            for x in eski:
+                kovalar[hash_fn(x) % len(kovalar)].append(x)
+    return kovalar
+
+anahtarlar = [f"kullanici-{i}" for i in range(1000)]
+for fn in (iyi, kotu):
+    k = doldur(anahtarlar, fn)
+    print(fn.__name__, "kova:", len(k), "en uzun zincir:", max(map(len, k)))</code></pre>
+<p>Kötü hash’te tablo büyüse de zincirler kısalmaz, çünkü anahtarlar yalnız birkaç farklı sayı üretir. Alıştırma: verilen anahtarın tabloda olup olmadığını döndüren ve kaç karşılaştırma yaptığını sayan <code>ara</code> fonksiyonunu yaz.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Hash tablosu "en küçük anahtar hangisi?" sorusuna hızlı cevap verir mi?</summary><p>Hayır. Kovalar anahtar sırasını korumaz; hepsine bakmak gerekir. Sıra gerekiyorsa sıralı dizi veya ağaç daha uygundur.</p></details>
+<details><summary>Eşik çok düşük veya çok yüksek seçilirse ne olur?</summary><p>Düşük eşikte çok sayıda boş kova bellek harcar. Yüksek eşikte zincirler uzar ve aramalar yavaşlar.</p></details>
+<details><summary>Dışarıdan gelen anahtarlarda kötü niyetli biri ne yapabilir?</summary><p>Hepsi aynı kovaya düşen anahtarlar gönderip aramaları <code>O(n)</code> yapabilir. Bu yüzden bazı diller hash’e her çalıştırmada değişen gizli bir değer katar; Python’un metinler için yaptığı gibi.</p></details></section>

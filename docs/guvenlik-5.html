@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gizli bilgiler</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Uygulama güvenliği</b><a href="guvenlik-1.html" data-done-mark="guvenlik-1">1. Parolaları saklamak</a><a href="guvenlik-2.html" data-done-mark="guvenlik-2">2. SQL injection ve girdi doğrulama</a><a href="guvenlik-3.html" data-done-mark="guvenlik-3">3. Oturum ve token</a><a href="guvenlik-4.html" data-done-mark="guvenlik-4">4. XSS ve CSRF</a><a href="guvenlik-5.html" data-done-mark="guvenlik-5">5. Gizli bilgiler</a><a href="guvenlik-6.html" data-done-mark="guvenlik-6">6. Sunucuyu sıkılaştırmak</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<main>
+<section id="ozet"><h1>Gizli bilgiler</h1><p>API anahtarı, veritabanı parolası ve imza anahtarı koda, git geçmişine ya da imaja girmemeli. Girdiyse silmek yetmez, iptal etmek gerekir.</p><div class="chips"><a class="chip" href="index.html#guvenlik">Yol: Uygulama güvenliği</a><span class="chip">ders 5 / 6</span></div><button type="button" class="done ghost" data-done="guvenlik-5" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<ul><li>Kodda yalnız ayarın <b>adı</b> olsun; değer çalışma anında ortam değişkeninden, bağlanan bir dosyadan ya da bir secret yöneticisinden gelsin.</li>
+<li><code>.env</code> dosyasını hem <code>.gitignore</code> hem <code>.dockerignore</code> içine yaz. Depoya değersiz bir <code>.env.example</code> koyabilirsin.</li>
+<li>İmaj katmanlıdır: sonraki adımda silinen dosya önceki katmanda durur. <code>ARG</code> ve <code>ENV</code> değerleri de imajda iz bırakır. Build sırasında gereken anahtar için <code>RUN --mount=type=secret</code> kullan.</li>
+<li>Ön yüz koduna konan her değer herkese açıktır: tarayıcıya giden JavaScript’te gizli anahtar olmaz.</li>
+<li>Gizli bilgileri loglama. Ortam değişkenleri <code>docker inspect</code> ile ve hata dökümlerinde görünebilir.</li>
+<li>Her anahtara yalnız gereken yetkiyi ver; mümkünse kısa ömürlü olsun. Ortamlar (geliştirme, canlı) ayrı anahtar kullansın.</li></ul>
+<p><b>Sızıntı olduğunda sıra:</b> 1) anahtarı iptal et ve yenisini tanımla, 2) kayıtlardan kötüye kullanım ara, 3) sızma yolunu kapat, 4) gerekiyorsa geçmişi temizle. Geçmişi yeniden yazmak başkasındaki kopyaları geri getirmez. GitHub’ın secret scanning ve push protection özellikleri ya da <code>gitleaks</code> gibi tarayıcılar birçok hatayı erken yakalar.</p></section>
+<section id="lab"><h2>Dene</h2><p>İki konu var: depoya giren anahtar ve imaja giren anahtar. Gerçek git ya da Docker çalışmaz; davranışları benzetilir.</p><div class="algo" data-algo="guvenlik_secrets"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Silinen anahtarın geçmişte kaldığını geçici bir klasörde gör. Değer sahtedir.</p>
+<pre><code>cd "$(mktemp -d)"
+git init -q
+git config user.name deneme
+git config user.email deneme@example.com
+echo 'API_KEY=SAHTE-ANAHTAR-123' &gt; ayar.txt
+git add ayar.txt &amp;&amp; git commit -qm "ayar ekle"
+git rm -q ayar.txt &amp;&amp; git commit -qm "ayari sil"
+ls                                 # dosya yok
+git log -p -S 'SAHTE-ANAHTAR'      # anahtar hala gecmiste</code></pre>
+<p>Aynı şey imajda (Docker gerekir):</p>
+<pre><code>cd "$(mktemp -d)"
+cat &gt; Dockerfile &lt;&lt;'SON'
+FROM alpine
+ARG API_KEY
+RUN echo "$API_KEY" &gt; /tmp/anahtar &amp;&amp; rm /tmp/anahtar
+SON
+docker build -q --build-arg API_KEY=SAHTE-ANAHTAR-123 -t anahtar-deneme .
+docker history --no-trunc anahtar-deneme | grep SAHTE   # deger gorunuyor
+docker rmi anahtar-deneme</code></pre>
+<p>Doğrusu: <code>Dockerfile</code> içinde <code>RUN --mount=type=secret,id=api_key ...</code> satırı anahtarı <code>/run/secrets/api_key</code> dosyasından okur; build komutu <code>docker build --secret id=api_key,src=api_key.txt .</code> olur.</p>
+<p>Uygulama tarafında anahtar yoksa hemen ve açık bir hatayla dur:</p>
+<pre><code>import os
+from pathlib import Path
+
+def gizli(ad):
+    dosya = os.environ.get(ad + "_FILE")      # baglanan secret dosyasi
+    deger = Path(dosya).read_text().strip() if dosya else os.environ.get(ad)
+    if not deger:
+        raise SystemExit(f"{ad} tanimli degil")
+    return deger
+
+os.environ.setdefault("API_KEY", "SAHTE-ANAHTAR-123")   # yalniz bu ornek icin
+anahtar = gizli("API_KEY")
+print("anahtar yuklendi,", len(anahtar), "karakter")     # degeri yazdirma</code></pre></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Anahtarı yanlışlıkla commit ettin ama henüz push etmedin. İptal gerekir mi?</summary><p>Anahtar makinenden çıkmadıysa commit’i düzeltip eski kaydı temizlemek yeterli olabilir. Bir yere gittiğinden emin olamıyorsan iptal et; yenisini üretmek genellikle en ucuz yoldur.</p></details>
+<details><summary>Depo özel (private). Anahtar koda yazılabilir mi?</summary><p>Hayır. Depoya erişen herkes, kopyalar, CI işleri ve ileride depoyu açma kararı anahtarı ortaya çıkarabilir.</p></details>
+<details><summary>Anahtarı base64 ile gizlemek işe yarar mı?</summary><p>Hayır. Base64 şifreleme değil, herkesin geri çevirebildiği bir yazım biçimidir.</p></details></section>
+</main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-guvenlik.js"></script></body></html>

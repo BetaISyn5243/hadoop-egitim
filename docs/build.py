@@ -76,7 +76,8 @@ def lessons():
             nav = ('<a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a>'
                    f'<b>{track["title"]}</b>' + track_links(track) + "<b>Bu ders</b>"
                    + "".join(f'<a href="#{k}">{v}</a>' for k, v in titles.items()))
-            (DOCS / f"{item}.html").write_text(document(title, nav, body, '<script src="algo.js"></script>'))
+            (DOCS / f"{item}.html").write_text(document(title, nav, body, '<script src="algo.js"></script>'
+                                                   + (f'<script src="lab-{track["id"]}.js"></script>' if (DOCS / f"lab-{track['id']}.js").exists() else "")))
 
 
 def track_stages():

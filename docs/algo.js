@@ -49,7 +49,6 @@
       const group = el('select'); group.setAttribute('aria-label', 'GROUP BY'); [['GROUP BY sehir', 'sehir'], ['GROUP BY urun', 'urun'], ['gruplama yok', '']].forEach(([t, v]) => group.append(new Option(t, v))); group.onchange = () => draw(); c.append(group);
       const having = slider(c, 'HAVING count(*) >=', 1, 4, 1, () => draw());
       const limit = slider(c, 'LIMIT', 1, 9, 5, () => draw());
-      const table = (head, data) => { const t = el('table'), body = el('tbody'); [head, ...data].forEach((r, i) => { const tr = el('tr'); r.forEach(v => tr.append(el(i ? 'td' : 'th', '', v))); body.append(tr); }); t.append(body); return t; };
       function draw() {
         const key = group.value, filtered = rows.filter(r => r[2] >= min());
         let head = ['sehir', 'urun', 'tutar'], result = [...filtered].sort((a, b) => b[2] - a[2]), trail = `FROM ${rows.length} satır → WHERE ${filtered.length} satır`;
@@ -369,5 +368,8 @@
     },
   };
 
-  document.querySelectorAll('[data-algo]').forEach(root => ALGOS[root.dataset.algo](root));
+  const table = (head, data) => { const t = el('table'), body = el('tbody'); [head, ...data].forEach((r, i) => { const tr = el('tr'); r.forEach(v => tr.append(el(i ? 'td' : 'th', '', v))); body.append(tr); }); t.append(body); return t; };
+  // Track lab files (lab-<track>.js) add their labs to ALGOS; mount after all of them have loaded.
+  window.LAB = { ALGOS, el, slider, button, panel, box, table, hash, rand };
+  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-algo]').forEach(root => ALGOS[root.dataset.algo](root)));
 })();

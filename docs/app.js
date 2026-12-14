@@ -161,3 +161,8 @@ document.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
   paintDone();
 });
 paintDone();
+
+// Wide tables, code and diagrams scroll sideways on a phone: keyboard users must be able to reach them.
+const focusable = () => document.querySelectorAll('table, pre, .stage').forEach(e => { e.tabIndex = 0; });
+new MutationObserver(focusable).observe(document.body, { childList: true, subtree: true });
+focusable();

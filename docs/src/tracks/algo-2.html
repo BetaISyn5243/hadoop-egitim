@@ -3,7 +3,7 @@
 <p>İkisi de <b>böl ve yönet</b> yöntemidir: büyük problemi küçük parçalara ayırır, her parçayı aynı yolla çözer.</p>
 <p><b>Merge sort</b> listeyi ortadan ikiye böler, iki yarıyı sıralar, sonra birleştirir. Birleştirirken iki yarının en baştaki elemanları karşılaştırılır ve küçük olan sıraya yazılır. Bölme her zaman ortadan olduğu için en kötü durumda da <code>O(n log n)</code> kalır. Bedeli, birleştirme için <code>O(n)</code> ek bellektir.</p>
 <p><b>Quicksort</b> bir <b>pivot</b> seçer, küçükleri soluna, diğerlerini sağına toplar ve iki tarafı ayrı ayrı sıralar. Listeyi kendi içinde yer değiştirerek sıralar. Pivot listeyi dengeli bölerse ortalama <code>O(n log n)</code>; her seferinde en küçük veya en büyük eleman pivot olursa <code>O(n²)</code> olur.</p>
-<table><tr><th></th><th>Ortalama</th><th>En kötü</th><th>Ek bellek</th></tr>
+<table><tr><td></td><th>Ortalama</th><th>En kötü</th><th>Ek bellek</th></tr>
 <tr><td>Merge sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td></tr>
 <tr><td>Quicksort</td><td>O(n log n)</td><td>O(n²)</td><td>ortalama O(log n) (çağrı yığını)</td></tr></table>
 <p>Karşılaştırmaya dayalı hiçbir sıralama, en kötü durumda yaklaşık n·log₂n karşılaştırmanın altına inemez.</p></section>

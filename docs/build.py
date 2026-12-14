@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Build the course pages: one shared template around src/gunN.html. Run: python3 docs/build.py"""
+import html
+import json
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -29,11 +32,83 @@ def page_name(n):
     return f"gun{n}.html"
 
 
-def document(title, nav, main, extra=""):
+SITE = "https://egitim.batuhanturgut.com/"
+SITE_NAME = "Açık eğitim"
+AUTHOR = {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}
+# Every written page, for sitemap.xml and llms.txt: slug -> (title, description)
+PAGES = {}
+
+
+def summary(markup, limit=160):
+    """Plain text of a page fragment, cut at a word boundary."""
+    text = " ".join(html.unescape(re.sub(r"<[^>]+>", "", markup)).split())
+    return text if len(text) <= limit else text[:limit - 1].rsplit(" ", 1)[0].rstrip(",:;") + "…"
+
+
+def first_paragraph(body):
+    found = re.search(r"<p>(.*?)</p>", body, re.S)
+    return summary(found.group(1)) if found else SITE_NAME
+
+
+def sized(match):
+    """Reserve the space of a screenshot before it loads (PNG size is in the IHDR chunk)."""
+    width, height = struct.unpack(">II", (DOCS / match.group(1)).read_bytes()[16:24])
+    return f'<img src="{match.group(1)}" width="{width}" height="{height}" loading="lazy" decoding="async"'
+
+
+def head(slug, title, description):
+    url = SITE + ("" if slug == "index.html" else slug)
+    full = title if slug == "index.html" else f"{title} | {SITE_NAME}"
+    site = {"@type": "WebSite", "name": SITE_NAME, "url": SITE, "inLanguage": "tr"}
+    data = ({**site, "description": description, "author": AUTHOR} if slug == "index.html" else
+            {"@type": "LearningResource", "name": title, "description": description, "url": url,
+             "inLanguage": "tr", "isAccessibleForFree": True, "author": AUTHOR, "isPartOf": site})
+    ld = json.dumps({"@context": "https://schema.org", **data}, ensure_ascii=False).replace("<", "\\u003c")
+    attr = lambda value: html.escape(value, quote=True)
+    return (f'<title>{full}</title>\n'
+            f'<meta name="description" content="{attr(description)}">\n'
+            f'<link rel="canonical" href="{url}">\n'
+            f'<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR">'
+            f'<meta property="og:site_name" content="{SITE_NAME}">\n'
+            f'<meta property="og:title" content="{attr(full)}">\n'
+            f'<meta property="og:description" content="{attr(description)}">\n'
+            f'<meta property="og:url" content="{url}"><meta name="twitter:card" content="summary">\n'
+            f'<script type="application/ld+json">{ld}</script>\n')
+
+
+def shell(meta, nav, main, extra=""):
     return ('<!DOCTYPE html>\n<html lang="tr"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-            f'<title>{title}</title><link rel="stylesheet" href="style.css"></head><body>\n'
+            f'{meta}<link rel="icon" href="favicon.svg" type="image/svg+xml">'
+            '<link rel="stylesheet" href="style.css"></head><body>\n'
             f'<nav>{nav}</nav>\n<main>\n{main}</main>\n<script src="app.js"></script>{extra}</body></html>\n')
+
+
+def write_page(slug, title, description, nav, main, extra=""):
+    PAGES[slug] = (title, description)
+    main = re.sub(r'<img src="(img/[^"]+\.png)"', sized, main)
+    (DOCS / slug).write_text(shell(head(slug, title, description), nav, main, extra))
+
+
+def discovery():
+    """robots.txt, sitemap.xml, llms.txt and the 404 page."""
+    url = lambda slug: SITE + ("" if slug == "index.html" else slug)
+    (DOCS / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n")
+    (DOCS / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"<url><loc>{url(slug)}</loc></url>\n" for slug in PAGES) + "</urlset>\n")
+    links = lambda slugs: "".join(f"- [{PAGES[s][0]}]({url(s)}): {PAGES[s][1]}\n" for s in slugs if s in PAGES)
+    text = (f"# {SITE_NAME}\n\n> Türkçe, açık kaynak veri platformu ve LLM operasyonu eğitimi. "
+            f"Günler Docker ile kendi bilgisayarında, algoritma ve yol dersleri tarayıcıda çalışır. Kaynak: {REPO}\n\n"
+            "## Başlangıç\n\n" + links(["index.html", "algoritmalar.html"])
+            + "\n## Veri platformu ve LLMOps\n\n" + links([page_name(n) for n in range(1, len(DAYS) + 1)]))
+    for track in TRACKS:
+        text += f"\n## {track['title']}\n\n" + links([f"{track['id']}-{n}.html" for n in range(1, len(track["lessons"]) + 1)])
+    (DOCS / "llms.txt").write_text(text)
+    missing = ('<section id="ozet"><h1>Sayfa bulunamadı</h1><p>Aradığın adres yok ya da taşınmış.</p>'
+               '<div class="chips"><a class="chip" href="index.html">Yol haritasına dön</a></div></section>\n')
+    meta = '<base href="/"><title>Sayfa bulunamadı | Açık eğitim</title>\n<meta name="robots" content="noindex">\n'
+    (DOCS / "404.html").write_text(shell(meta, '<a class="brand" href="index.html">Açık eğitim</a>', missing))
 
 
 def day_links(ready, current=0):
@@ -61,7 +136,7 @@ def track_links(track):
 
 def lessons():
     for track in TRACKS:
-        for n, (title, _) in enumerate(track["lessons"], 1):
+        for n, (title, goal) in enumerate(track["lessons"], 1):
             source = lesson_path(track, n)
             if not source.exists():
                 continue
@@ -76,8 +151,9 @@ def lessons():
             nav = ('<a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a>'
                    f'<b>{track["title"]}</b>' + track_links(track) + "<b>Bu ders</b>"
                    + "".join(f'<a href="#{k}">{v}</a>' for k, v in titles.items()))
-            (DOCS / f"{item}.html").write_text(document(title, nav, body, '<script src="algo.js"></script>'
-                                                   + (f'<script src="lab-{track["id"]}.js"></script>' if (DOCS / f"lab-{track['id']}.js").exists() else "")))
+            write_page(f"{item}.html", title, summary(f"{goal} {track['title']} yolu, ders {n}."), nav, body,
+                       '<script src="algo.js"></script>'
+                       + (f'<script src="lab-{track["id"]}.js"></script>' if (DOCS / f"lab-{track['id']}.js").exists() else ""))
 
 
 def track_stages():
@@ -132,7 +208,7 @@ def home(ready):
     nav = ('<a class="brand" href="index.html">Açık eğitim</a><a href="algoritmalar.html">Algoritma laboratuvarı</a><b>Veri ve LLMOps</b>'
            + "".join(f'<a href="#{a["id"]}">{i}. {a["title"]}</a>' for i, a in enumerate(AREAS, 1))
            + "<b>Diğer yollar</b>" + "".join(f'<a href="#{t["id"]}">{"ABCDE"[i]}. {t["title"]}</a>' for i, t in enumerate(TRACKS)))
-    (DOCS / "index.html").write_text(document("Açık eğitim: yol haritası", nav, main))
+    write_page("index.html", "Açık eğitim: yol haritası", first_paragraph(main), nav, main)
 
 
 def algorithms():
@@ -147,7 +223,7 @@ def algorithms():
             main += (f'<section id="{key}"><h2>{title}</h2><p>{what}</p><div class="algo" data-algo="{key}"></div>'
                      f'<p><b>Gerçek sistemde:</b> {where}</p><p><b>Dene:</b> {task}</p>'
                      f'<div class="chips">{days}</div>{done_button("algo-" + key)}</section>\n')
-    (DOCS / "algoritmalar.html").write_text(document("Algoritma laboratuvarı", nav, main, '<script src="algo.js"></script>'))
+    write_page("algoritmalar.html", "Algoritma laboratuvarı", first_paragraph(main), nav, main, '<script src="algo.js"></script>')
 
 
 def build():
@@ -164,6 +240,7 @@ def build():
         area = area_of(n)
         chips = chips.replace('<div class="chips">', f'<div class="chips"><a class="chip" href="index.html#{area["id"]}">Alan: {area["title"]}</a>'
                               + "".join(f'<a class="chip" href="algoritmalar.html#{k}">Algoritma: {t}</a>' for k, t in area["algos"]))
+        description = first_paragraph(body)
         body = body.replace("</section>", chips + done_button(f"gun{n}", "Bu günü tamamladım") + "</section>", 1)
         body = body.replace('<section id="ekran">', player + '<section id="ekran">')
         body = body.replace('<section id="soru">', cases + '<section id="soru">')
@@ -178,10 +255,11 @@ def build():
                     else '<a class="btn ghost" href="index.html">‹ Ana sayfa</a>')
                  + (f'<a class="btn" href="{page_name(n + 1)}">{n + 1}. {DAYS[n]} ›</a>' if n < len(ready) else "")
                  + "</div>")
-        (DOCS / page_name(n)).write_text(document(f"Gün {n}: {DAYS[n - 1]}", nav, body + pager))
+        write_page(page_name(n), f"Gün {n}: {DAYS[n - 1]}", description, nav, body + pager)
     home(ready)
     algorithms()
     lessons()
+    discovery()
     print("built", ready)
 
 

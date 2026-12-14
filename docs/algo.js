@@ -161,7 +161,7 @@
 
     mapreduce(root) {
       const { c, out, say } = panel(root);
-      const input = el('textarea'); input.rows = 3;
+      const input = el('textarea'); input.rows = 3; input.setAttribute('aria-label', 'girdi metni');
       input.value = 'ali veli ali\nveri veri veri akar\nveli veri okur';
       input.oninput = () => draw(); c.append(input);
       const reducers = slider(c, 'Reducer sayısı', 1, 4, 2, () => draw());
@@ -368,7 +368,7 @@
     },
   };
 
-  const table = (head, data) => { const t = el('table'), body = el('tbody'); [head, ...data].forEach((r, i) => { const tr = el('tr'); r.forEach(v => tr.append(el(i ? 'td' : 'th', '', v))); body.append(tr); }); t.append(body); return t; };
+  const table = (head, data) => { const t = el('table'), body = el('tbody'); [head, ...data].forEach((r, i) => { const tr = el('tr'); r.forEach(v => tr.append(el(i || v === '' ? 'td' : 'th', '', v))); body.append(tr); }); t.append(body); return t; };
   // Track lab files (lab-<track>.js) add their labs to ALGOS; mount after all of them have loaded.
   window.LAB = { ALGOS, el, slider, button, panel, box, table, hash, rand };
   document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-algo]').forEach(root => ALGOS[root.dataset.algo](root)));

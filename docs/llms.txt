@@ -1,0 +1,68 @@
+# Açık eğitim
+
+> Türkçe, açık kaynak veri platformu ve LLM operasyonu eğitimi. Günler Docker ile kendi bilgisayarında, algoritma ve yol dersleri tarayıcıda çalışır. Kaynak: https://github.com/BetaISyn5243/hadoop-egitim
+
+## Başlangıç
+
+- [Açık eğitim: yol haritası](https://egitim.batuhanturgut.com/): Veri platformu ve LLMOps yolu (1–5, sırayla) ve yanında bağımsız beş yol (A–E). Algoritmaları hemen tarayıcıda dene; sistemleri kendi bilgisayarında Docker…
+- [Algoritma laboratuvarı](https://egitim.batuhanturgut.com/algoritmalar.html): Sistemlerin içindeki fikirler, tarayıcında çalışır: kurulum yok, sunucuya hiçbir şey gönderilmez. Sürgüleri oynat, sonucu izle.
+
+## Veri platformu ve LLMOps
+
+- [Gün 1: HDFS ve YARN](https://egitim.batuhanturgut.com/gun1.html): Kendi bilgisayarında Docker ile küçük bir Hadoop kümesi kur, dosya yaz, iş çalıştır, bir düğümü düşür ve ne olduğunu izle.
+- [Gün 2: Hive ve Trino](https://egitim.batuhanturgut.com/gun2.html): HDFS'teki dosyalara SQL ile bak. Aynı veriyi iki ayrı motorla sorgula.
+- [Gün 3: Spark](https://egitim.batuhanturgut.com/gun3.html): Büyük veriyi birden fazla işçiye bölerek işle. Planı oku, dengesizliği gör, bir işçiyi düşür.
+- [Gün 4: Kafka](https://egitim.batuhanturgut.com/gun4.html): Üç broker'lı bir küme kur, mesaj üret ve tüket, gecikmeyi (lag) izle, broker düşür.
+- [Gün 5: Streaming ve NiFi](https://egitim.batuhanturgut.com/gun5.html): Kafka'dan sürekli oku, HDFS'e yaz, işi öldür ve veri kaybolmadığını gör. NiFi'de kuyruğu doldur.
+- [Gün 6: Airflow](https://egitim.batuhanturgut.com/gun6.html): Günlük çalışan bir doküman hattı kur: bir görev hata versin, yeniden denensin, geçmiş günleri doldur.
+- [Gün 7: Milvus](https://egitim.batuhanturgut.com/gun7.html): Aynı 50.000 vektörü Milvus ve pgvector'e yükle, doğruluk ile hız arasındaki ödünleşimi ölç.
+- [Gün 8: GPU ve model sunumu](https://egitim.batuhanturgut.com/gun8.html): Modeli GPU'da sun, eşzamanlı yük altında gecikme ve token hızını ölç, bellek hatasını yaşa.
+- [Gün 9: Prometheus ve Grafana](https://egitim.batuhanturgut.com/gun9.html): Bir LLM servisini izle: gecikme, hata, token. Bir model sunucusunu düşür ve uyarıyı gör.
+- [Gün 10: LLMOps](https://egitim.batuhanturgut.com/gun10.html): Yeni modeli önce kalite kapısından geçir, trafiğin bir kısmına aç, bozulursa geri al.
+- [Gün 11: Kubernetes ve Nexus](https://egitim.batuhanturgut.com/gun11.html): İmajı özel registry'ye gönder, Kubernetes'e kur, güncelle, boz, geri al.
+- [Gün 12: Olay yönetimi](https://egitim.batuhanturgut.com/gun12.html): Sistemi bilmeden bozulmuş halde bul, teşhis et, düzelt ve raporunu yaz.
+
+## Linux, ağ ve Docker
+
+- [Dosyalar ve izinler](https://egitim.batuhanturgut.com/temel-1.html): Kim neyi okuyabilir, yazabilir, çalıştırabilir. Linux, ağ ve Docker yolu, ders 1.
+- [Süreçler, sinyaller ve servisler](https://egitim.batuhanturgut.com/temel-2.html): Bir program nasıl çalışır, durur ve yeniden başlar. Linux, ağ ve Docker yolu, ders 2.
+- [Bir istek sunucuya nasıl ulaşır](https://egitim.batuhanturgut.com/temel-3.html): DNS, TCP, TLS ve HTTP sırasıyla. Linux, ağ ve Docker yolu, ders 3.
+- [Container ve imaj](https://egitim.batuhanturgut.com/temel-4.html): Katmanlar, volume, port yayınlama. Linux, ağ ve Docker yolu, ders 4.
+- [Compose ile çok servisli sistem](https://egitim.batuhanturgut.com/temel-5.html): Servis adı, ağ, healthcheck, sınırlar. Linux, ağ ve Docker yolu, ders 5.
+- [Bir arızayı bulmak](https://egitim.batuhanturgut.com/temel-6.html): Log, port, disk ve bellek kontrol sırası. Linux, ağ ve Docker yolu, ders 6.
+
+## SQL ve veri modelleme
+
+- [Sorgu hangi sırayla çalışır](https://egitim.batuhanturgut.com/sql-1.html): WHERE, GROUP BY, HAVING, ORDER BY, LIMIT. SQL ve veri modelleme yolu, ders 1.
+- [JOIN türleri](https://egitim.batuhanturgut.com/sql-2.html): Satırlar nasıl eşleşir, neden çoğalır. SQL ve veri modelleme yolu, ders 2.
+- [Pencere fonksiyonları](https://egitim.batuhanturgut.com/sql-3.html): Grubu bozmadan sıra, toplam ve fark. SQL ve veri modelleme yolu, ders 3.
+- [İndeks ve sorgu planı](https://egitim.batuhanturgut.com/sql-4.html): B-tree, seçicilik, EXPLAIN okumak. SQL ve veri modelleme yolu, ders 4.
+- [İşlemler ve izolasyon](https://egitim.batuhanturgut.com/sql-5.html): ACID, kilitler, aynı anda yazma. SQL ve veri modelleme yolu, ders 5.
+- [Modelleme](https://egitim.batuhanturgut.com/sql-6.html): Normalizasyon ve analitik için yıldız şema. SQL ve veri modelleme yolu, ders 6.
+
+## Algoritmalar ve veri yapıları
+
+- [Arama ve büyüme hızı](https://egitim.batuhanturgut.com/algo-1.html): Doğrusal arama, ikili arama, O gösterimi. Algoritmalar ve veri yapıları yolu, ders 1.
+- [Sıralama](https://egitim.batuhanturgut.com/algo-2.html): Merge sort ve quicksort adım adım. Algoritmalar ve veri yapıları yolu, ders 2.
+- [Hash tablosu](https://egitim.batuhanturgut.com/algo-3.html): Çakışma, yük oranı, yeniden boyutlanma. Algoritmalar ve veri yapıları yolu, ders 3.
+- [Yığın, kuyruk ve heap](https://egitim.batuhanturgut.com/algo-4.html): Öncelik sırası ve kullanım yerleri. Algoritmalar ve veri yapıları yolu, ders 4.
+- [Ağaç ve graf gezme](https://egitim.batuhanturgut.com/algo-5.html): BFS, DFS, en kısa yol. Algoritmalar ve veri yapıları yolu, ders 5.
+- [Dinamik programlama](https://egitim.batuhanturgut.com/algo-6.html): Alt problemleri bir kez çözmek. Algoritmalar ve veri yapıları yolu, ders 6.
+
+## Sistem tasarımı
+
+- [Cache](https://egitim.batuhanturgut.com/tasarim-1.html): Cache-aside, LRU ve eski veri sorunu. Sistem tasarımı yolu, ders 1.
+- [Yük dengeleme](https://egitim.batuhanturgut.com/tasarim-2.html): Round robin, en az bağlantı, sağlık kontrolü. Sistem tasarımı yolu, ders 2.
+- [Veritabanını büyütmek](https://egitim.batuhanturgut.com/tasarim-3.html): Replika, sharding, okuma gecikmesi. Sistem tasarımı yolu, ders 3.
+- [Mesaj kuyrukları](https://egitim.batuhanturgut.com/tasarim-4.html): Asenkron iş, yeniden deneme, idempotency. Sistem tasarımı yolu, ders 4.
+- [API tasarımı](https://egitim.batuhanturgut.com/tasarim-5.html): Sayfalama, sürümleme, hata dönüşleri. Sistem tasarımı yolu, ders 5.
+- [Uçtan uca örnek](https://egitim.batuhanturgut.com/tasarim-6.html): Kısa bağlantı servisi tasarlamak. Sistem tasarımı yolu, ders 6.
+
+## Uygulama güvenliği
+
+- [Parolaları saklamak](https://egitim.batuhanturgut.com/guvenlik-1.html): Hash, salt ve yavaş özet. Uygulama güvenliği yolu, ders 1.
+- [SQL injection ve girdi doğrulama](https://egitim.batuhanturgut.com/guvenlik-2.html): Parametreli sorgu neden kurtarır. Uygulama güvenliği yolu, ders 2.
+- [Oturum ve token](https://egitim.batuhanturgut.com/guvenlik-3.html): Cookie bayrakları, JWT’nin sınırları. Uygulama güvenliği yolu, ders 3.
+- [XSS ve CSRF](https://egitim.batuhanturgut.com/guvenlik-4.html): Tarayıcıda kimin kodu çalışıyor. Uygulama güvenliği yolu, ders 4.
+- [Gizli bilgiler](https://egitim.batuhanturgut.com/guvenlik-5.html): Anahtarı koddan ve imajdan uzak tutmak. Uygulama güvenliği yolu, ders 5.
+- [Sunucuyu sıkılaştırmak](https://egitim.batuhanturgut.com/guvenlik-6.html): SSH, güvenlik duvarı, güncelleme. Uygulama güvenliği yolu, ders 6.

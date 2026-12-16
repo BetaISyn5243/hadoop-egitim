@@ -31,6 +31,7 @@
 <tr><td>REPEATABLE READ</td><td>işlem, ilk sorgusundaki görüntüyü okur; o görüntüden sonra değiştirilmiş satırı güncellemeye kalkarsa hata alır</td></tr>
 <tr><td>SERIALIZABLE</td><td>sonuç, işlemler tek tek sırayla çalışmış gibi olur; bunu bozacak durumda bir işlem hata alır</td></tr></table>
 <p>PostgreSQL COMMIT edilmemiş veriyi hiçbir düzeyde göstermez: READ UNCOMMITTED, READ COMMITTED gibi davranır. SQL standardı ve başka veritabanları aynı adlara farklı garantiler verebilir.</p>
+<p>REPEATABLE READ’in yakalamadığı durum: kural “iki hesabın toplamı eksiye düşmesin” olsun, her hesapta 100 var. İki işlem toplamı 200 okur, biri 1 numaralı, diğeri 2 numaralı hesaptan 150 çeker. Farklı satır yazdıkları için REPEATABLE READ ikisini de kabul eder ve toplam -100 olur. SERIALIZABLE’da ikinci COMMIT <code>could not serialize access due to read/write dependencies among transactions</code> hatası alır.</p>
 <h3>Kilit ve deadlock</h3>
 <p>UPDATE, değiştirdiği satırı işlem bitene kadar kilitler; aynı satırı yazmak isteyen bekler. İki işlem iki satırı ters sırayla kilitlerse birbirini bekler (deadlock). PostgreSQL bunu fark edip birini hatayla sonlandırır.</p>
 <p>SQLite farklı çalışır: aynı anda tek yazar vardır ve kilit satıra değil veritabanı dosyasına uygulanır.</p>
@@ -60,6 +61,18 @@ COMMIT;   -- B: ERROR: could not serialize access due to concurrent update
 -- 6) pencere B
 ROLLBACK;</code></pre>
 <p>Aynı adımları <code>BEGIN;</code> ile (READ COMMITTED) tekrarlarsan B hata almaz ve bakiye 50 olur.</p>
+<p>Deadlock’u görmek için iki pencerede sırayla çalıştır:</p>
+<pre><code>INSERT INTO hesap VALUES (2, 100);
+-- A
+BEGIN; UPDATE hesap SET bakiye = bakiye - 10 WHERE id = 1;
+-- B
+BEGIN; UPDATE hesap SET bakiye = bakiye - 10 WHERE id = 2;
+-- A (waits)
+UPDATE hesap SET bakiye = bakiye + 10 WHERE id = 2;
+-- B
+UPDATE hesap SET bakiye = bakiye + 10 WHERE id = 1;
+-- one session gets: ERROR: deadlock detected</code></pre>
+<p>İki pencerede de <code>ROLLBACK;</code> yaz.</p>
 <p>SQLite’ın davranışı için bu Python betiğini çalıştır:</p>
 <pre><code>import os, sqlite3, tempfile
 yol = os.path.join(tempfile.mkdtemp(), 'banka.db')
@@ -68,8 +81,8 @@ b = sqlite3.connect(yol, isolation_level=None, timeout=1)
 a.execute('CREATE TABLE hesap(id INTEGER PRIMARY KEY, bakiye INT)')
 a.execute('INSERT INTO hesap VALUES (1, 100)')
 a.execute('BEGIN'); b.execute('BEGIN')
-print(a.execute('SELECT bakiye FROM hesap').fetchone())
-print(b.execute('SELECT bakiye FROM hesap').fetchone())
+print(a.execute('SELECT bakiye FROM hesap').fetchone())   # (100,)
+print(b.execute('SELECT bakiye FROM hesap').fetchone())   # (100,)
 a.execute('UPDATE hesap SET bakiye = 70')
 try:
     b.execute('UPDATE hesap SET bakiye = 50')

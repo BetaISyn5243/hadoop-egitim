@@ -23,7 +23,8 @@
 
 <h3>Satırlar neden çoğalır</h3>
 <p>Bir müşterinin üç siparişi varsa o müşteri sonuçta üç satır olur. Müşteriye ait bir sütunu bu sonuç üzerinde toplarsan aynı değeri üç kez sayarsın. Çare, çok olan tarafı önce gruplayıp sonra birleştirmektir.</p>
-<p>Teşhis: birleşimden sonra <code>count(*)</code> ile <code>count(DISTINCT m.id)</code> değerlerini karşılaştır. İlki büyükse her müşteri satırı çoğalmıştır ve müşteri sütunlarının toplamı güvenilmezdir.</p>
+<p>Bir anahtar için sonuçtaki satır sayısı, sağdaki eşleşme sayılarının çarpımıdır. Müşteriyi hem siparişe hem destek kaydına aynı sorguda bağlarsan 3 sipariş ve 2 kayıt 6 satır üretir; sipariş toplamı iki, kayıt sayısı üç katına çıkar. Her iki tabloyu ayrı ayrı gruplayıp sonra birleştir.</p>
+<p>Teşhis: birleşimden sonra <code>count(*)</code> ile <code>count(DISTINCT m.id)</code> değerlerini karşılaştır. İlki büyükse en az bir müşteri satırı çoğalmıştır; müşteri sütunlarının toplamı güvenilmezdir. Hangileri olduğunu <code>GROUP BY m.id HAVING count(*) > 1</code> gösterir.</p>
 <h3>NULL</h3>
 <p><code>NULL</code> “bilinmiyor” demektir: <code>NULL = NULL</code> doğru çıkmaz. Bu yüzden <code>musteri_id</code> değeri NULL olan sipariş hiçbir müşteriyle eşleşmez. NULL aramak için <code>IS NULL</code> yazılır. <code>count(*)</code> satırları, <code>count(s.id)</code> ise yalnız NULL olmayan değerleri sayar.</p>
 <h3>ON ve WHERE</h3>
@@ -41,10 +42,12 @@ INSERT INTO siparis VALUES (1,1,120),(2,1,60),(5,2,50),(6,NULL,150);
 SELECT m.ad, m.puan, s.id, s.tutar
 FROM musteri m LEFT JOIN siparis s ON s.musteri_id = m.id
 ORDER BY m.id, s.id;
+-- Ada|10|1|120 · Ada|10|2|60 · Bora|20|5|50 · Ceyda|30|NULL|NULL
 
 -- Siparişi olmayan müşteriler
 SELECT m.ad FROM musteri m LEFT JOIN siparis s ON s.musteri_id = m.id
 WHERE s.id IS NULL;
+-- Ceyda
 
 -- Yanlış: Ada’nın puanı iki kez sayılır (70 çıkar)
 SELECT sum(m.puan) FROM musteri m LEFT JOIN siparis s ON s.musteri_id = m.id;
@@ -54,7 +57,8 @@ SELECT m.ad, m.puan, coalesce(t.toplam, 0) AS toplam
 FROM musteri m
 LEFT JOIN (SELECT musteri_id, sum(tutar) AS toplam FROM siparis GROUP BY musteri_id) t
   ON t.musteri_id = m.id
-ORDER BY m.id;</code></pre>
+ORDER BY m.id;
+-- Ada|10|180 · Bora|20|50 · Ceyda|30|0</code></pre>
 <p>PostgreSQL’de aynı sorgular çalışır (<code>.headers</code> ve <code>.nullvalue</code> satırları hariç). Bir fark: artan sıralamada PostgreSQL NULL’ları sona, SQLite başa koyar; gerekirse <code>NULLS LAST</code> yaz.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>100 müşterili bir tabloyu LEFT JOIN ile siparişlere bağladın. En az ve en çok kaç satır çıkar?</summary><p>En az 100: her müşteri en az bir kez görünür. Satır sayısı, eşleşen sipariş sayısı ile siparişi olmayan müşteri sayısının toplamıdır; en fazla değeri sipariş sayısına bağlıdır.</p></details>

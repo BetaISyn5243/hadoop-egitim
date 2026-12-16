@@ -5,7 +5,7 @@
   // pure:start
   // Every frame holds a snapshot of the array, so the lab can simply step through them.
   const mergeFrames = input => {
-    const a = input.slice(), frames = [{ a: a.slice(), comps: 0, on: [], range: null, note: 'Başlangıç' }];
+    const a = input.slice(), frames = [{ a: a.slice(), comps: 0, on: [], range: null, note: 'Başlangıç.' }];
     let comps = 0;
     const sort = (lo, hi) => {
       if (hi - lo < 2) return;
@@ -30,7 +30,7 @@
 
   // Lomuto partition. pivotMode: 'last', 'middle' or 'random'.
   const quickFrames = (input, pivotMode, random) => {
-    const a = input.slice(), frames = [{ a: a.slice(), comps: 0, on: [], range: null, note: 'Başlangıç' }];
+    const a = input.slice(), frames = [{ a: a.slice(), comps: 0, on: [], range: null, note: 'Başlangıç.' }];
     let comps = 0;
     const swap = (i, j) => { const t = a[i]; a[i] = a[j]; a[j] = t; };
     const sort = (lo, hi) => {

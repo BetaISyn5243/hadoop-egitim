@@ -21,8 +21,9 @@
 <table><tr><td></td><th>Ortalama</th><th>En kötü</th><th>Ek bellek</th></tr>
 <tr><td>Merge sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td></tr>
 <tr><td>Quicksort</td><td>O(n log n)</td><td>O(n²)</td><td>ortalama O(log n) (çağrı yığını)</td></tr></table>
-<p>Karşılaştırmaya dayalı hiçbir sıralamanın en kötü durumu <code>n log n</code> mertebesinin altına inemez.</p></section>
-<section id="lab"><h2>Dene</h2><p>Önce quicksort, "zaten sıralı" girdi ve "son eleman" pivotunu seç; sonra yalnız pivotu değiştirip karşılaştırma sayısına bak. Sarı çubuk o anki elemanları, soluk çubuklar o an çalışılan parçanın dışını gösterir.</p><div class="algo" data-algo="algo_sort"></div>
+<p>Karşılaştırmaya dayalı hiçbir sıralamanın en kötü durumu <code>n log n</code> mertebesinin altına inemez.</p>
+<p>Üretimde kendi sıralamanı yazma. Python’da <code>sorted</code> ve <code>list.sort</code> Timsort ailesindendir: kararlıdır, en kötü durumu O(n log n), zaten sıralı girdide O(n) çalışır. Birden çok anahtar için <code>sorted(satirlar, key=lambda s: (s.sehir, -s.tutar))</code> yaz.</p></section>
+<section id="lab"><h2>Dene</h2><p>Önce quicksort, "zaten sıralı" girdi ve "son eleman" pivotunu seç; sonra yalnız pivotu değiştirip karşılaştırma sayısına bak. Sonra girdiyi “yalnız 3 farklı değer” yap: rastgele pivotun bu durumu düzeltmediğini göreceksin. Sarı çubuk o anki elemanları, soluk çubuklar o an çalışılan parçanın dışını gösterir.</p><div class="algo" data-algo="algo_sort"></div>
 <p><small>Deney, quicksort’un Lomuto bölme biçimini kullanır. Bu biçim, aynı değerden çok varsa pivot nasıl seçilirse seçilsin yavaşlar; "üçlü bölme" bunu çözer. Yalnız karşılaştırmalar sayılır, yer değiştirmeler sayılmaz.</small></p></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <pre><code>import random
@@ -69,8 +70,8 @@ for ad, girdi in [("karışık", random.sample(range(500), 500)),
     quick_sort(kopya, 0, len(kopya) - 1)
     assert kopya == sorted(girdi)
     print(f"{ad}: merge {m}, quick {sayac}")</code></pre>
-<p>Sıralı girdide quicksort tam 500·499/2 = 124750 karşılaştırma yapar. Alıştırma: <code>quick_sort</code> içinde pivot olarak rastgele bir eleman seç (önce <code>a[son]</code> ile yerini değiştir) ve sayıları yeniden karşılaştır.</p><h3>Sık hata: büyük sıralı girdide çökme</h3>
-<p>Yukarıdaki <code>quick_sort</code> 5000 elemanlık sıralı listede <code>RecursionError</code> verir: özyineleme derinliği n’e yaklaşır ve Python’un varsayılan sınırı 1000’dir. Sınırı yükseltmek belirtiyi gizler. Rastgele pivot seç; yalnız küçük parça için özyineleme yapıp büyük parçayı döngüde işlemek de derinliği sınırlar.</p></section>
+<p>Sıralı girdide quicksort tam 500·499/2 = 124750 karşılaştırma yapar. Sıralı satır <code>sıralı: merge 2216, quick 124750</code> olur; karışık satırdaki sayılar her çalıştırmada değişir. Alıştırma: <code>quick_sort</code> içinde pivot olarak rastgele bir eleman seç (önce <code>a[son]</code> ile yerini değiştir) ve sayıları yeniden karşılaştır.</p><h3>Sık hata: büyük sıralı girdide çökme</h3>
+<p>Yukarıdaki <code>quick_sort</code> 5000 elemanlık sıralı listede <code>RecursionError</code> verir: özyineleme derinliği n’e yaklaşır ve Python’un varsayılan sınırı 1000’dir. Sınırı yükseltmek belirtiyi gizler. Rastgele pivot seç; yalnız küçük parça için özyineleme yapıp büyük parçayı döngüde işlemek de derinliği sınırlar. Aynı değerden çok varsa rastgele pivot yetmez: Lomuto biçimi yine derinleşir. Bu durumda üçlü bölme (küçük, eşit, büyük) gerekir.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Sıralı listede, pivotu son eleman olan quicksort neden yavaştır?</summary><p>Her adımda pivot en büyük elemandır. Bir tarafa hiçbir şey, diğer tarafa geri kalan her şey düşer; parça her seferinde yalnız bir eleman küçülür.</p></details>
 <details><summary>Merge sort en kötü durumda da iyiyse quicksort neden hâlâ kullanılır?</summary><p>Ek dizi istemez ve belleği sırayla gezdiği için pratikte çoğu zaman hızlıdır. Kütüphaneler en kötü duruma karşı önlem alır: örneğin introsort, özyineleme çok derinleşirse heapsort’a geçer.</p></details>

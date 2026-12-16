@@ -13,6 +13,7 @@
 <p><code>lag(x)</code> önceki satırın, <code>lead(x)</code> sonraki satırın değerini verir; o satır yoksa sonuç NULL olur.</p>
 <h3>Birikimli toplam ve çerçeve</h3>
 <p><code>sum(tutar) OVER (ORDER BY gun)</code> yazınca varsayılan çerçeve, bölümün başından o anki satıra kadardır ve sıralamada eşit olan satırların hepsini de içerir. Aynı günün satırları bu yüzden aynı toplamı gösterir. Satır satır ilerlemek için <code>ROWS UNBOUNDED PRECEDING</code> yaz ve sıralamayı benzersiz yap.</p>
+<p>Çerçeve kayan pencere de olabilir: <code>avg(tutar) OVER (PARTITION BY sube ORDER BY gun, id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)</code> son üç satırın ortalamasını verir.</p>
 <figure class="fig"><svg viewBox="0 0 720 176" role="img" aria-label="A şubesinde birikimli toplam: varsayılan çerçeve aynı günün iki satırına 600 yazar, ROWS çerçevesi 400 ve 600 yazar"><text class="f-mut" x="75" y="20" text-anchor="middle">id</text><text class="f-mut" x="165" y="20" text-anchor="middle">gun</text><text class="f-mut" x="255" y="20" text-anchor="middle">tutar</text><text class="f-mut" x="420" y="20" text-anchor="middle">varsayılan (RANGE)</text><text class="f-mut" x="600" y="20" text-anchor="middle">ROWS</text><rect class="f-box" x="30" y="32" width="90" height="30" rx="6"/><text class="f-txt" x="75.0" y="51.5" text-anchor="middle">1</text><rect class="f-box" x="120" y="32" width="90" height="30" rx="6"/><text class="f-txt" x="165.0" y="51.5" text-anchor="middle">1</text><rect class="f-box" x="210" y="32" width="90" height="30" rx="6"/><text class="f-txt" x="255.0" y="51.5" text-anchor="middle">100</text><rect class="f-box" x="340" y="32" width="160" height="30" rx="6"/><text class="f-txt" x="420.0" y="51.5" text-anchor="middle">100</text><rect class="f-box" x="520" y="32" width="160" height="30" rx="6"/><text class="f-txt" x="600.0" y="51.5" text-anchor="middle">100</text><rect class="f-box" x="30" y="66" width="90" height="30" rx="6"/><text class="f-txt" x="75.0" y="85.5" text-anchor="middle">2</text><rect class="f-box" x="120" y="66" width="90" height="30" rx="6"/><text class="f-txt" x="165.0" y="85.5" text-anchor="middle">2</text><rect class="f-box" x="210" y="66" width="90" height="30" rx="6"/><text class="f-txt" x="255.0" y="85.5" text-anchor="middle">300</text><rect class="f-box" x="340" y="66" width="160" height="30" rx="6"/><rect class="f-hi" x="340" y="66" width="160" height="30" rx="6"/><text class="f-txt" x="420.0" y="85.5" text-anchor="middle">600</text><rect class="f-box" x="520" y="66" width="160" height="30" rx="6"/><rect class="f-hi" x="520" y="66" width="160" height="30" rx="6"/><text class="f-txt" x="600.0" y="85.5" text-anchor="middle">400</text><rect class="f-box" x="30" y="100" width="90" height="30" rx="6"/><text class="f-txt" x="75.0" y="119.5" text-anchor="middle">3</text><rect class="f-box" x="120" y="100" width="90" height="30" rx="6"/><text class="f-txt" x="165.0" y="119.5" text-anchor="middle">2</text><rect class="f-box" x="210" y="100" width="90" height="30" rx="6"/><text class="f-txt" x="255.0" y="119.5" text-anchor="middle">200</text><rect class="f-box" x="340" y="100" width="160" height="30" rx="6"/><rect class="f-hi" x="340" y="100" width="160" height="30" rx="6"/><text class="f-txt" x="420.0" y="119.5" text-anchor="middle">600</text><rect class="f-box" x="520" y="100" width="160" height="30" rx="6"/><text class="f-txt" x="600.0" y="119.5" text-anchor="middle">600</text><rect class="f-box" x="30" y="134" width="90" height="30" rx="6"/><text class="f-txt" x="75.0" y="153.5" text-anchor="middle">4</text><rect class="f-box" x="120" y="134" width="90" height="30" rx="6"/><text class="f-txt" x="165.0" y="153.5" text-anchor="middle">3</text><rect class="f-box" x="210" y="134" width="90" height="30" rx="6"/><text class="f-txt" x="255.0" y="153.5" text-anchor="middle">300</text><rect class="f-box" x="340" y="134" width="160" height="30" rx="6"/><text class="f-txt" x="420.0" y="153.5" text-anchor="middle">900</text><rect class="f-box" x="520" y="134" width="160" height="30" rx="6"/><text class="f-txt" x="600.0" y="153.5" text-anchor="middle">900</text></svg><figcaption>A şubesi, <code>sum(tutar)</code>. Solda <code>ORDER BY gun</code> ile varsayılan çerçeve, sağda <code>ORDER BY gun, id</code> ile ROWS.</figcaption></figure>
 <p>Sık hata: günlük birikimli ciro raporunda aynı güne ait iki satırın aynı toplamı göstermesi “yinelenen kayıt” sanılır. Önce <code>ORDER BY</code> sütununun bölüm içinde benzersiz olup olmadığına bak.</p>
 <p>Pencere fonksiyonları WHERE, GROUP BY ve HAVING’den sonra hesaplanır. Sonucuna göre süzmek için sorguyu alt sorguya veya <code>WITH</code> bloğuna alırsın.</p></section>
@@ -26,7 +27,8 @@ INSERT INTO satis VALUES (1,'A',1,100),(2,'A',2,300),(3,'A',2,200),(4,'A',3,300)
 SELECT id, sube, gun, tutar,
   rank()       OVER (PARTITION BY sube ORDER BY tutar DESC) AS sira,
   sum(tutar)   OVER (PARTITION BY sube ORDER BY gun)        AS birikimli,
-  tutar - lag(tutar) OVER (PARTITION BY sube ORDER BY gun, id) AS fark
+  sum(tutar)   OVER (PARTITION BY sube ORDER BY gun, id ROWS UNBOUNDED PRECEDING) AS satir_satir,
+  tutar - lag(tutar) OVER (PARTITION BY sube ORDER BY gun, id) AS onceki_satisa_fark
 FROM satis
 ORDER BY sube, gun, id;
 
@@ -34,7 +36,14 @@ ORDER BY sube, gun, id;
 WITH s AS (
   SELECT *, row_number() OVER (PARTITION BY sube ORDER BY tutar DESC, id) AS n
   FROM satis)
-SELECT sube, gun, tutar FROM s WHERE n &lt;= 2 ORDER BY sube, n;</code></pre></section>
+SELECT sube, gun, tutar FROM s WHERE n &lt;= 2 ORDER BY sube, n;</code></pre>
+<p>A şubesinde <code>birikimli</code> 100, 600, 600, 900; <code>sira</code> 4, 1, 3, 1 olur. İkinci sorgu A için 300 (gun 2) ve 300 (gun 3), B için 400 (gun 4) ve 250 (gun 1) döndürür.</p>
+<p>Güne göre fark için önce güne indir, sonra <code>lag</code> al:</p>
+<pre><code>WITH g AS (SELECT sube, gun, sum(tutar) AS toplam FROM satis GROUP BY sube, gun)
+SELECT sube, gun, toplam,
+  toplam - lag(toplam) OVER (PARTITION BY sube ORDER BY gun) AS fark
+FROM g ORDER BY sube, gun;</code></pre>
+<p>A şubesinde fark NULL, 400, -200 olur. Hiç satışı olmayan gün sonuçta yoktur; <code>lag</code> bir önceki satışlı güne bakar.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary><code>WHERE rank() OVER (…) = 1</code> neden hata verir?</summary><p>WHERE çalışırken pencere fonksiyonu henüz hesaplanmamıştır. Sorguyu <code>WITH</code> bloğuna alıp dışarıda süzersin.</p></details>
 <details><summary>“Her şubenin en yüksek satışı” için row_number yerine rank kullanırsan ne değişir?</summary><p>En yüksek tutar iki satırda varsa rank ikisini de 1 yapar; row_number yalnız birini seçer.</p></details>

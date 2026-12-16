@@ -34,13 +34,22 @@ EXPLAIN QUERY PLAN SELECT * FROM siparis WHERE musteri_id + 0 = 42;  -- SCAN
 EXPLAIN QUERY PLAN SELECT musteri_id FROM siparis WHERE musteri_id = 42;  -- COVERING INDEX</code></pre>
 <p>Son sorguda gereken her şey indekste olduğu için tabloya hiç gidilmez.</p>
 <p>PostgreSQL’de aynı deney (<code>psql</code>):</p>
-<pre><code>CREATE TABLE siparis(id int PRIMARY KEY, musteri_id int, tutar int);
+<pre><code>DROP TABLE IF EXISTS siparis;
+CREATE TABLE siparis(id int PRIMARY KEY, musteri_id int, tutar int);
 INSERT INTO siparis SELECT i, i % 5000, i % 997 FROM generate_series(1, 100000) i;
 CREATE INDEX siparis_musteri ON siparis(musteri_id);
 ANALYZE siparis;
 
 EXPLAIN ANALYZE SELECT * FROM siparis WHERE musteri_id = 42;     -- indeks kullanır
-EXPLAIN ANALYZE SELECT * FROM siparis WHERE musteri_id &lt; 4000;   -- Seq Scan</code></pre></section>
+EXPLAIN ANALYZE SELECT * FROM siparis WHERE musteri_id &lt; 4000;   -- Seq Scan</code></pre>
+<p>İlk planın çıktısı (PostgreSQL 17, süreler çıkarılmış):</p>
+<pre><code>Bitmap Heap Scan on siparis  (cost=4.45..73.16 rows=20 width=12) (actual ... rows=20 loops=1)
+  Recheck Cond: (musteri_id = 42)
+  Heap Blocks: exact=20
+  ->  Bitmap Index Scan on siparis_musteri  (cost=0.00..4.44 rows=20 width=0) (actual ... rows=20 loops=1)
+        Index Cond: (musteri_id = 42)</code></pre>
+<p>İçteki düğüm indeksten satır konumlarını toplar, üstteki o tablo sayfalarını sırayla okur. <code>cost</code> süre değil, planlayıcının birimidir; ilk <code>rows</code> tahmin, <code>actual</code> içindeki gerçek sayıdır.</p>
+<p>Eşik deneydeki modelden çok farklıdır: bu tabloda PostgreSQL 17, satırların yarısını seçen <code>musteri_id &lt; 2500</code> için de bitmap indeks planı seçer, %80’de (<code>&lt; 4000</code>) Seq Scan’e geçer. Bitmap okuma sayfaları sırayla gezdiği için dağınık erişim maliyeti düşer.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Her sütuna indeks eklemek neden kötü fikirdir?</summary><p>Her indeks yer kaplar ve yazmaları yavaşlatır; çoğu da hiçbir sorguda kullanılmaz.</p></details>
 <details><summary>İndeks var ama PostgreSQL Seq Scan yapıyor. Bu hata mı?</summary><p>Şart değil. Koşul çok satır seçiyorsa veya tablo küçükse tam tarama daha ucuzdur. Tahmin edilen ve gerçek satır sayıları çok farklıysa istatistikler eski olabilir; <code>ANALYZE</code> çalıştır.</p></details>

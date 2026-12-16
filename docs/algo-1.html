@@ -18,6 +18,13 @@
 
 <table><tr><th>Eleman sayısı</th><th>Doğrusal (en kötü)</th><th>İkili (en kötü)</th></tr>
 <tr><td>100</td><td>100</td><td>7</td></tr><tr><td>1.000.000</td><td>1.000.000</td><td>20</td></tr><tr><td>1.000.000.000</td><td>1.000.000.000</td><td>30</td></tr></table>
+<table><tr><th>Sınıf</th><th>Tipik kod</th><th>n 10 katına çıkınca iş</th></tr>
+<tr><td>O(1)</td><td>dizide indeksle erişim</td><td>değişmez</td></tr>
+<tr><td>O(log n)</td><td>ikili arama</td><td>birkaç adım artar</td></tr>
+<tr><td>O(n)</td><td>listeyi bir kez gezmek</td><td>10 kat</td></tr>
+<tr><td>O(n log n)</td><td>sıralama</td><td>10 kattan biraz fazla</td></tr>
+<tr><td>O(n²)</td><td>aynı liste üzerinde iç içe iki döngü</td><td>100 kat</td></tr></table>
+<p>Sık gözden kaçan biçim: döngü içinde <code>x in liste</code> yazmak O(n·m) eder; listeyi önce <code>set</code> yapmak aramayı ortalamada O(1)’e indirir.</p>
 <p>O gösterimi süreyi değil, veri büyüdükçe işin nasıl arttığını anlatır. Küçük listede fark önemsiz olabilir.</p></section>
 <section id="lab"><h2>Dene</h2><div class="algo" data-algo="search"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
@@ -35,6 +42,17 @@
 
 print(ikili([2, 5, 8, 12, 16, 23, 38], 23))   # 5</code></pre>
 <p>Alıştırma: aynı değer birden çok kez varsa <b>ilk</b> yerini döndürecek şekilde değiştir.</p>
+<details><summary>Çözüm</summary><pre><code>def ilk(liste, aranan):
+    sol, sag = 0, len(liste)
+    while sol &lt; sag:
+        orta = (sol + sag) // 2
+        if liste[orta] &lt; aranan:
+            sol = orta + 1
+        else:
+            sag = orta
+    return sol if sol &lt; len(liste) and liste[sol] == aranan else -1
+
+assert ilk([2, 5, 5, 5, 8], 5) == 1</code></pre><p>Standart kütüphanede aynı konumu <code>bisect.bisect_left</code> bulur; değerin orada olup olmadığını ayrıca denetlersin.</p></details>
 <h3>Sık hatalar</h3>
 <p><code>sol = orta + 1</code> yerine <code>sol = orta</code> yazmak, iki elemanlık aralıkta döngüyü bitirmez. Liste sıralı değilse hata alınmaz; fonksiyon var olan eleman için de <code>-1</code> dönebilir. Teşhis: döngü içinde <code>sol</code>, <code>sag</code> ve <code>orta</code> değerlerini yazdır; aralık her adımda küçülmelidir.</p></section>
 <section id="soru"><h2>Kendini sına</h2>

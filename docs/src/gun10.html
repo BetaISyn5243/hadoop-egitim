@@ -1,18 +1,21 @@
 <section id="ozet"><h1>10. gün: LLMOps: sürüm, canary, rollback</h1>
-<p>Yeni modeli önce kalite kapısından geçir, trafiğin bir kısmına aç, bozulursa geri al.</p>
-<div class="card">9. günün sistemini kullanır.</div></section>
-<section id="kavram"><h2>Kim ne yapar: yeni yemeği menüye almak gibi</h2>
-<table><tr><th>Kavram</th><th>Restoranda</th><th>Gerçekte</th></tr><tr><td>Stable</td><td>Menüdeki yemek</td><td>Trafiğin çoğunu alan sürüm.</td></tr><tr><td>Kalite kapısı</td><td>Şefin tadımı</td><td>Yayından önce otomatik kontrol.</td></tr><tr><td>Canary</td><td>Birkaç masaya ikram</td><td>Trafiğin küçük yüzdesi.</td></tr><tr><td>Promote</td><td>Menüye yazmak</td><td>Canary yeni stable olur.</td></tr><tr><td>Rollback</td><td>Eski tarife dönmek</td><td>Önceki yapılandırma geri gelir.</td></tr><tr><td>Fallback</td><td>Yedek yemek</td><td>Hata anında başka model.</td></tr></table></section>
+<div class="lead"><p>Yeni bir modeli kalite kapısından geçirip trafiğin bir kısmına açacak, bozulursa tek komutla geri alacaksın.</p></div>
+<p>Model değişikliği kod değişmeden servisin davranışını değiştirir. Kontrollü yayın, hatanın etkilediği istek sayısını sınırlar. Bu ders 9. günün sistemini kullanır.</p></section>
+<section id="kavram"><h2>Kavramlar</h2>
+<table><tr><th>Kavram</th><th>Anlamı</th></tr>
+<tr><td>Stable</td><td>Trafiğin çoğunu alan, güvendiğin sürüm.</td></tr>
+<tr><td>Kalite kapısı</td><td>Yayından önce çalışan otomatik kontrol; geçmeyen sürüm yayınlanmaz.</td></tr>
+<tr><td>Canary</td><td>Yeni sürüme trafiğin küçük bir yüzdesini vermek.</td></tr>
+<tr><td>Promote</td><td>Canary'yi yeni stable yapmak.</td></tr>
+<tr><td>Rollback</td><td>Önceki yapılandırmayı geri yüklemek.</td></tr>
+<tr><td>Fallback</td><td>Seçilen model hata verince isteği başka modele yollamak.</td></tr></table>
+<p>Fallback kullanıcıyı korur, canary etkiyi sınırlar, rollback hatayı ortadan kaldırır. Biri diğerinin yerine geçmez.</p></section>
 <section id="sistem"><h2>Kurduğumuz sistem</h2>
-<p>9. günün sistemi; fark <code>routes.json</code> dosyasının bir "yayın" gibi yönetilmesi.</p>
-<div class="card" style="text-align:center">
-<div><div class="node">Gateway<br><small>localhost:8090</small></div><div class="node">Prometheus<br><small>localhost:9095</small></div><div class="node">Grafana<br><small>localhost:3005</small></div></div>
-<div style="color:var(--mut)">↕ istek, yedek, metrik ↕</div>
-<div><div class="node">model-a (Ollama)</div><div class="node">model-b (Ollama)</div></div></div>
-</section>
+<p>9. günün sistemi. Fark, <code>routes.json</code> dosyasının bir yayın olarak yönetilmesi: dosya değişince gateway yeniden başlatılmadan yeni kurala geçer.</p>
+<figure class="fig"><svg viewBox="0 0 720 215" role="img" aria-label="Gateway her istekte routes.json dosyasını okur ve isteği stable, canary ya da yedek modele yollar"><defs><marker id="g10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-box" x="10" y="85" width="90" height="46" rx="8"/><text class="f-txt" x="55" y="112.5" text-anchor="middle">yuk.py</text><rect class="f-hi" x="170" y="85" width="140" height="46" rx="8"/><text class="f-txt" x="240" y="104.5" text-anchor="middle">Gateway</text><text class="f-mut" x="240" y="120.5" text-anchor="middle">:8090</text><rect class="f-box" x="170" y="5" width="140" height="40" rx="8"/><text class="f-txt" x="240" y="29.5" text-anchor="middle">routes.json</text><rect class="f-box" x="470" y="5" width="240" height="50" rx="8"/><text class="f-txt" x="590" y="26.5" text-anchor="middle">stable</text><text class="f-mut" x="590" y="42.5" text-anchor="middle">model-a · smollm2:135m</text><rect class="f-box" x="470" y="83" width="240" height="50" rx="8"/><text class="f-txt" x="590" y="104.5" text-anchor="middle">canary</text><text class="f-mut" x="590" y="120.5" text-anchor="middle">model-b · qwen2.5:0.5b</text><rect class="f-box" x="470" y="161" width="240" height="50" rx="8"/><text class="f-txt" x="590" y="182.5" text-anchor="middle">fallback</text><text class="f-mut" x="590" y="198.5" text-anchor="middle">model-b · smollm2:135m</text><path class="f-line" d="M100 108H168" marker-end="url(#g10a)"/><path class="f-line" d="M240 45V83" marker-end="url(#g10a)"/><text class="f-mut" x="250" y="69" text-anchor="start">her istekte okunur</text><path class="f-line" d="M310 95L468 32" marker-end="url(#g10a)"/><text class="f-mut" x="365" y="50" text-anchor="middle">%(100 − p)</text><path class="f-line" d="M310 108H468" marker-end="url(#g10a)"/><text class="f-mut" x="390" y="101" text-anchor="middle">%p</text><path class="f-line" d="M310 121L468 184" stroke-dasharray="5 4" marker-end="url(#g10a)"/><text class="f-mut" x="360" y="172" text-anchor="middle">hata olursa</text></svg><figcaption>p = canary_percent. Seçim her istekte rastgele yapılır; aynı kullanıcı iki istekte iki farklı model görebilir.</figcaption></figure></section>
 <section id="akis"><h2>Bir yayın nasıl ilerler</h2>
-<div class="grid"><div class="card"><h3>1. Kapı</h3><code>kapi.py</code> canary modeline 5 istek yollar.</div><div class="card"><h3>2. Canary</h3><code>yayin.py canary 20</code></div><div class="card"><h3>3. İzle</h3>Hata ve gecikme panoda.</div><div class="card"><h3>4. Karar</h3><code>promote</code> ya da <code>rollback</code>.</div></div>
-</section>
+<figure class="fig"><svg viewBox="0 0 720 170" role="img" aria-label="Yayın akışı: kalite kapısı, canary, izleme, promote; kapı kalırsa yayın yok, izleme bozulursa rollback"><defs><marker id="g10b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-hi" x="10" y="20" width="140" height="50" rx="8"/><text class="f-txt" x="80" y="41.5" text-anchor="middle">kalite kapısı</text><text class="f-mut" x="80" y="57.5" text-anchor="middle">kapi.py</text><rect class="f-box" x="200" y="20" width="140" height="50" rx="8"/><text class="f-txt" x="270" y="41.5" text-anchor="middle">canary</text><text class="f-mut" x="270" y="57.5" text-anchor="middle">%20</text><rect class="f-box" x="390" y="20" width="140" height="50" rx="8"/><text class="f-txt" x="460" y="41.5" text-anchor="middle">izle</text><text class="f-mut" x="460" y="57.5" text-anchor="middle">hata, gecikme</text><rect class="f-box" x="580" y="20" width="130" height="50" rx="8"/><text class="f-txt" x="645" y="49.5" text-anchor="middle">promote</text><path class="f-line" d="M150 45H198" marker-end="url(#g10b)"/><path class="f-line" d="M340 45H388" marker-end="url(#g10b)"/><path class="f-line" d="M530 45H578" marker-end="url(#g10b)"/><text class="f-mut" x="174" y="37" text-anchor="middle">PASS</text><path class="f-line" d="M80 70V113" marker-end="url(#g10b)"/><text class="f-bad" x="90" y="96" text-anchor="start">FAIL</text><rect class="f-box" x="10" y="115" width="140" height="40" rx="8"/><text class="f-bad" x="80" y="139.5" text-anchor="middle">yayın yok</text><path class="f-line" d="M460 70V113" marker-end="url(#g10b)"/><text class="f-warn" x="470" y="96" text-anchor="start">bozulursa</text><rect class="f-box" x="390" y="115" width="140" height="40" rx="8"/><text class="f-warn" x="460" y="139.5" text-anchor="middle">rollback</text></svg><figcaption>Kapı beş isteği gateway'den geçmeden doğrudan canary'nin model sunucusuna yollar. Geçme koşulu: hata yok, en yavaş cevap 30 sn altında.</figcaption></figure>
+<div class="callout warn"><code>yayin.py</code> kapıyı kendisi çalıştırmaz. Sıra zorunlu olsun istiyorsan <code>proof.sh</code> gibi zincirle: <code>./kapi.py &amp;&amp; ./yayin.py canary 20</code>. Gerçek sistemde bu zincir CI hattında kurulur.</div></section>
 <section id="ekran"><h2>Arayüzler</h2>
 <h3>Yayını panodan izle</h3><p>Rota bazında istek, gecikme ve yedek cevaplar.</p><img src="img/grafana.png" alt="Yayını panodan izle">
 </section>
@@ -23,18 +26,17 @@
 <p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
 <pre><code>git pull
 cd day10-llmops</code></pre>
-<p>İlk açılışta yaklaşık ek imaj yok, yalnız 9. günün imajları imaj iner.</p>
+<p>Ek imaj inmez; 9. günün imajları kullanılır.</p>
 <p>Önce 9. günün sistemi açık olmalı:</p>
-<pre><code>cd ../day09-observability &amp;&amp; ./proof.sh &amp;&amp; cd ../day10-llmops</code></pre>
-</section>
+<pre><code>cd ../day09-observability &amp;&amp; ./proof.sh &amp;&amp; cd ../day10-llmops</code></pre></section>
 <section id="a1"><h2>1. Aç ve doğrula</h2>
 <pre><code>./proof.sh</code></pre>
-<p>Bizim çalıştırmada (yüzdeler rastgele olduğu için sayılar değişir):</p>
+<p>Bizim çalıştırmada (yönlendirme rastgele olduğu için sayılar değişir):</p>
 <pre class="out">model=qwen2.5:0.5b failed=0/5 slowest=6.1s gate=PASS
 canary=14 stable=46
 model=yok:1b failed=5/5 slowest=1.0s gate=FAIL
 fallback=12 stable=18</pre>
-</section>
+<p>60 istekte %20 canary için beklenen değer 12'dir; 14 normal sapmadır. Küçük örnekte oranı tam yüzde bekleme.</p></section>
 <section id="a2"><h2>2. Elle yayınla</h2>
 <pre><code>./yayin.py status
 ./kapi.py
@@ -45,18 +47,21 @@ fallback=12 stable=18</pre>
 </section>
 <section id="a3"><h2>3. Geri al</h2>
 <pre><code>./yayin.py rollback</code></pre>
-<p>Rollback yalnız bir adım geriye, yani son değişiklikten önceki yapılandırmaya döner. Gerçek sistemde sürümler git'te tutulur.</p>
-</section>
+<p>Rollback yalnız bir adım geriye, son değişiklikten önceki yapılandırmaya döner (<code>previous.json</code>). Gerçek sistemde yapılandırma git'te tutulur ve istenen sürüme dönülür.</p>
+<figure class="fig"><svg viewBox="0 0 720 135" role="img" aria-label="Rollback yalnız bir önceki yapılandırmaya döner: promote sonrası canary yüzde 20 durumuna"><defs><marker id="g10c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-box" x="10" y="60" width="180" height="55" rx="8"/><text class="f-txt" x="100" y="84" text-anchor="middle">başlangıç</text><text class="f-mut" x="100" y="100" text-anchor="middle">canary %0</text><rect class="f-box" x="270" y="60" width="180" height="55" rx="8"/><text class="f-txt" x="360" y="84" text-anchor="middle">canary 20</text><text class="f-mut" x="360" y="100" text-anchor="middle">canary %20</text><rect class="f-box" x="530" y="60" width="180" height="55" rx="8"/><text class="f-txt" x="620" y="84" text-anchor="middle">promote</text><text class="f-mut" x="620" y="100" text-anchor="middle">stable = qwen2.5:0.5b</text><path class="f-line" d="M190 88H268" marker-end="url(#g10c)"/><path class="f-line" d="M450 88H528" marker-end="url(#g10c)"/><path class="f-line" d="M620 60C600 15 390 15 370 58" stroke-dasharray="5 4" marker-end="url(#g10c)"/><text class="f-warn" x="495" y="18" text-anchor="middle">rollback</text></svg><figcaption>a2 adımındaki sırayla: promote'tan sonraki rollback başlangıca değil, canary %20 durumuna döner.</figcaption></figure></section>
 <section id="a4"><h2>4. Bozuk yayın</h2>
 <pre><code>./yayin.py break
 ./kapi.py
 ../day09-observability/yuk.py 30
 ./yayin.py rollback</code></pre>
-<p>Kapı FAIL verir. Yine de yayınlanırsa istekler yedeğe düşer ve <code>ModelErrors</code> uyarısı çalar. Bitince:</p>
-<pre><code>cd ../day09-observability &amp;&amp; docker compose down -v</code></pre>
-</section>
+<p><code>break</code>, olmayan bir modeli kapıyı atlayarak trafiğin %50'sine açar. Kapı FAIL verir; canary'ye düşen istekler yedeğe gider ve <code>canary</code> rotasında hata sayacı artar. <code>ModelErrors</code> uyarısını Prometheus'tan izle. Bitince:</p>
+<pre><code>cd ../day09-observability &amp;&amp; docker compose down -v</code></pre></section>
 <section id="sorun"><h2>Sorun çıkarsa</h2>
-<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td><code>Connection refused</code></td><td>9. günün sistemi kapalı.</td></tr><tr><td>Kapı hep FAIL</td><td>Model indi mi: <code>docker compose exec model-b ollama list</code></td></tr><tr><td>routes.json bozuldu</td><td><code>git checkout -- ../day09-observability/gateway/conf/routes.json</code></td></tr></table></section>
+<table><tr><th>Belirti</th><th>Neden ve kontrol</th></tr>
+<tr><td><code>Connection refused</code></td><td>9. günün sistemi kapalı.</td></tr>
+<tr><td>Kapı hep FAIL</td><td>Model indi mi: <code>docker compose exec model-b ollama list</code> (9. gün klasöründe).</td></tr>
+<tr><td><code>rollback</code> <code>FileNotFoundError</code> veriyor</td><td><code>previous.json</code> yok: henüz değişiklik yapılmadı ya da <code>proof.sh</code> çıkarken sildi.</td></tr>
+<tr><td><code>routes.json</code> karıştı</td><td><code>git checkout -- ../day09-observability/gateway/conf/routes.json</code></td></tr></table></section>
 <section id="soru"><h2>Kendini sına</h2>
 <p>Önce kendin cevapla, sonra aç.</p>
-<details><summary>Canary ile blue-green farkı?</summary>Canary trafiği kademeli kaydırır; blue-green iki ortam arasında bir anda geçiş yapar.</details><details><summary>Model kalitesinin düştüğünü nasıl anlarsın?</summary>Sabit bir değerlendirme seti, kullanıcı geri bildirimi, cevap uzunluğu ve ret oranı gibi dolaylı sinyaller; HTTP hatası tek başına göstermez.</details><details><summary>Bu kapının eksiği ne?</summary>Yalnız cevap ve süre kontrol eder, doğruluk ölçmez.</details><details><summary>Fallback'in riski?</summary>Sorunu gizler; yedeğe düşme ayrıca izlenmeli.</details></section>
+<details><summary>Canary ile blue-green farkı nedir?</summary>Canary trafiği kademeli kaydırır; blue-green iki tam ortam arasında tek seferde geçiş yapar.</details><details><summary>Model kalitesinin düştüğünü nasıl anlarsın?</summary>Sabit bir değerlendirme seti, kullanıcı geri bildirimi, cevap uzunluğu ve ret oranı gibi dolaylı sinyaller; HTTP hata oranı bunu tek başına göstermez.</details><details><summary>Bu kapının eksiği ne?</summary>Yalnız boş olmayan cevap ve süre kontrol eder, doğruluk ölçmez.</details><details><summary>Fallback'in riski nedir?</summary>Sorunu gizler; yedeğe düşme ayrıca izlenmeli.</details></section>

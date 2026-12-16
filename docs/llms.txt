@@ -4,23 +4,23 @@
 
 ## Başlangıç
 
-- [Açık eğitim: yol haritası](https://egitim.batuhanturgut.com/): Veri platformu ve LLMOps yolu (1–5, sırayla) ve yanında bağımsız beş yol (A–E). Algoritmaları hemen tarayıcıda dene; sistemleri kendi bilgisayarında Docker…
+- [Açık eğitim: yol haritası](https://egitim.batuhanturgut.com/): Veri platformu ve LLMOps için sıralı bir yol (1–5) ve bağımsız beş yol (A–E). Algoritma ve yol dersleri tarayıcıda çalışır; sistemleri kendi bilgisayarında…
 - [Algoritma laboratuvarı](https://egitim.batuhanturgut.com/algoritmalar.html): Sistemlerin içindeki fikirler, tarayıcında çalışır: kurulum yok, sunucuya hiçbir şey gönderilmez. Sürgüleri oynat, sonucu izle.
 
 ## Veri platformu ve LLMOps
 
-- [Gün 1: HDFS ve YARN](https://egitim.batuhanturgut.com/gun1.html): Kendi bilgisayarında Docker ile küçük bir Hadoop kümesi kur, dosya yaz, iş çalıştır, bir düğümü düşür ve ne olduğunu izle.
-- [Gün 2: Hive ve Trino](https://egitim.batuhanturgut.com/gun2.html): HDFS'teki dosyalara SQL ile bak. Aynı veriyi iki ayrı motorla sorgula.
-- [Gün 3: Spark](https://egitim.batuhanturgut.com/gun3.html): Büyük veriyi birden fazla işçiye bölerek işle. Planı oku, dengesizliği gör, bir işçiyi düşür.
-- [Gün 4: Kafka](https://egitim.batuhanturgut.com/gun4.html): Üç broker'lı bir küme kur, mesaj üret ve tüket, gecikmeyi (lag) izle, broker düşür.
-- [Gün 5: Streaming ve NiFi](https://egitim.batuhanturgut.com/gun5.html): Kafka'dan sürekli oku, HDFS'e yaz, işi öldür ve veri kaybolmadığını gör. NiFi'de kuyruğu doldur.
-- [Gün 6: Airflow](https://egitim.batuhanturgut.com/gun6.html): Günlük çalışan bir doküman hattı kur: bir görev hata versin, yeniden denensin, geçmiş günleri doldur.
-- [Gün 7: Milvus](https://egitim.batuhanturgut.com/gun7.html): Aynı 50.000 vektörü Milvus ve pgvector'e yükle, doğruluk ile hız arasındaki ödünleşimi ölç.
-- [Gün 8: GPU ve model sunumu](https://egitim.batuhanturgut.com/gun8.html): Modeli GPU'da sun, eşzamanlı yük altında gecikme ve token hızını ölç, bellek hatasını yaşa.
-- [Gün 9: Prometheus ve Grafana](https://egitim.batuhanturgut.com/gun9.html): Bir LLM servisini izle: gecikme, hata, token. Bir model sunucusunu düşür ve uyarıyı gör.
-- [Gün 10: LLMOps](https://egitim.batuhanturgut.com/gun10.html): Yeni modeli önce kalite kapısından geçir, trafiğin bir kısmına aç, bozulursa geri al.
-- [Gün 11: Kubernetes ve Nexus](https://egitim.batuhanturgut.com/gun11.html): İmajı özel registry'ye gönder, Kubernetes'e kur, güncelle, boz, geri al.
-- [Gün 12: Olay yönetimi](https://egitim.batuhanturgut.com/gun12.html): Sistemi bilmeden bozulmuş halde bul, teşhis et, düzelt ve raporunu yaz.
+- [Gün 1: HDFS ve YARN](https://egitim.batuhanturgut.com/gun1.html): Docker ile küçük bir Hadoop kümesi kurar, dosya yazıp iş çalıştırır, bir düğümü düşürüp kümenin tepkisini okursun.
+- [Gün 2: Hive ve Trino](https://egitim.batuhanturgut.com/gun2.html): HDFS'teki dosyalara tablo tanımı verip aynı veriyi iki ayrı SQL motoruyla sorgularsın.
+- [Gün 3: Spark](https://egitim.batuhanturgut.com/gun3.html): Bir Spark işinin planını okur, veri dengesizliğini (skew) tespit eder ve iş sürerken bir worker'ı düşürürsün.
+- [Gün 4: Kafka](https://egitim.batuhanturgut.com/gun4.html): Üç broker'lı bir küme kurar, mesaj üretip tüketir, gecikmeyi (lag) ölçer ve broker düşürürsün.
+- [Gün 5: Streaming ve NiFi](https://egitim.batuhanturgut.com/gun5.html): Kafka'dan HDFS'e yazan bir streaming işini öldürüp yeniden başlatacak ve kayıp ya da tekrar olmadığını sayarak doğrulayacaksın.
+- [Gün 6: Airflow](https://egitim.batuhanturgut.com/gun6.html): Günlük bir doküman hattı kuracak; bir görevin yeniden denenmesini izleyecek ve geçmiş günleri backfill ile dolduracaksın.
+- [Gün 7: Milvus](https://egitim.batuhanturgut.com/gun7.html): Aynı 50.000 vektörü Milvus ve pgvector'e yükleyip doğruluk ile gecikme arasındaki ödünleşimi ölçeceksin.
+- [Gün 8: GPU ve model sunumu](https://egitim.batuhanturgut.com/gun8.html): Bir modeli GPU'da sunacak, eşzamanlı yük altında gecikme ve token hızını ölçecek, bellek hatasını teşhis edeceksin.
+- [Gün 9: Prometheus ve Grafana](https://egitim.batuhanturgut.com/gun9.html): Bir LLM servisinin gecikme, hata ve token metriklerini toplayacak, bir model sunucusu düştüğünde uyarı üreteceksin.
+- [Gün 10: LLMOps](https://egitim.batuhanturgut.com/gun10.html): Yeni bir modeli kalite kapısından geçirip trafiğin bir kısmına açacak, bozulursa tek komutla geri alacaksın.
+- [Gün 11: Kubernetes ve Nexus](https://egitim.batuhanturgut.com/gun11.html): Bir imajı özel registry'ye gönderecek, Kubernetes'e kuracak, güncelleyecek, bozuk sürümü teşhis edip geri alacaksın.
+- [Gün 12: Olay yönetimi](https://egitim.batuhanturgut.com/gun12.html): Nasıl bozulduğunu bilmediğin bir sistemde arızayı teşhis edecek, hizmeti geri getirecek ve olay raporunu yazacaksın.
 
 ## Linux, ağ ve Docker
 

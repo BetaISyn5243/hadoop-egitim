@@ -1,4 +1,4 @@
-<section id="ozet"><h1>Bir arızayı bulmak</h1><p>“Çalışmıyor” bir teşhis değildir. Aynı sırayla bakarsan tahmin yerine kanıt toplarsın.</p></section>
+<section id="ozet"><h1>Bir arızayı bulmak</h1><p class="lead">Bir arızada durum, log, port, disk ve bellek kontrollerini sırayla yapıp nedeni kanıtla gösterebileceksin. Ekipte değerli olan yeniden başlatıp geçmek değil, sorunun geri gelmemesini sağlamaktır.</p></section>
 <section id="kavram"><h2>Kavram</h2>
 <p>Bir şeyi yeniden başlatmadan ya da silmeden önce bak: yeniden başlatmak kanıtın bir kısmını yok edebilir, sorun da geri gelir. Ucuz ve çok şey söyleyen kontrolden başla:</p>
 <table><tr><th>Sıra</th><th>Soru</th><th>Komutlar</th></tr>
@@ -6,8 +6,39 @@
 <tr><td>2. Log</td><td>Program ne diyor? İlk hata hangisi?</td><td><code>docker logs --tail 50</code>, <code>journalctl -u AD -n 50</code></td></tr>
 <tr><td>3. Port</td><td>Kim dinliyor, hangi adreste, yanıt veriyor mu?</td><td><code>ss -ltnp</code>, <code>curl -i</code></td></tr>
 <tr><td>4. Disk</td><td>Yer ya da inode bitti mi?</td><td><code>df -h</code>, <code>df -i</code>, <code>du -sh</code></td></tr>
-<tr><td>5. Bellek</td><td>Süreç bellek yüzünden mi öldürüldü?</td><td><code>free -h</code>, <code>docker stats</code>, OOMKilled, <code>journalctl -k</code></td></tr></table>
-<p>Sıra bir yasa değil alışkanlıktır: log “disk dolu” diyorsa doğrudan diske git. Ayrıca şunu her zaman sor: <b>en son ne değişti?</b> Teşhisten sonra tek bir şeyi değiştir ve aynı kontrolle düzeldiğini doğrula.</p></section>
+<tr><td>5. Bellek</td><td>Süreç bellek yüzünden mi öldürüldü?</td><td><code>free -h</code>, <code>docker stats</code>, OOMKilled, <code>journalctl -k</code> (yetki gerekebilir)</td></tr></table>
+<p>Sıra bir yasa değil alışkanlıktır: log “disk dolu” diyorsa doğrudan diske git. Ayrıca şunu her zaman sor: <b>en son ne değişti?</b> Teşhisten sonra tek bir şeyi değiştir ve aynı kontrolle düzeldiğini doğrula.</p>
+<figure class="fig"><svg viewBox="0 0 720 184" role="img" aria-label="Container durumuna göre ilk bakılacak yer">
+<defs><marker id="t6a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-hi" x="230" y="8" width="260" height="40" rx="8"/>
+<text class="f-txt" x="360" y="33" text-anchor="middle">docker ps -a: durum ne?</text>
+<path class="f-line" d="M360 48V66"/>
+<path class="f-line" d="M87 66H633"/>
+<path class="f-line" d="M87 66V85" marker-end="url(#t6a)"/>
+<rect class="f-box" x="8" y="88" width="158" height="86" rx="8"/>
+<text class="f-acc" x="87" y="114" text-anchor="middle">Up</text>
+<text class="f-txt" x="87" y="140" text-anchor="middle">port, yanıt</text>
+<text class="f-txt" x="87" y="160" text-anchor="middle">ve log</text>
+<path class="f-line" d="M269 66V85" marker-end="url(#t6a)"/>
+<rect class="f-box" x="190" y="88" width="158" height="86" rx="8"/>
+<text class="f-acc" x="269" y="114" text-anchor="middle">Exited (0)</text>
+<text class="f-txt" x="269" y="140" text-anchor="middle">süreç işini</text>
+<text class="f-txt" x="269" y="160" text-anchor="middle">bitirip çıkmış</text>
+<path class="f-line" d="M451 66V85" marker-end="url(#t6a)"/>
+<rect class="f-box" x="372" y="88" width="158" height="86" rx="8"/>
+<text class="f-acc" x="451" y="114" text-anchor="middle">Exited (1…)</text>
+<text class="f-txt" x="451" y="140" text-anchor="middle">logdaki</text>
+<text class="f-txt" x="451" y="160" text-anchor="middle">ilk hata</text>
+<path class="f-line" d="M633 66V85" marker-end="url(#t6a)"/>
+<rect class="f-box" x="554" y="88" width="158" height="86" rx="8"/>
+<text class="f-acc" x="633" y="114" text-anchor="middle">Exited (137)</text>
+<text class="f-txt" x="633" y="140" text-anchor="middle">OOMKilled</text>
+<text class="f-txt" x="633" y="160" text-anchor="middle">alanı</text>
+</svg><figcaption>İlk kontrolün sonucu ikinciyi belirler. 137’de OOMKilled false ise SIGKILL başka yerden gelmiştir.</figcaption></figure>
+<h3>Örnek: ters vekil 502 veriyor</h3>
+<p>502, vekilin ayakta olduğunu ve arkadan geçerli yanıt alamadığını söyler. <code>docker ps -a</code> uygulamayı “Up” gösteriyorsa çökme olasılığı zayıflar. Uygulama logunda hangi portu dinlediğini okur, vekil ayarındaki hedef adres ve portla karşılaştırırsın. İkisi farklıysa hedefi düzeltir, aynı isteği yeniden gönderip 200 aldığını doğrularsın.</p>
+<h3>Sık teşhis hataları</h3>
+<p><code>docker rm</code> container’ın loglarını da siler; önce <code>docker logs</code> çıktısını al. Birden fazla ayarı aynı anda değiştirirsen hangisinin düzelttiğini bilemezsin. Yanlış makineye ya da eski container’a bakmamak için ad, oluşturulma zamanı ve imajı kontrol et.</p></section>
 <section id="lab"><h2>Dene</h2><p>Beş olay, hepsinde aynı şikâyet. Kontrol düğmeleriyle kanıt topla, sonra teşhisini seç. Çıktılar kısaltılmış örneklerdir.</p><div class="algo" data-algo="temel_debug"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <p>Arızaları bilerek üret, sonra izini sür:</p>

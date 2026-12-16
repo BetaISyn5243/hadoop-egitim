@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
 <title>Oturum ve token | Açık eğitim</title>
 <meta name="description" content="Cookie bayrakları, JWT’nin sınırları. Uygulama güvenliği yolu, ders 3.">
 <link rel="canonical" href="https://egitim.batuhanturgut.com/guvenlik-3.html">
@@ -9,19 +9,38 @@
 <meta property="og:url" content="https://egitim.batuhanturgut.com/guvenlik-3.html"><meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Oturum ve token", "description": "Cookie bayrakları, JWT’nin sınırları. Uygulama güvenliği yolu, ders 3.", "url": "https://egitim.batuhanturgut.com/guvenlik-3.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
-<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Uygulama güvenliği</b><a href="guvenlik-1.html" data-done-mark="guvenlik-1">1. Parolaları saklamak</a><a href="guvenlik-2.html" data-done-mark="guvenlik-2">2. SQL injection ve girdi doğrulama</a><a href="guvenlik-3.html" data-done-mark="guvenlik-3">3. Oturum ve token</a><a href="guvenlik-4.html" data-done-mark="guvenlik-4">4. XSS ve CSRF</a><a href="guvenlik-5.html" data-done-mark="guvenlik-5">5. Gizli bilgiler</a><a href="guvenlik-6.html" data-done-mark="guvenlik-6">6. Sunucuyu sıkılaştırmak</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>Uygulama güvenliği</b><a href="guvenlik-1.html" data-done-mark="guvenlik-1">1. Parolaları saklamak</a><a href="guvenlik-2.html" data-done-mark="guvenlik-2">2. SQL injection ve girdi doğrulama</a><a href="guvenlik-3.html" class="here" data-done-mark="guvenlik-3">3. Oturum ve token</a><a href="guvenlik-4.html" data-done-mark="guvenlik-4">4. XSS ve CSRF</a><a href="guvenlik-5.html" data-done-mark="guvenlik-5">5. Gizli bilgiler</a><a href="guvenlik-6.html" data-done-mark="guvenlik-6">6. Sunucuyu sıkılaştırmak</a></nav>
 <main>
-<section id="ozet"><h1>Oturum ve token</h1><p>Giriş yaptıktan sonra sunucu seni her istekte yeniden tanımalı. Bunu sağlayan cookie ya da token, parolan kadar değerlidir.</p><div class="chips"><a class="chip" href="index.html#guvenlik">Yol: Uygulama güvenliği</a><span class="chip">ders 3 / 6</span></div><button type="button" class="done ghost" data-done="guvenlik-3" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="ozet"><div class="crumb"><a href="index.html#guvenlik">Uygulama güvenliği</a><span>Ders 3 / 6</span></div><h1>Oturum ve token</h1><p class="lead">Bir uygulama için sunucu oturumu ile JWT arasında seçim yapabilecek, cookie bayraklarını doğru ayarlayabileceksin. Giriş sonrası verilen cookie ya da token’ı ele geçiren, parolayı bilmeden o kullanıcı gibi davranır.</p><button type="button" class="done ghost" data-done="guvenlik-3" aria-pressed="false">Bu dersi tamamladım</button></section>
 <section id="kavram"><h2>Kavram</h2>
 <p>İki yaygın yol vardır:</p>
 <ul><li><b>Sunucu oturumu</b>: tarayıcıda tahmin edilemez rastgele bir kimlik durur, bilgiler sunucudadır. Sunucudan silince oturum hemen biter.</li>
 <li><b>İmzalı token (JWT)</b>: bilgiler token’ın içindedir, sunucu imzayı doğrular. <b>İmzalıdır, şifreli değildir</b>: yaygın biçimde içeriği herkes okuyabilir, ama anahtarsız değiştiremez. İçine parola ya da gizli bilgi koyma.</li></ul>
+<figure class="fig"><svg viewBox="0 0 720 236" role="img" aria-label="Sunucu oturumunda istek rastgele bir kimlik taşır ve bilgiler sunucudaki depodan okunur; JWT’de bilgiler token içindedir ve sunucu imzayı doğrular">
+<defs><marker id="g3a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<text class="f-acc" x="8" y="22" text-anchor="start">Sunucu oturumu</text>
+<rect class="f-box" x="8" y="34" width="170" height="50" rx="8"/><text class="f-txt" x="93" y="54.5" text-anchor="middle">tarayıcı</text><text class="f-mut" x="93" y="72.5" text-anchor="middle">rastgele kimlik</text>
+<line class="f-line" x1="178" y1="59" x2="262" y2="59" marker-end="url(#g3a)"/>
+<text class="f-mut" x="220" y="50" text-anchor="middle">kimlik</text>
+<rect class="f-box" x="266" y="34" width="180" height="50" rx="8"/><text class="f-txt" x="356" y="54.5" text-anchor="middle">uygulama</text><text class="f-mut" x="356" y="72.5" text-anchor="middle">kimliği arar</text>
+<line class="f-line" x1="446" y1="59" x2="530" y2="59" marker-end="url(#g3a)"/>
+<rect class="f-hi" x="534" y="34" width="178" height="50" rx="8"/><text class="f-txt" x="623" y="54.5" text-anchor="middle">oturum deposu</text><text class="f-mut" x="623" y="72.5" text-anchor="middle">kullanıcı, rol, süre</text>
+<text class="f-mut" x="623" y="102" text-anchor="middle">kaydı sil: hemen biter</text>
+<text class="f-acc" x="8" y="140" text-anchor="start">İmzalı token (JWT)</text>
+<rect class="f-hi" x="8" y="152" width="170" height="50" rx="8"/><text class="f-txt" x="93" y="172.5" text-anchor="middle">tarayıcı</text><text class="f-mut" x="93" y="190.5" text-anchor="middle">bilgiler + imza</text>
+<line class="f-line" x1="178" y1="177" x2="262" y2="177" marker-end="url(#g3a)"/>
+<text class="f-mut" x="220" y="168" text-anchor="middle">token</text>
+<rect class="f-box" x="266" y="152" width="180" height="50" rx="8"/><text class="f-txt" x="356" y="172.5" text-anchor="middle">uygulama</text><text class="f-mut" x="356" y="190.5" text-anchor="middle">imza, exp, iss, aud</text>
+<line class="f-line" x1="446" y1="177" x2="530" y2="177" marker-end="url(#g3a)"/>
+<rect class="f-box" x="534" y="152" width="178" height="50" rx="8"/><text class="f-txt" x="623" y="172.5" text-anchor="middle">iptal listesi</text><text class="f-mut" x="623" y="190.5" text-anchor="middle">yalnız eklersen</text>
+<text class="f-warn" x="623" y="220" text-anchor="middle">yoksa exp’e kadar geçerli</text>
+</svg><figcaption>Çerçeveli kutu yetki bilgisinin tutulduğu yeri gösterir. İptal ihtiyacı seçimi belirler.</figcaption></figure>
 <p>Cookie bayrakları:</p>
 <table><tr><th>Bayrak</th><th>Ne yapar</th></tr>
 <tr><td><code>HttpOnly</code></td><td>JavaScript cookie’yi okuyamaz. XSS’i önlemez, yalnız kimliğin çalınmasını zorlaştırır.</td></tr>
 <tr><td><code>Secure</code></td><td>Cookie yalnız HTTPS ile gönderilir.</td></tr>
-<tr><td><code>SameSite</code></td><td><code>Strict</code>: başka siteden gelen isteklerde gönderilmez. <code>Lax</code>: yalnız üst düzey GET gezinmesinde gönderilir. <code>None</code>: hep gönderilir ve <code>Secure</code> ister.</td></tr></table>
-<p>Ayrıca: <code>__Host-</code> ile başlayan ad, cookie’yi tek bir alan adına bağlar. Girişten sonra yeni oturum kimliği üret, çıkışta sunucu tarafında sil, hem hareketsizlik hem toplam süre sınırı koy.</p>
+<tr><td><code>SameSite</code></td><td><code>Strict</code>: siteler arası isteklerde gönderilmez. <code>Lax</code>: siteler arası isteklerden yalnız üst düzey GET gezinmesinde gönderilir. <code>None</code>: siteler arası isteklerde de gönderilir ve <code>Secure</code> ister.</td></tr></table>
+<p>Ayrıca: <code>__Host-</code> ile başlayan ad, cookie’yi tek bir ana makine adına bağlar; tarayıcı bunun için <code>Secure</code>, <code>Path=/</code> ister ve <code>Domain</code> kabul etmez. Girişten sonra yeni oturum kimliği üret, çıkışta sunucu tarafında sil, hem hareketsizlik hem toplam süre sınırı koy.</p>
 <p>JWT doğrularken bakımlı bir kütüphane kullan, kabul ettiğin algoritmayı kendin belirt (token’ın başlığına güvenme), <code>exp</code>, <code>iss</code> ve <code>aud</code> alanlarını kontrol et. Süresi dolmamış bir JWT’yi geri almak için sunucuda bir kayıt gerekir: iptal listesi ya da kısa ömürlü erişim token’ı ile iptal edilebilen yenileme token’ı.</p></section>
 <section id="lab"><h2>Dene</h2><p>HMAC-SHA256 imzası tarayıcında gerçekten hesaplanır; anahtar rastgele üretilir ve sayfadan çıkmaz. İçeriği değiştir, süreyi ilerlet, çıkış yap.</p><div class="algo" data-algo="guvenlik_token"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
@@ -58,10 +77,15 @@ c = SimpleCookie()
 c["__Host-oturum"] = secrets.token_urlsafe(32)
 m = c["__Host-oturum"]
 m["path"], m["secure"], m["httponly"], m["samesite"], m["max-age"] = "/", True, True, "Lax", 3600
-print(c.output())</code></pre></section>
+print(c.output())</code></pre>
+<p>Sırayla: içerik anahtarsız okunur, doğru token sözlük olarak döner, rolü değiştirilmiş token <code>None</code> verir; son satır <code>Set-Cookie</code> başlığıdır.</p>
+<h3>Sık arıza: giriş başarılı, sonraki istek 401</h3>
+<ul><li>Tarayıcının geliştirici araçlarında giriş yanıtındaki <code>Set-Cookie</code> satırına bak; reddedilen cookie için neden gösterilir. <code>__Host-</code> koşullarından biri eksik olabilir ya da <code>Secure</code> cookie şifresiz HTTP üzerinden verilmiş olabilir.</li>
+<li>Sonraki istekte <code>Cookie</code> başlığı yoksa <code>SameSite</code>, <code>Path</code> ve isteğin gittiği ana makine adını kontrol et.</li>
+<li>Başlık gidiyorsa sunucu logunda ret nedenini ayır: kayıt yok, imza uymuyor (kopyalar farklı anahtar kullanıyor) ya da <code>exp</code> geçmiş (sunucu saatlerini karşılaştır).</li></ul></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Token’ı <code>localStorage</code> içinde tutmanın sakıncası ne?</summary><p>Sayfada çalışan her JavaScript onu okuyabilir; bir XSS açığı token’ı dışarı taşımaya yeter. <code>HttpOnly</code> cookie okunamaz, ama cookie kullanınca CSRF korumasını da düşünmelisin.</p></details>
 <details><summary>Kullanıcı parolasını değiştirdi. Eski JWT’ler ne olur?</summary><p>Sunucuda ek bir kontrol yoksa süreleri dolana kadar geçerli kalır. Kısa ömür ver, yenileme token’larını iptal et ya da kullanıcı başına bir sürüm numarası kontrol et.</p></details>
 <details><summary><code>Secure</code> ve <code>HttpOnly</code> aynı şeyi mi korur?</summary><p>Hayır. <code>Secure</code> ağda şifresiz gönderilmesini, <code>HttpOnly</code> sayfadaki JavaScript’in okumasını engeller. İkisini birlikte kullan.</p></details></section>
-</main>
+<div class="pager"><a class="btn ghost" href="guvenlik-2.html"><small>‹ Önceki ders</small>2. SQL injection ve girdi doğrulama</a><a class="btn ghost" href="guvenlik-4.html"><small>Sonraki ders ›</small>4. XSS ve CSRF</a></div></main>
 <script src="app.js"></script><script src="algo.js"></script><script src="lab-guvenlik.js"></script></body></html>

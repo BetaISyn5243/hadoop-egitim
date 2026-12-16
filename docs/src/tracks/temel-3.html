@@ -1,16 +1,60 @@
-<section id="ozet"><h1>Bir istek sunucuya nasıl ulaşır</h1><p>Adres çubuğundan yanıta kadar dört aşama var. Hangisinde takıldığını bilirsen nereye bakacağını da bilirsin.</p></section>
+<section id="ozet"><h1>Bir istek sunucuya nasıl ulaşır</h1><p class="lead">Açılmayan bir adreste arızanın DNS, TCP, TLS ya da HTTP aşamalarından hangisinde olduğunu <code>curl</code> ile bulabileceksin. Bu ayrım sorunu doğru ekibe ve doğru loga götürür.</p></section>
 <section id="kavram"><h2>Kavram</h2>
 <p><code>https://example.com/urunler</code> istediğinde sırayla şunlar olur:</p>
 <ol><li><b>DNS</b>: <code>example.com</code> adı bir IP adresine çevrilir. Yanıt bir süre önbellekte tutulur (TTL), bu yüzden kayıt değişikliği herkese aynı anda ulaşmaz.</li>
 <li><b>TCP</b>: o IP’nin bir portuna bağlantı açılır. HTTPS için varsayılan port 443, HTTP için 80’dir.</li>
 <li><b>TLS</b>: sunucu sertifikasını gösterir. İstemci sertifikanın güvenilen bir otoriteye dayandığını, süresinin geçmediğini ve istenen adı kapsadığını kontrol eder, sonra trafik şifrelenir.</li>
 <li><b>HTTP</b>: istek gider (<code>GET /urunler</code>), sunucu durum kodu, başlıklar ve gövde döner.</li></ol>
-<p>Bir aşama başarısız olursa sonrakiler hiç çalışmaz. HTTP/3’te TCP ve TLS’in yerini QUIC alır; bu ders klasik yolu anlatır.</p>
+<p>Bir aşama başarısız olursa sonrakiler hiç çalışmaz. HTTP/3’te TCP yerine UDP üzerinde çalışan QUIC kullanılır ve TLS 1.3 onun içindedir; bu ders klasik yolu anlatır.</p>
+<figure class="fig"><svg viewBox="0 0 720 130" role="img" aria-label="İstek zinciri DNS, TCP, TLS, HTTP ve her aşamada görülen hata">
+<defs><marker id="t3a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-box" x="8" y="10" width="158" height="62" rx="8"/>
+<text class="f-txt" x="87" y="36" text-anchor="middle">1. DNS</text>
+<text class="f-mut" x="87" y="58" text-anchor="middle">ad → IP</text>
+<text class="f-bad" x="87" y="98" text-anchor="middle">curl (6)</text>
+<text class="f-bad" x="87" y="118" text-anchor="middle">ad çözülemedi</text>
+<path class="f-line" d="M168 41H187" marker-end="url(#t3a)"/>
+<rect class="f-box" x="190" y="10" width="158" height="62" rx="8"/>
+<text class="f-txt" x="269" y="36" text-anchor="middle">2. TCP</text>
+<text class="f-mut" x="269" y="58" text-anchor="middle">porta bağlantı</text>
+<text class="f-bad" x="269" y="98" text-anchor="middle">curl (7) reddedildi</text>
+<text class="f-bad" x="269" y="118" text-anchor="middle">curl (28) zaman aşımı</text>
+<path class="f-line" d="M350 41H369" marker-end="url(#t3a)"/>
+<rect class="f-box" x="372" y="10" width="158" height="62" rx="8"/>
+<text class="f-txt" x="451" y="36" text-anchor="middle">3. TLS</text>
+<text class="f-mut" x="451" y="58" text-anchor="middle">sertifika, şifreleme</text>
+<text class="f-bad" x="451" y="98" text-anchor="middle">curl (60)</text>
+<text class="f-bad" x="451" y="118" text-anchor="middle">sertifika sorunu</text>
+<path class="f-line" d="M532 41H551" marker-end="url(#t3a)"/>
+<rect class="f-box" x="554" y="10" width="158" height="62" rx="8"/>
+<text class="f-txt" x="633" y="36" text-anchor="middle">4. HTTP</text>
+<text class="f-mut" x="633" y="58" text-anchor="middle">istek ve yanıt</text>
+<text class="f-bad" x="633" y="98" text-anchor="middle">4xx: istek</text>
+<text class="f-bad" x="633" y="118" text-anchor="middle">5xx: sunucu</text>
+</svg><figcaption>Hata mesajı zincirin nerede koptuğunu söyler.</figcaption></figure>
 <table><tr><th>Kod</th><th>Anlamı</th></tr>
 <tr><td>2xx</td><td>başarılı (200, 201, 204)</td></tr>
 <tr><td>3xx</td><td>yönlendirme ya da önbellek (301, 302, 304)</td></tr>
 <tr><td>4xx</td><td>istekte sorun: 401 kimlik doğrulanmadı, 403 yetki yok, 404 bulunamadı, 429 çok fazla istek</td></tr>
-<tr><td>5xx</td><td>sunucu tarafında sorun: 500 beklenmeyen hata, 502 aradaki vekil geçersiz yanıt aldı, 503 şu an hizmet verilemiyor, 504 vekil yanıtı beklerken süre doldu</td></tr></table></section>
+<tr><td>5xx</td><td>sunucu tarafında sorun: 500 beklenmeyen hata, 502 aradaki vekil geçersiz yanıt aldı, 503 şu an hizmet verilemiyor, 504 vekil yanıtı beklerken süre doldu</td></tr></table>
+<figure class="fig"><svg viewBox="0 0 720 124" role="img" aria-label="İstemci, ters vekil, uygulama: 502, 504 ve 500 kodlarının doğduğu yer">
+<defs><marker id="t3b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-box" x="8" y="14" width="130" height="52" rx="8"/>
+<text class="f-txt" x="73" y="45" text-anchor="middle">istemci</text>
+<rect class="f-hi" x="228" y="14" width="170" height="52" rx="8"/>
+<text class="f-txt" x="313" y="45" text-anchor="middle">ters vekil</text>
+<rect class="f-box" x="542" y="14" width="170" height="52" rx="8"/>
+<text class="f-txt" x="627" y="45" text-anchor="middle">uygulama</text>
+<path class="f-line" d="M140 40H225" marker-end="url(#t3b)"/>
+<path class="f-line" d="M400 40H539" marker-end="url(#t3b)"/>
+<text class="f-bad" x="470" y="92" text-anchor="middle">502: geçerli yanıt yok</text>
+<text class="f-bad" x="470" y="112" text-anchor="middle">504: süre doldu</text>
+<text class="f-bad" x="640" y="92" text-anchor="middle">500: içeride hata</text>
+</svg><figcaption>502 ve 504 kodunu vekil üretir; 500 çoğunlukla uygulamadan gelir.</figcaption></figure>
+<h3>Örnek: yavaşlık nerede?</h3>
+<p><code>curl -w</code> süreleri baştan itibaren birikimlidir; aşama süresi iki değerin farkıdır. DNS = <code>time_namelookup</code>, TCP = <code>time_connect − time_namelookup</code>, TLS = <code>time_appconnect − time_connect</code>. <code>time_starttransfer − time_appconnect</code> ilk yanıt baytını bekleme süresidir; bu büyükse ağdan önce uygulamaya bak.</p>
+<h3>Sık arıza: “bende açılıyor, onda açılmıyor”</h3>
+<p>İki makinede <code>getent hosts AD</code> ve <code>curl -v</code> çıktısını karşılaştır. Farklı IP, eski DNS önbelleğini ya da farklı bir DNS sunucusunu; aynı IP’ye karşı zaman aşımı ise aradaki ağı veya güvenlik duvarını gösterir.</p></section>
 <section id="lab"><h2>Dene</h2><p>Bir arıza seç ve zincirin nerede koptuğuna bak. Süreler sadeleştirilmiştir: gerçekte DNS yanıtı önbellekten gelebilir ya da birden fazla tur sürebilir.</p><div class="algo" data-algo="temel_request"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <pre><code>getent hosts example.com                  # ad -> IP

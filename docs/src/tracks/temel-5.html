@@ -1,9 +1,45 @@
-<section id="ozet"><h1>Compose ile çok servisli sistem</h1><p>Uygulama, veritabanı ve ön yüzü tek dosyada tanımla; birbirlerini nasıl bulduklarını ve ne zaman hazır olduklarını öğren.</p></section>
+<section id="ozet"><h1>Compose ile çok servisli sistem</h1><p class="lead">Birkaç servisi tek dosyada ayağa kaldırabilecek, servisler arası adresi doğru yazabilecek ve hazır olma sırasını tanımlayabileceksin. “Yerelde bağlanamıyor” arızalarının büyük kısmı bu üç ayrıntıdadır.</p></section>
 <section id="kavram"><h2>Kavram</h2>
 <p><b>Docker Compose</b>, birden fazla container’ı bir <code>compose.yaml</code> dosyasından birlikte yönetir. Her <b>servis</b> için imaj, port, volume ve ortam değişkenleri yazılır.</p>
 <p>Compose projeye bir <b>ağ</b> açar ve servisleri ona bağlar. Bu ağda servisler birbirini <b>servis adıyla</b> bulur: uygulama veritabanına <code>db:5432</code> diye bağlanır. Container içinde <code>localhost</code> o container’ın kendisidir. Servisler arası trafik için port yayınlamak gerekmez. Ayrı ağlar tanımlarsan yalnız ortak ağı olan servisler konuşabilir.</p>
+<figure class="fig"><svg viewBox="0 0 720 200" role="img" aria-label="Compose ağında app db adıyla 5432 portuna, ana makine 15432 üzerinden bağlanır">
+<defs><marker id="t5a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-hi" x="190" y="8" width="522" height="160" rx="8"/>
+<text class="f-mut" x="451" y="30" text-anchor="middle">compose ağı</text>
+<rect class="f-box" x="8" y="56" width="130" height="62" rx="8"/>
+<text class="f-txt" x="73" y="92" text-anchor="middle">ana makine</text>
+<rect class="f-box" x="225" y="56" width="140" height="62" rx="8"/>
+<text class="f-txt" x="295" y="82" text-anchor="middle">app</text>
+<text class="f-mut" x="295" y="104" text-anchor="middle">istemci</text>
+<rect class="f-box" x="540" y="56" width="140" height="62" rx="8"/>
+<text class="f-txt" x="610" y="82" text-anchor="middle">db</text>
+<text class="f-mut" x="610" y="104" text-anchor="middle">:5432</text>
+<path class="f-line" d="M367 87H537" marker-end="url(#t5a)"/>
+<text class="f-txt" x="452" y="78" text-anchor="middle">db:5432</text>
+<path class="f-line" d="M73 120V144H610V121" marker-end="url(#t5a)"/>
+<text class="f-mut" x="360" y="190" text-anchor="middle">yayınlanan port: localhost:15432 → db:5432</text>
+</svg><figcaption><code>ports: "15432:5432"</code> yalnız ağın dışından gelen erişimi etkiler.</figcaption></figure>
 <p>Container’ın başlamış olması, içindeki programın hazır olduğu anlamına gelmez. <b>healthcheck</b> hazır olup olmadığını bir komutla sorar. Kısa yazılan <code>depends_on</code> yalnız başlama sırasını ayarlar; <code>condition: service_healthy</code> ise bağımlılık sağlıklı olana kadar bekler. Veritabanı sonradan da yeniden başlayabileceği için uygulama yine de yeniden bağlanmayı bilmelidir.</p>
-<p><b>Kaynak sınırı</b> (<code>mem_limit</code>, <code>cpus</code>) bir servisin makineyi tek başına tüketmesini önler. Bellek sınırı aşılır ve geri alınacak bellek kalmazsa çekirdek süreci öldürür; CPU sınırında süreç ölmez, yavaşlar.</p></section>
+<p><b>Kaynak sınırı</b> (<code>mem_limit</code>, <code>cpus</code>) bir servisin makineyi tek başına tüketmesini önler. Bellek sınırı aşılır ve geri alınacak bellek kalmazsa çekirdek süreci öldürür; CPU sınırında süreç ölmez, yavaşlar.</p>
+<figure class="fig"><svg viewBox="0 0 720 160" role="img" aria-label="Kısa depends_on ile app erken başlar; service_healthy ile db hazır olunca başlar">
+<defs><marker id="t5b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<text class="f-txt" x="8" y="40" text-anchor="start">depends_on: [db]</text>
+<text class="f-txt" x="8" y="104" text-anchor="start">service_healthy</text>
+<path class="f-line" d="M175 46H700" marker-end="url(#t5b)"/>
+<path class="f-line" d="M175 110H700" marker-end="url(#t5b)"/>
+<path class="f-line" d="M440 14V130"/>
+<text class="f-mut" x="440" y="148" text-anchor="middle">db bağlantı kabul eder</text>
+<rect class="f-box" x="180" y="22" width="170" height="24" rx="8"/>
+<text class="f-txt" x="265" y="39" text-anchor="middle">app başlar</text>
+<text class="f-bad" x="360" y="16" text-anchor="middle">bağlantı reddedilir</text>
+<rect class="f-hi" x="450" y="86" width="170" height="24" rx="8"/>
+<text class="f-txt" x="535" y="103" text-anchor="middle">app başlar</text>
+<text class="f-mut" x="300" y="101" text-anchor="middle">app bekler</text>
+</svg><figcaption>Temsili zaman çizelgesi: iki durumda da db en başta başlatılır.</figcaption></figure>
+<h3>Örnek: hangi adres nereden?</h3>
+<p>Uygulama da container ise bağlantı adresi <code>db:5432</code>’dir. Aynı veritabanına kendi makinendeki bir istemciyle bakacaksan <code>localhost:15432</code> yazarsın; bunun için port yayınlanmış olmalı.</p>
+<h3>Sık arıza: uygulama veritabanına bağlanamıyor</h3>
+<p><code>docker compose ps -a</code> hangi servisin ayakta ve sağlıklı olduğunu, <code>docker compose logs app db</code> ilk hatayı, <code>docker compose config</code> değişkenler yerine konduktan sonraki gerçek ayarı gösterir. Adı çözülemiyorsa ağlara, bağlantı reddediliyorsa adrese, porta ve db’nin hazır olup olmadığına bak.</p></section>
 <section id="lab"><h2>Dene</h2><p>web, api ve db’den oluşan bir sistem. Ayarları boz, hangi servisin neden düştüğüne bak. Zamanlama sadeleştirilmiştir; api’nin 180 MB bellek kullandığı varsayılır.</p><div class="algo" data-algo="temel_compose"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <p>Boş bir klasörde <code>compose.yaml</code> oluştur. Veritabanı yerine küçük bir Redis, uygulama yerine ona bir kez <code>ping</code> atan bir container kullanıyoruz.</p>

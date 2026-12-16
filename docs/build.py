@@ -46,7 +46,7 @@ def summary(markup, limit=160):
 
 
 def first_paragraph(body):
-    found = re.search(r"<p>(.*?)</p>", body, re.S)
+    found = re.search(r"<p\b[^>]*>(.*?)</p>", body, re.S)
     return summary(found.group(1)) if found else SITE_NAME
 
 
@@ -78,7 +78,8 @@ def head(slug, title, description):
 
 def shell(meta, nav, main, extra=""):
     return ('<!DOCTYPE html>\n<html lang="tr"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<meta name="color-scheme" content="dark light">\n'
             f'{meta}<link rel="icon" href="favicon.svg" type="image/svg+xml">'
             '<link rel="stylesheet" href="style.css"></head><body>\n'
             f'<nav>{nav}</nav>\n<main>\n{main}</main>\n<script src="app.js"></script>{extra}</body></html>\n')
@@ -111,14 +112,35 @@ def discovery():
     (DOCS / "404.html").write_text(shell(meta, '<a class="brand" href="index.html">Açık eğitim</a>', missing))
 
 
-def day_links(ready, current=0):
+def day_links(ready, current=0, on_page=""):
     groups = "".join(
         f'<b>{area["title"]}</b>' + "".join(
             f'<a href="{page_name(d)}" data-done-mark="gun{d}"{" class=\'here\'" if d == current else ""}>{d}. {DAYS[d - 1]}</a>'
             for d in area["days"] if d in ready)
         for area in AREAS)
     return ('<a class="brand" href="index.html">Açık eğitim</a>'
-            '<a href="index.html">Yol haritası</a><a href="algoritmalar.html">Algoritma laboratuvarı</a>' + groups)
+            '<a href="index.html">Yol haritası</a><a href="algoritmalar.html">Algoritma laboratuvarı</a>' + on_page + groups)
+
+
+def crumb(*parts):
+    """Breadcrumb above the page title: (text, href or None) pairs."""
+    items = "".join(f'<a href="{href}">{text}</a>' if href else f"<span>{text}</span>" for text, href in parts)
+    return f'<div class="crumb">{items}</div>'
+
+
+def add_crumb(body, *parts):
+    return body.replace('<section id="ozet">', '<section id="ozet">' + crumb(*parts), 1)
+
+
+def pager(previous, following):
+    """Previous and next page links: (label, title, href) or None."""
+    link = lambda item: (f'<a class="btn ghost" href="{item[2]}"><small>{item[0]}</small>{item[1]}</a>' if item else "")
+    return f'<div class="pager">{link(previous)}{link(following)}</div>'
+
+
+def toc(groups):
+    """The "on this page" list. It stays inside <nav> so app.js can highlight the current section."""
+    return f'<div class="toc">{groups}</div>'
 
 
 LESSON_SECTIONS = ["ozet", "kavram", "lab", "dene", "soru"]
@@ -136,6 +158,8 @@ def track_links(track):
 
 def lessons():
     for track in TRACKS:
+        written = [n for n in range(1, len(track["lessons"]) + 1) if lesson_path(track, n).exists()]
+        link = lambda label, m: (label, f'{m}. {track["lessons"][m - 1][0]}', f'{track["id"]}-{m}.html')
         for n, (title, goal) in enumerate(track["lessons"], 1):
             source = lesson_path(track, n)
             if not source.exists():
@@ -144,13 +168,16 @@ def lessons():
             ids = re.findall(r'<section id="(\w+)"', body)
             assert ids == LESSON_SECTIONS, f"{source.name}: sections {ids}"
             item = f"{track['id']}-{n}"
-            chips = (f'<div class="chips"><a class="chip" href="index.html#{track["id"]}">Yol: {track["title"]}</a>'
-                     f'<span class="chip">ders {n} / {len(track["lessons"])}</span></div>')
-            body = body.replace("</section>", chips + done_button(item, "Bu dersi tamamladım") + "</section>", 1)
+            body = body.replace("</section>", done_button(item, "Bu dersi tamamladım") + "</section>", 1)
+            body = add_crumb(body, (track["title"], f"index.html#{track['id']}"), (f"Ders {n} / {len(track['lessons'])}", None))
             titles = dict(re.findall(r'<section id="(\w+)"><h2>(.*?)</h2>', body))
             nav = ('<a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a>'
-                   f'<b>{track["title"]}</b>' + track_links(track) + "<b>Bu ders</b>"
-                   + "".join(f'<a href="#{k}">{v}</a>' for k, v in titles.items()))
+                   + toc("<b>Bu sayfada</b>" + "".join(f'<a href="#{k}">{v}</a>' for k, v in titles.items()))
+                   + f'<b>{track["title"]}</b>' + track_links(track).replace(f'href="{item}.html"', f'href="{item}.html" class="here"'))
+            previous = [m for m in written if m < n]
+            following = [m for m in written if m > n]
+            body += pager(link("‹ Önceki ders", previous[-1]) if previous else ("‹ Yol haritası", track["title"], f"index.html#{track['id']}"),
+                          link("Sonraki ders ›", following[0]) if following else None)
             write_page(f"{item}.html", title, summary(f"{goal} {track['title']} yolu, ders {n}."), nav, body,
                        '<script src="algo.js"></script>'
                        + (f'<script src="lab-{track["id"]}.js"></script>' if (DOCS / f"lab-{track['id']}.js").exists() else ""))
@@ -180,7 +207,8 @@ def home(ready):
     leads = {}
     for n in ready:
         body = (DOCS / "src" / f"gun{n}.html").read_text()
-        lead = re.search(r'<section id="ozet">.*?<p>(.*?)</p>', body, re.S)
+        intro = re.search(r'<section id="ozet">.*?</section>', body, re.S)
+        lead = re.search(r"<p\b[^>]*>(.*?)</p>", intro.group(0), re.S) if intro else None
         text = re.sub(r"<[^>]+>", "", lead.group(1)) if lead else ""
         leads[n] = text if len(text) <= 130 else text[:127].rsplit(" ", 1)[0] + "…"
 
@@ -197,12 +225,19 @@ def home(ready):
         tiles += "".join(f'<div class="card tile planned"><small>planlanıyor</small><b>{title}</b></div>' for title in area["planned"])
         stages += (f'<section id="{area["id"]}" class="stage-area" data-area><span class="step">{i}</span><h2>{area["title"]}</h2>'
                    f'<p>{area["goal"]}</p><div class="progress"><b><i></i></b><span></span></div><div class="grid">{tiles}</div></section>\n')
-    main = ('<section id="ozet"><h1>Açık eğitim: yol haritası</h1>\n'
-            '<p>Veri platformu ve LLMOps yolu (1–5, sırayla) ve yanında bağımsız beş yol (A–E). Algoritmaları hemen tarayıcıda dene; sistemleri kendi bilgisayarında Docker ile '
-            'ayağa kaldır, boz ve düzelt. İlerlemen yalnız bu tarayıcıda saklanır, üyelik yok.</p>\n'
+    def path(mark, href, title, text):
+        return f'<a class="path" href="#{href}"><span class="step">{mark}</span><b>{title}</b><small>{text}</small></a>'
+
+    area_paths = "".join(path(i, a["id"], a["title"], f'{len(a["days"])} gün · {len(a["algos"])} algoritma')
+                         for i, a in enumerate(AREAS, 1))
+    track_paths = "".join(path("ABCDE"[i], t["id"], t["title"], f'{len(t["lessons"])} ders') for i, t in enumerate(TRACKS))
+    main = ('<section id="ozet" class="hero"><h1>Açık eğitim: yol haritası</h1>\n'
+            '<p>Veri platformu ve LLMOps için sıralı bir yol (1–5) ve bağımsız beş yol (A–E). Algoritma ve yol dersleri tarayıcıda çalışır; '
+            'sistemleri kendi bilgisayarında Docker ile kurar, bozar ve onarırsın. İlerleme yalnız bu tarayıcıda saklanır, üyelik yok.</p>\n'
             '<div class="progress total"><b><i></i></b><span></span></div>\n'
-            '<div class="chips">' + "".join(f'<a class="chip" href="#{t["id"]}">{t["title"]}</a>' for t in TRACKS) + '</div>'
-            f'<div class="chips"><a class="chip" href="#veri">Veri platformu ve LLMOps</a><a class="chip" href="algoritmalar.html">Algoritma laboratuvarı</a>'
+            f'<div class="label">Veri platformu ve LLMOps · sırayla</div><div class="paths">{area_paths}</div>\n'
+            f'<div class="label">Bağımsız yollar</div><div class="paths">{track_paths}</div>\n'
+            '<div class="chips"><a class="chip" href="algoritmalar.html">Algoritma laboratuvarı</a>'
             f'<a class="chip" href="{REPO}">GitHub deposu</a><a class="chip" href="{STATUS_PAGE}">Sunucudaki lab durumu</a></div>\n'
             '<p><small>Gün adımları için Docker ve temel terminal bilgisi yeterli. 8. gün NVIDIA GPU ister.</small></p></section>\n' + stages + track_stages())
     nav = ('<a class="brand" href="index.html">Açık eğitim</a><a href="algoritmalar.html">Algoritma laboratuvarı</a><b>Veri ve LLMOps</b>'
@@ -238,24 +273,24 @@ def build():
                  f'<a class="chip" href="{REPO}/tree/main/{FOLDERS[n - 1]}">Lab dosyaları</a>'
                  f'<a class="chip" href="{STATUS_PAGE}">Lab durumu</a></div>')
         area = area_of(n)
-        chips = chips.replace('<div class="chips">', f'<div class="chips"><a class="chip" href="index.html#{area["id"]}">Alan: {area["title"]}</a>'
+        chips = chips.replace('<div class="chips">', '<div class="chips">'
                               + "".join(f'<a class="chip" href="algoritmalar.html#{k}">Algoritma: {t}</a>' for k, t in area["algos"]))
         description = first_paragraph(body)
         body = body.replace("</section>", chips + done_button(f"gun{n}", "Bu günü tamamladım") + "</section>", 1)
+        body = add_crumb(body, (area["title"], f"index.html#{area['id']}"), (f"Gün {n} / {len(DAYS)}", None))
         body = body.replace('<section id="ekran">', player + '<section id="ekran">')
         body = body.replace('<section id="soru">', cases + '<section id="soru">')
         titles = dict(re.findall(r'<section id="(\w+)"><h2>(.*?)</h2>', body))
         titles.update(istek="İstek akışı", vaka="Vakalar ve çözümler")
         links = lambda keys: "".join(f'<a href="#{k}">{titles[k]}</a>' for k in keys)
         steps = [i for i in ids if i == "hazirlik" or re.fullmatch(r"a\d+", i)]
-        nav = (day_links(ready, n) + "<b>Anla</b>" + links(["kavram", "sistem", "akis", "istek", "ekran", "sim"])
-               + "<b>Yap</b>" + links(steps + ["sorun"]) + "<b>Sına</b>" + links(["vaka", "soru"]))
-        pager = ('<div class="pager">'
-                 + (f'<a class="btn ghost" href="{page_name(n - 1)}">‹ {n - 1}. {DAYS[n - 2]}</a>' if n > 1
-                    else '<a class="btn ghost" href="index.html">‹ Ana sayfa</a>')
-                 + (f'<a class="btn" href="{page_name(n + 1)}">{n + 1}. {DAYS[n]} ›</a>' if n < len(ready) else "")
-                 + "</div>")
-        write_page(page_name(n), f"Gün {n}: {DAYS[n - 1]}", description, nav, body + pager)
+        on_page = toc("<b>Anla</b>" + links(["kavram", "sistem", "akis", "istek", "ekran", "sim"])
+                      + "<b>Yap</b>" + links(steps + ["sorun"]) + "<b>Sına</b>" + links(["vaka", "soru"]))
+        nav = day_links(ready, n, on_page)
+        body += pager(("‹ Önceki gün", f"{n - 1}. {DAYS[n - 2]}", page_name(n - 1)) if n > 1
+                      else ("‹ Başlangıç", "Yol haritası", "index.html"),
+                      ("Sonraki gün ›", f"{n + 1}. {DAYS[n]}", page_name(n + 1)) if n < len(ready) else None)
+        write_page(page_name(n), f"Gün {n}: {DAYS[n - 1]}", description, nav, body)
     home(ready)
     algorithms()
     lessons()

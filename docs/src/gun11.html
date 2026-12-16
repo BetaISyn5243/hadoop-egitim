@@ -1,17 +1,29 @@
 <section id="ozet"><h1>11. gün: Kubernetes ve Nexus</h1>
-<p>İmajı özel registry'ye gönder, Kubernetes'e kur, güncelle, boz, geri al.</p>
-<div class="card">OpenShift bu lab'da <b>kurulmadı ve denenmedi</b> (hesap ya da güçlü bir makine ister). Burada K3s kullanılır; farklar aşağıda.</div></section>
-<section id="kavram"><h2>Kim ne yapar: apartman yönetimi gibi</h2>
-<table><tr><th>Kavram</th><th>Apartmanda</th><th>Gerçekte</th></tr><tr><td>Nexus</td><td>Depo</td><td>İmaj ve paketlerin şirket içi kaynağı.</td></tr><tr><td>Pod</td><td>Daire</td><td>Çalışan container(lar).</td></tr><tr><td>Deployment</td><td>Yönetici</td><td>İstenen sayıda pod'u ayakta tutar, günceller.</td></tr><tr><td>Service</td><td>Kapı zili</td><td>Pod'lar değişse de sabit adres.</td></tr><tr><td>Readiness probe</td><td>"Taşındım" bildirimi</td><td>Hazır olmayan pod trafik almaz.</td></tr><tr><td>Secret</td><td>Anahtar</td><td>Registry parolası gibi bilgiler.</td></tr></table><h3>OpenShift farkları (okuma)</h3><table><tr><th>Konu</th><th>OpenShift</th></tr><tr><td>Project</td><td>Namespace'in yetki eklenmiş hali.</td></tr><tr><td>Route</td><td>Dışarıdan erişim nesnesi (Ingress benzeri).</td></tr><tr><td>SCC</td><td>Container'ın neye izni olduğunu sıkı tutar; root çalışan imaj çoğunlukla reddedilir.</td></tr><tr><td>oc</td><td>kubectl'i kapsayan komut satırı aracı.</td></tr></table></section>
+<div class="lead"><p>Bir imajı özel registry'ye gönderecek, Kubernetes'e kuracak, güncelleyecek, bozuk sürümü teşhis edip geri alacaksın.</p></div>
+<p>Kapalı ağlarda imajlar internetten değil şirket içi depodan gelir; yayın sorunlarının çoğu da pod durumundan okunur.</p>
+<div class="callout warn">OpenShift bu lab'da <b>kurulmadı ve denenmedi</b> (hesap ya da güçlü bir makine ister). Burada K3s kullanılır; farklar aşağıda.</div></section>
+<section id="kavram"><h2>Kavramlar</h2>
+<table><tr><th>Kavram</th><th>Görevi</th></tr>
+<tr><td>Nexus</td><td>İmaj ve paketlerin şirket içi deposu.</td></tr>
+<tr><td>Pod</td><td>Birlikte çalışan bir ya da birkaç container; Kubernetes'in en küçük çalışma birimi.</td></tr>
+<tr><td>Deployment</td><td>İstenen sayıda pod'u ReplicaSet üzerinden ayakta tutar, sürüm geçişini yönetir.</td></tr>
+<tr><td>Service</td><td>Pod'lar değişse de sabit kalan ad ve adres; yalnız hazır pod'lara trafik yollar.</td></tr>
+<tr><td>Readiness probe</td><td>Pod'un trafik almaya hazır olup olmadığını denetler.</td></tr>
+<tr><td>Secret</td><td>Registry parolası gibi bilgiler. Varsayılan olarak yalnız base64 kodludur; erişimi RBAC ile sınırla.</td></tr></table>
+<h3>OpenShift farkları (okuma)</h3>
+<table><tr><th>Konu</th><th>OpenShift</th></tr>
+<tr><td>Project</td><td>Namespace'in üzerine yetki ve proje açma akışı eklenmiş hali.</td></tr>
+<tr><td>Route</td><td>Dışarıdan erişim nesnesi (Ingress benzeri).</td></tr>
+<tr><td>SCC</td><td>Container'ın neye izinli olduğunu belirler. Varsayılan <code>restricted-v2</code>, container'ı projeye ayrılan aralıktan bir UID ile çalıştırır; root yetkisi bekleyen imaj çalışırken izin hatası verir.</td></tr>
+<tr><td>oc</td><td>kubectl komutlarını da içeren komut satırı aracı.</td></tr></table></section>
 <section id="sistem"><h2>Kurduğumuz sistem</h2>
-<div class="card" style="text-align:center">
-<div><div class="node">Nexus<br><small>localhost:8091</small></div></div>
-<div style="color:var(--mut)">↕ imaj gönder, imaj çek ↕</div>
-<div><div class="node">K3s (tek düğüm)</div><div class="node">Pod 1</div><div class="node">Pod 2</div></div></div>
-</section>
+<figure class="fig"><svg viewBox="0 0 720 235" role="img" aria-label="İmaj geliştirme makinesinden Nexus'a gönderilir, K3s Nexus'tan çeker ve iki pod çalıştırır"><defs><marker id="g11a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-box" x="10" y="20" width="150" height="55" rx="8"/><text class="f-txt" x="85" y="44" text-anchor="middle">senin makinen</text><text class="f-mut" x="85" y="60" text-anchor="middle">docker build</text><rect class="f-hi" x="350" y="20" width="180" height="55" rx="8"/><text class="f-txt" x="440" y="44" text-anchor="middle">Nexus</text><text class="f-mut" x="440" y="60" text-anchor="middle">lab-docker</text><path class="f-line" d="M160 47H348" marker-end="url(#g11a)"/><text class="f-mut" x="255" y="39" text-anchor="middle">push localhost:8085</text><rect class="f-box" x="250" y="125" width="460" height="100" rx="10"/><text class="f-txt" x="266" y="147" text-anchor="start">K3s</text><path class="f-line" d="M440 125V77" marker-end="url(#g11a)"/><text class="f-mut" x="450" y="105" text-anchor="start">pull nexus:8082 (secret ile)</text><rect class="f-box" x="270" y="160" width="150" height="46" rx="8"/><text class="f-txt" x="345" y="179.5" text-anchor="middle">Service</text><text class="f-mut" x="345" y="195.5" text-anchor="middle">api:80</text><rect class="f-box" x="550" y="134" width="145" height="38" rx="8"/><text class="f-txt" x="622.5" y="157.5" text-anchor="middle">pod :8000</text><rect class="f-box" x="550" y="180" width="145" height="38" rx="8"/><text class="f-txt" x="622.5" y="203.5" text-anchor="middle">pod :8000</text><path class="f-line" d="M420 175L548 153" marker-end="url(#g11a)"/><path class="f-line" d="M420 190L548 199" marker-end="url(#g11a)"/></svg><figcaption>Aynı depo iki adla görünür: makinenden localhost:8085, K3s'in içinden nexus:8082.</figcaption></figure></section>
 <section id="akis"><h2>Bir sürüm nasıl yayınlanır</h2>
-<div class="grid"><div class="card"><h3>1. Build</h3><code>docker build</code></div><div class="card"><h3>2. Push</h3>Nexus'taki <code>lab-docker</code> deposuna.</div><div class="card"><h3>3. Deploy</h3>K3s imajı secret ile çeker.</div><div class="card"><h3>4. Rolling update</h3>Yeni pod hazır olmadan eskisi kapanmaz.</div></div>
-</section>
+<ol><li><code>docker build</code> ile imaj üretilir.</li>
+<li>İmaj Nexus'taki <code>lab-docker</code> deposuna gönderilir.</li>
+<li>Deployment'taki imaj etiketi değişir; K3s imajı secret ile çeker.</li>
+<li>Rolling update: yeni pod Ready olmadan eskisi kapatılmaz.</li></ol>
+<figure class="fig"><svg viewBox="0 0 720 175" role="img" aria-label="maxSurge 1 ve maxUnavailable 0 ile iki pod'lu rolling update adımları"><text class="f-txt" x="85" y="20" text-anchor="middle">1. başlangıç</text><text class="f-txt" x="268" y="20" text-anchor="middle">2. ek pod</text><text class="f-txt" x="452" y="20" text-anchor="middle">3. sıradaki pod</text><text class="f-txt" x="635" y="20" text-anchor="middle">4. bitti</text><rect class="f-box" x="10" y="35" width="150" height="34" rx="8"/><text class="f-txt" x="85" y="56.5" text-anchor="middle">v1</text><rect class="f-box" x="10" y="77" width="150" height="34" rx="8"/><text class="f-txt" x="85" y="98.5" text-anchor="middle">v1</text><rect class="f-box" x="193" y="35" width="150" height="34" rx="8"/><text class="f-txt" x="268" y="56.5" text-anchor="middle">v1</text><rect class="f-box" x="193" y="77" width="150" height="34" rx="8"/><text class="f-txt" x="268" y="98.5" text-anchor="middle">v1</text><rect class="f-box" x="193" y="119" width="150" height="34" rx="8"/><text class="f-warn" x="268" y="140.5" text-anchor="middle">v2 · hazır değil</text><rect class="f-box" x="377" y="35" width="150" height="34" rx="8"/><text class="f-txt" x="452" y="56.5" text-anchor="middle">v1</text><rect class="f-hi" x="377" y="77" width="150" height="34" rx="8"/><text class="f-acc" x="452" y="98.5" text-anchor="middle">v2 · Ready</text><rect class="f-box" x="377" y="119" width="150" height="34" rx="8"/><text class="f-warn" x="452" y="140.5" text-anchor="middle">v2 · hazır değil</text><rect class="f-hi" x="560" y="35" width="150" height="34" rx="8"/><text class="f-acc" x="635" y="56.5" text-anchor="middle">v2 · Ready</text><rect class="f-hi" x="560" y="77" width="150" height="34" rx="8"/><text class="f-acc" x="635" y="98.5" text-anchor="middle">v2 · Ready</text></svg><figcaption>maxSurge: 1 en fazla bir fazla pod açar; maxUnavailable: 0 hazır pod sayısını 2'nin altına indirmez. İmaj çekilemezse güncelleme 2. adımda bekler.</figcaption></figure></section>
 <section id="ekran"><h2>Arayüzler</h2>
 <h3>Nexus deposu</h3><p>Gönderilen imajlar <code>v2/lab</code> altında.</p><img src="img/nexus.png" alt="Nexus deposu">
 </section>
@@ -46,16 +58,19 @@ docker compose exec k3s kubectl rollout undo deploy/api</code></pre>
 <section id="a3"><h2>3. Pod sil, ölçekle</h2>
 <pre><code>docker compose exec k3s kubectl delete pod -l app=api
 docker compose exec k3s kubectl get pods -w</code></pre>
-<p>Deployment yenilerini açar. Çıkmak için Ctrl+C.</p>
+<p>Deployment eksik pod'ları yeniden açar. Çıkmak için Ctrl+C.</p>
+<div class="callout warn">Bu komut bütün pod'ları aynı anda siler; kısa bir kesinti olabilir. <code>maxUnavailable</code> yalnız rolling update'i sınırlar, elle silmeyi değil. Komutun yaklaşık 30 saniye beklemesi de beklenir: <code>app.py</code> container'da PID 1'dir ve SIGTERM'i işlemez, süre dolunca SIGKILL gelir.</div>
 <pre><code>docker compose exec k3s kubectl scale deploy/api --replicas=4
-docker compose exec k3s kubectl get pods</code></pre>
-</section>
-<section id="a4"><h2>4. Geçiş anındaki sürpriz</h2>
-<p>İlk denememizde güncelleme "tamamlandı" dedikten hemen sonraki istek hâlâ v1'den cevap aldı: kapanmakta olan pod kısa süre trafik alabilir. Üretimde <code>preStop</code> beklemesi ve düzgün kapanış bunun için kullanılır.</p>
-<pre><code>docker compose down -v</code></pre>
-</section>
+docker compose exec k3s kubectl get pods</code></pre></section>
+<section id="a4"><h2>4. Geçiş anında eski sürüm</h2>
+<p>İlk denememizde güncelleme "tamamlandı" dedikten hemen sonraki istek hâlâ v1'den cevap aldı. Kapanan pod'un Service'ten çıkarılması her düğüme anında yansımaz; süreç de henüz çalışıyorsa kısa süre trafik alabilir. Üretimde <code>preStop</code> beklemesi ve düzgün kapanış bunun için kullanılır.</p>
+<pre><code>docker compose down -v</code></pre></section>
 <section id="sorun"><h2>Sorun çıkarsa</h2>
-<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td><code>ImagePullBackOff</code></td><td>İmaj adı, etiket, secret: <code>kubectl describe pod</code></td></tr><tr><td>Nexus geç açılıyor</td><td>İki dakika normaldir: <code>docker compose logs -f nexus</code></td></tr><tr><td><code>docker login</code> başarısız</td><td>Parola <code>nexus_setup.py</code> içinde; depo portu 8085.</td></tr></table></section>
+<table><tr><th>Belirti</th><th>Neden ve kontrol</th></tr>
+<tr><td><code>ImagePullBackOff</code></td><td>İmaj adı, etiket, secret ya da registry erişimi: <code>kubectl describe pod</code> çıktısındaki Events.</td></tr>
+<tr><td>Pod <code>Running</code> ama <code>0/1</code></td><td>Readiness probe geçmiyor: port ve yolu <code>describe</code> ile, uygulama hatasını <code>logs</code> ile kontrol et.</td></tr>
+<tr><td>Nexus geç açılıyor</td><td>İki dakika normaldir: <code>docker compose logs -f nexus</code></td></tr>
+<tr><td><code>docker login</code> başarısız</td><td>Parola <code>nexus_setup.py</code> içinde; makinenden depo portu 8085.</td></tr></table></section>
 <section id="soru"><h2>Kendini sına</h2>
 <p>Önce kendin cevapla, sonra aç.</p>
-<details><summary>Liveness ile readiness farkı?</summary>Liveness başarısızsa container yeniden başlatılır; readiness başarısızsa yalnız trafik kesilir.</details><details><summary>Rollout takıldı, ne yaparsın?</summary><code>get pods</code>, <code>describe</code>, <code>logs</code>; sonra <code>rollout undo</code>.</details><details><summary>requests ile limits farkı?</summary>requests zamanlama için ayrılan pay; limits üst sınır. Bellek sınırı aşılınca OOMKilled olur.</details><details><summary>Şirket neden Nexus kullanır?</summary>İnternete bağımlılığı azaltır, erişimi ve sürümleri denetler, imaj ve paketleri saklar.</details></section>
+<details><summary>Liveness ile readiness farkı nedir?</summary>Liveness başarısızsa container yeniden başlatılır; readiness başarısızsa pod yalnız trafikten çıkarılır.</details><details><summary>Rollout takıldı, ne yaparsın?</summary><code>get pods</code>, <code>describe</code>, <code>logs</code>; etki varsa ya da neden hemen çözülmüyorsa <code>rollout undo</code>.</details><details><summary>requests ile limits farkı nedir?</summary>requests zamanlayıcının düğüm seçerken ayırdığı pay; limits üst sınır. Bellek sınırı aşılınca container OOMKilled olur, CPU sınırı aşılınca yavaşlatılır.</details><details><summary>Şirket neden Nexus kullanır?</summary>İnternete bağımlılığı azaltır, erişimi ve sürümleri denetler, imaj ve paketleri saklar.</details></section>

@@ -1,29 +1,43 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
 <title>Gün 4: Kafka | Açık eğitim</title>
-<meta name="description" content="Üç broker&#x27;lı bir küme kur, mesaj üret ve tüket, gecikmeyi (lag) izle, broker düşür.">
+<meta name="description" content="Üç broker&#x27;lı bir küme kurar, mesaj üretip tüketir, gecikmeyi (lag) ölçer ve broker düşürürsün.">
 <link rel="canonical" href="https://egitim.batuhanturgut.com/gun4.html">
 <meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
 <meta property="og:title" content="Gün 4: Kafka | Açık eğitim">
-<meta property="og:description" content="Üç broker&#x27;lı bir küme kur, mesaj üret ve tüket, gecikmeyi (lag) izle, broker düşür.">
+<meta property="og:description" content="Üç broker&#x27;lı bir küme kurar, mesaj üretip tüketir, gecikmeyi (lag) ölçer ve broker düşürürsün.">
 <meta property="og:url" content="https://egitim.batuhanturgut.com/gun4.html"><meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Gün 4: Kafka", "description": "Üç broker'lı bir küme kur, mesaj üret ve tüket, gecikmeyi (lag) izle, broker düşür.", "url": "https://egitim.batuhanturgut.com/gun4.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Gün 4: Kafka", "description": "Üç broker'lı bir küme kurar, mesaj üretip tüketir, gecikmeyi (lag) ölçer ve broker düşürürsün.", "url": "https://egitim.batuhanturgut.com/gun4.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
-<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><a href="algoritmalar.html">Algoritma laboratuvarı</a><b>Veri platformu</b><a href="gun1.html" data-done-mark="gun1">1. HDFS ve YARN</a><a href="gun2.html" data-done-mark="gun2">2. Hive ve Trino</a><a href="gun3.html" data-done-mark="gun3">3. Spark</a><b>Akan veri ve orkestrasyon</b><a href="gun4.html" data-done-mark="gun4" class='here'>4. Kafka</a><a href="gun5.html" data-done-mark="gun5">5. Streaming ve NiFi</a><a href="gun6.html" data-done-mark="gun6">6. Airflow</a><b>Yapay zekâ altyapısı</b><a href="gun7.html" data-done-mark="gun7">7. Milvus</a><a href="gun8.html" data-done-mark="gun8">8. GPU ve model sunumu</a><b>LLMOps</b><a href="gun9.html" data-done-mark="gun9">9. Prometheus ve Grafana</a><a href="gun10.html" data-done-mark="gun10">10. LLMOps</a><b>Kubernetes ve operasyon</b><a href="gun11.html" data-done-mark="gun11">11. Kubernetes ve Nexus</a><a href="gun12.html" data-done-mark="gun12">12. Olay yönetimi</a><b>Anla</b><a href="#kavram">Kim ne yapar: postane gibi düşün</a><a href="#sistem">Kurduğumuz sistem</a><a href="#akis">Bir mesaja ne olur</a><a href="#istek">İstek akışı</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Aç ve doğrula</a><a href="#a2">2. Lag oluştur</a><a href="#a3">3. İkinci consumer (rebalance)</a><a href="#a4">4. Bir broker düşür</a><a href="#a5">5. İkinci broker'ı da düşür</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#vaka">Vakalar ve çözümler</a><a href="#soru">Kendini sına</a></nav>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><a href="algoritmalar.html">Algoritma laboratuvarı</a><div class="toc"><b>Anla</b><a href="#kavram">Kim ne yapar</a><a href="#sistem">Kurduğumuz sistem</a><a href="#akis">Bir mesaja ne olur</a><a href="#istek">İstek akışı</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Aç ve doğrula</a><a href="#a2">2. Lag oluştur</a><a href="#a3">3. İkinci consumer (rebalance)</a><a href="#a4">4. Bir broker düşür</a><a href="#a5">5. İkinci broker'ı da düşür</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#vaka">Vakalar ve çözümler</a><a href="#soru">Kendini sına</a></div><b>Veri platformu</b><a href="gun1.html" data-done-mark="gun1">1. HDFS ve YARN</a><a href="gun2.html" data-done-mark="gun2">2. Hive ve Trino</a><a href="gun3.html" data-done-mark="gun3">3. Spark</a><b>Akan veri ve orkestrasyon</b><a href="gun4.html" data-done-mark="gun4" class='here'>4. Kafka</a><a href="gun5.html" data-done-mark="gun5">5. Streaming ve NiFi</a><a href="gun6.html" data-done-mark="gun6">6. Airflow</a><b>Yapay zekâ altyapısı</b><a href="gun7.html" data-done-mark="gun7">7. Milvus</a><a href="gun8.html" data-done-mark="gun8">8. GPU ve model sunumu</a><b>LLMOps</b><a href="gun9.html" data-done-mark="gun9">9. Prometheus ve Grafana</a><a href="gun10.html" data-done-mark="gun10">10. LLMOps</a><b>Kubernetes ve operasyon</b><a href="gun11.html" data-done-mark="gun11">11. Kubernetes ve Nexus</a><a href="gun12.html" data-done-mark="gun12">12. Olay yönetimi</a></nav>
 <main>
-<section id="ozet"><h1>4. gün: Kafka</h1>
-<p>Üç broker'lı bir küme kur, mesaj üret ve tüket, gecikmeyi (lag) izle, broker düşür.</p>
-<div class="card">Bu gün HDFS kullanmaz; kendi başına çalışır.</div><div class="chips"><a class="chip" href="index.html#akis">Alan: Akan veri ve orkestrasyon</a><a class="chip" href="algoritmalar.html#partition">Algoritma: Partition ve consumer group</a><a class="chip" href="algoritmalar.html#dag">Algoritma: DAG zamanlama</a><a class="chip" href="#istek">İstek akışı</a><a class="chip" href="#vaka">Vakalar</a><a class="chip" href="https://github.com/BetaISyn5243/hadoop-egitim/tree/main/day04-kafka">Lab dosyaları</a><a class="chip" href="https://lab.batuhanturgut.com">Lab durumu</a></div><button type="button" class="done ghost" data-done="gun4" aria-pressed="false">Bu günü tamamladım</button></section>
-<section id="kavram"><h2>Kim ne yapar: postane gibi düşün</h2>
-<table><tr><th>Kavram</th><th>Postanede</th><th>Gerçekte</th></tr><tr><td>Topic</td><td>Posta kutusu türü</td><td>Mesajların adlandırılmış akışı.</td></tr><tr><td>Partition</td><td>Sıralı raf</td><td>Sıra yalnız partition içinde korunur.</td></tr><tr><td>Offset</td><td>Raftaki sıra numarası</td><td>Tüketicinin nerede kaldığı.</td></tr><tr><td>Broker</td><td>Şube</td><td>Partition'ları tutan sunucu.</td></tr><tr><td>Consumer group</td><td>Aynı işi yapan ekip</td><td>Partition'lar üyelere paylaştırılır.</td></tr><tr><td>ISR</td><td>Güncel yedekler</td><td>Liderle senkron kopyalar.</td></tr></table></section>
+<section id="ozet"><div class="crumb"><a href="index.html#akis">Akan veri ve orkestrasyon</a><span>Gün 4 / 12</span></div><h1>4. gün: Kafka</h1>
+<div class="lead"><p>Üç broker'lı bir küme kurar, mesaj üretip tüketir, gecikmeyi (lag) ölçer ve broker düşürürsün.</p><p>Operasyonda iki soru sürekli gelir: tüketiciler neden geride kalıyor ve kaç broker kaybında yazma durur?</p></div>
+<div class="card">Bu gün HDFS kullanmaz; kendi başına çalışır.</div><div class="chips"><a class="chip" href="algoritmalar.html#partition">Algoritma: Partition ve consumer group</a><a class="chip" href="algoritmalar.html#dag">Algoritma: DAG zamanlama</a><a class="chip" href="#istek">İstek akışı</a><a class="chip" href="#vaka">Vakalar</a><a class="chip" href="https://github.com/BetaISyn5243/hadoop-egitim/tree/main/day04-kafka">Lab dosyaları</a><a class="chip" href="https://lab.batuhanturgut.com">Lab durumu</a></div><button type="button" class="done ghost" data-done="gun4" aria-pressed="false">Bu günü tamamladım</button></section>
+<section id="kavram"><h2>Kim ne yapar</h2>
+<p>Kafka, sona ekleme yapılan bir log'dur: producer mesaj ekler, consumer kendi hızında okur. Okunan mesaj silinmez; saklama süresi dolana kadar kalır.</p>
+<table><tr><th>Kavram</th><th>Anlamı</th></tr><tr><td>Topic</td><td>Mesajların adlandırılmış akışı.</td></tr><tr><td>Partition</td><td>Topic'in sıralı parçası. Sıra yalnız partition içinde korunur.</td></tr><tr><td>Offset</td><td>Mesajın partition içindeki sıra numarası. Consumer group kaldığı yeri offset olarak kaydeder.</td></tr><tr><td>Broker</td><td>Partition'ları tutan sunucu.</td></tr><tr><td>Consumer group</td><td>Partition'ları aralarında paylaşan consumer'lar.</td></tr><tr><td>ISR</td><td>Liderle senkron olan kopyalar (lider dahil).</td></tr></table></section>
 <section id="sistem"><h2>Kurduğumuz sistem</h2>
-<div class="card" style="text-align:center">
-<div><div class="node">app (Python producer/consumer)</div><div class="node">Kafka UI<br><small>localhost:8082</small></div></div>
-<div style="color:var(--mut)">↕ üret, tüket, izle ↕</div>
-<div><div class="node">Broker 1</div><div class="node">Broker 2</div><div class="node">Broker 3</div></div></div>
+<p>Üç broker KRaft modunda çalışır (ZooKeeper yok); her biri aynı zamanda controller'dır. <code>app</code> container'ında Python producer ve consumer vardır, Kafka UI <code>localhost:8082</code> adresindedir.</p>
+<figure class="fig"><svg viewBox="0 0 720 130" role="img" aria-label="Üç partition'ın liderleri ve kopyaları üç broker'a dağılır">
+<rect class="f-box" x="20" y="10" width="200" height="110" rx="8"/>
+<text class="f-txt" x="120" y="32" text-anchor="middle">Broker 1</text>
+<rect class="f-hi" x="29" y="48" width="56" height="56" rx="8"/><text class="f-txt" x="57" y="73" text-anchor="middle">P0</text><text class="f-mut" x="57" y="91" text-anchor="middle">lider</text>
+<rect class="f-box" x="92" y="48" width="56" height="56" rx="8"/><text class="f-txt" x="120" y="73" text-anchor="middle">P1</text><text class="f-mut" x="120" y="91" text-anchor="middle">kopya</text>
+<rect class="f-box" x="155" y="48" width="56" height="56" rx="8"/><text class="f-txt" x="183" y="73" text-anchor="middle">P2</text><text class="f-mut" x="183" y="91" text-anchor="middle">kopya</text>
+<rect class="f-box" x="260" y="10" width="200" height="110" rx="8"/>
+<text class="f-txt" x="360" y="32" text-anchor="middle">Broker 2</text>
+<rect class="f-box" x="269" y="48" width="56" height="56" rx="8"/><text class="f-txt" x="297" y="73" text-anchor="middle">P0</text><text class="f-mut" x="297" y="91" text-anchor="middle">kopya</text>
+<rect class="f-hi" x="332" y="48" width="56" height="56" rx="8"/><text class="f-txt" x="360" y="73" text-anchor="middle">P1</text><text class="f-mut" x="360" y="91" text-anchor="middle">lider</text>
+<rect class="f-box" x="395" y="48" width="56" height="56" rx="8"/><text class="f-txt" x="423" y="73" text-anchor="middle">P2</text><text class="f-mut" x="423" y="91" text-anchor="middle">kopya</text>
+<rect class="f-box" x="500" y="10" width="200" height="110" rx="8"/>
+<text class="f-txt" x="600" y="32" text-anchor="middle">Broker 3</text>
+<rect class="f-box" x="509" y="48" width="56" height="56" rx="8"/><text class="f-txt" x="537" y="73" text-anchor="middle">P0</text><text class="f-mut" x="537" y="91" text-anchor="middle">kopya</text>
+<rect class="f-box" x="572" y="48" width="56" height="56" rx="8"/><text class="f-txt" x="600" y="73" text-anchor="middle">P1</text><text class="f-mut" x="600" y="91" text-anchor="middle">kopya</text>
+<rect class="f-hi" x="635" y="48" width="56" height="56" rx="8"/><text class="f-txt" x="663" y="73" text-anchor="middle">P2</text><text class="f-mut" x="663" y="91" text-anchor="middle">lider</text></svg><figcaption>Temsili dağılım: 3 partition, replication 3. Producer ve consumer lidere bağlanır; diğer broker'lar liderden kopyalar.</figcaption></figure>
 </section>
 <section id="akis"><h2>Bir mesaja ne olur</h2>
-<div class="grid"><div class="card"><h3>1. Anahtar</h3>Şehir adı partition'ı belirler.</div><div class="card"><h3>2. Kopyala</h3>Lider yazar, diğer iki broker kopyalar.</div><div class="card"><h3>3. Onay</h3><code>acks=all</code>: ISR yazınca onay gelir.</div><div class="card"><h3>4. Tüket</h3>Consumer işler, sonra offset kaydeder (at-least-once).</div></div>
+<div class="grid"><div class="card"><h3>1. Anahtar</h3>Anahtar (şehir adı) partition'ı belirler; aynı şehir hep aynı partition'a gider.</div><div class="card"><h3>2. Kopyala</h3>Lider yazar, diğer iki broker liderden çeker.</div><div class="card"><h3>3. Onay</h3><code>acks=all</code>: ISR'deki tüm kopyalar yazınca onay gelir.</div><div class="card"><h3>4. Tüket</h3>Consumer mesajı işler, sonra offset kaydeder (at-least-once).</div></div>
 </section>
 <section id="istek"><h2>İstek nasıl gidip geliyor</h2>
 <p>Bir durum seç, “Oynat”a bas ya da adım adım ilerle. Kırmızı ok: başarısız çağrı.</p>
@@ -33,10 +47,10 @@
 <h3>Consumer group</h3><p>Durum STABLE, toplam lag 0.</p><img src="img/kafka-group.png" width="1300" height="800" loading="lazy" decoding="async" alt="Consumer group">
 </section>
 <section id="sim"><h2>Arıza simülatörü</h2>
-<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<p>Kutuya tıklayınca broker kapanır ya da açılır. Bu bir model; aynı arızayı adımlarda gerçek kümede üretirsin.</p>
 <div data-sim="kafka"></div></section>
 <section id="hazirlik"><h2>Hazırlık</h2>
-<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<p>Docker çalışıyor olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
 <pre><code>git pull
 cd day04-kafka</code></pre>
 <p>İlk açılışta yaklaşık 1 GB imaj iner.</p>
@@ -46,11 +60,30 @@ cd day04-kafka</code></pre>
 <p>Beklenen: üç partition, <code>sent=3000 failed=0</code> ve sonunda her partition için <code>LAG 0</code>.</p>
 </section>
 <section id="a2"><h2>2. Lag oluştur</h2>
-<p>Consumer'ı durdur, mesaj bas, gecikmeyi oku.</p>
+<p><code>app</code> container'ını yeniden başlatınca çalışan consumer durur. Ardından mesaj üret ve gecikmeyi oku.</p>
 <pre><code>docker compose restart app
 docker compose exec app python producer.py 6000
 docker compose exec kafka-1 /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka-1:9092 --describe --group faturalama</code></pre>
-<p>LAG sütunu toplam 6000 olur: üretilen ile işlenen arasındaki fark.</p>
+<p>LAG sütununun toplamı 6000 olur: üretilen ile işlenen arasındaki fark.</p>
+<figure class="fig"><svg viewBox="0 0 720 140" role="img" aria-label="Lag, partition sonu ile grubun kaydettiği offset arasındaki farktır"><defs><marker id="g4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="f-box" x="80" y="50" width="44" height="34" rx="4"/>
+<rect class="f-box" x="128" y="50" width="44" height="34" rx="4"/>
+<rect class="f-box" x="176" y="50" width="44" height="34" rx="4"/>
+<rect class="f-box" x="224" y="50" width="44" height="34" rx="4"/>
+<rect class="f-box" x="272" y="50" width="44" height="34" rx="4"/>
+<rect class="f-box" x="320" y="50" width="44" height="34" rx="4"/>
+<rect class="f-box" x="368" y="50" width="44" height="34" rx="4"/>
+<rect class="f-hi" x="416" y="50" width="44" height="34" rx="4"/>
+<rect class="f-hi" x="464" y="50" width="44" height="34" rx="4"/>
+<rect class="f-hi" x="512" y="50" width="44" height="34" rx="4"/>
+<rect class="f-hi" x="560" y="50" width="44" height="34" rx="4"/>
+<rect class="f-hi" x="608" y="50" width="44" height="34" rx="4"/>
+<text class="f-mut" x="246" y="36" text-anchor="middle">işlendi, offset kaydedildi</text>
+<text class="f-warn" x="534" y="36" text-anchor="middle">bekliyor: lag</text>
+<path class="f-line" d="M416 120L416 88" marker-end="url(#g4a)"/>
+<text class="f-txt" x="416" y="136" text-anchor="middle">committed offset</text>
+<path class="f-line" d="M656 120L656 88" marker-end="url(#g4a)"/>
+<text class="f-txt" x="656" y="136" text-anchor="middle">log end offset</text></svg><figcaption>Temsili tek partition. Lag = log end offset − committed offset; gruptaki toplam lag partition'ların toplamıdır.</figcaption></figure>
 </section>
 <section id="a3"><h2>3. İkinci consumer (rebalance)</h2>
 <pre><code>docker compose up -d --scale app=2
@@ -59,7 +92,7 @@ docker compose exec -d --index 2 app sh -c "python consumer.py &gt; /tmp/c.log"
 sleep 12
 docker compose exec --index 1 app grep partitions /tmp/c.log
 docker compose exec --index 2 app grep partitions /tmp/c.log</code></pre>
-<p>Partition'lar ikiye bölünür:</p>
+<p>Partition'lar iki consumer arasında paylaşılır. Her yeniden atamada yeni bir satır yazılır; güncel atama son satırdır.</p>
 <pre class="out">partitions=[2]
 partitions=[0, 1]</pre>
 <p>Sonra birini durdur:</p>
@@ -67,7 +100,7 @@ partitions=[0, 1]</pre>
 sleep 10
 docker compose exec --index 1 app grep partitions /tmp/c.log</code></pre>
 <pre class="out">partitions=[0, 1, 2]</pre>
-<p>3 partition olduğu için 3'ten fazla consumer boşta bekler.</p>
+<p>Bir partition grupta aynı anda tek consumer'a atanır; 3 partition'lı topic'te üçten fazla consumer boşta bekler.</p>
 </section>
 <section id="a4"><h2>4. Bir broker düşür</h2>
 <pre><code>docker compose stop kafka-3
@@ -76,14 +109,30 @@ docker compose exec kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server ka
 docker compose exec app python producer.py 300</code></pre>
 <pre class="out">Isr: 1,2
 sent=300 failed=0</pre>
-<p>Lideri düşen partition'a yeni lider seçilir, ISR küçülür, yazma sürer.</p>
+<p>Lideri düşen partition'a yeni lider seçilir, ISR küçülür, ISR hâlâ 2 olduğu için yazma sürer.</p>
 </section>
 <section id="a5"><h2>5. İkinci broker'ı da düşür</h2>
 <pre><code>docker compose stop kafka-2
 sleep 12
 docker compose exec app python producer.py 30</code></pre>
 <pre class="out">sent=0 failed=30 error=_MSG_TIMED_OUT</pre>
-<p>Tek kopya kaldı: <code>min.insync.replicas=2</code> sağlanmıyor. Üç düğümlü KRaft controller çoğunluğu da kayboldu.</p>
+<p>Tek kopya kaldı: <code>min.insync.replicas=2</code> sağlanamaz. Üç düğümlü KRaft controller çoğunluğu da kaybolduğu için küme metadata'sı (ISR, lider) güncellenemez; producer mesajı süre dolana kadar tekrar dener.</p>
+<figure class="fig"><svg viewBox="0 0 720 140" role="img" aria-label="Açık broker sayısına göre ISR, controller çoğunluğu ve yazma sonucu">
+<rect class="f-box" x="10" y="10" width="220" height="120" rx="8"/>
+<text class="f-txt" x="120" y="34" text-anchor="middle">3 broker açık</text>
+<text class="f-mut" x="120" y="62" text-anchor="middle">ISR 3</text>
+<text class="f-mut" x="120" y="84" text-anchor="middle">controller 3/3</text>
+<text class="f-acc" x="120" y="115" text-anchor="middle">yazma kabul</text>
+<rect class="f-box" x="250" y="10" width="220" height="120" rx="8"/>
+<text class="f-txt" x="360" y="34" text-anchor="middle">2 broker açık</text>
+<text class="f-mut" x="360" y="62" text-anchor="middle">ISR 2 (alt sınırda)</text>
+<text class="f-mut" x="360" y="84" text-anchor="middle">controller 2/3</text>
+<text class="f-warn" x="360" y="115" text-anchor="middle">yazma kabul</text>
+<rect class="f-box" x="490" y="10" width="220" height="120" rx="8"/>
+<text class="f-txt" x="600" y="34" text-anchor="middle">1 broker açık</text>
+<text class="f-mut" x="600" y="62" text-anchor="middle">min.insync.replicas=2 sağlanmaz</text>
+<text class="f-mut" x="600" y="84" text-anchor="middle">controller 1/3: çoğunluk yok</text>
+<text class="f-bad" x="600" y="115" text-anchor="middle">yazma başarısız</text></svg><figcaption>Bu lab'ın ayarı: replication 3, <code>min.insync.replicas=2</code>, <code>acks=all</code>, 3 controller.</figcaption></figure>
 <pre><code>docker compose start kafka-2 kafka-3
 sleep 30
 docker compose exec app python producer.py 300
@@ -93,11 +142,11 @@ docker compose down -v</code></pre>
 Isr: 1,2,3</pre>
 </section>
 <section id="sorun"><h2>Sorun çıkarsa</h2>
-<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td>Lag sürekli büyüyor</td><td>Consumer yaşıyor mu, işlem süresi, partition sayısı.</td></tr><tr><td>Sürekli rebalance</td><td>İşlem süresi <code>max.poll.interval.ms</code> değerini aşıyor olabilir.</td></tr><tr><td><code>_MSG_TIMED_OUT</code></td><td>ISR ve broker durumu: <code>--describe</code></td></tr></table></section>
+<table><tr><th>Belirti</th><th>Teşhis ve çözüm</th></tr><tr><td>Lag sürekli büyüyor</td><td><code>--describe --group</code> çıktısında lag tek partition'da mı, hepsinde mi? Sonra consumer'ın ayakta olup olmadığına, işlem süresine ve partition sayısına bak.</td></tr><tr><td>Sürekli rebalance</td><td>Consumer logunda gruptan çıkarılma mesajı ara; işlem süresi <code>max.poll.interval.ms</code> değerini aşıyor olabilir.</td></tr><tr><td><code>_MSG_TIMED_OUT</code></td><td>Broker'ların açık olup olmadığına ve <code>kafka-topics.sh --describe</code> çıktısındaki ISR'ye bak.</td></tr></table></section>
 <section id="vaka"><h2>Örnek vakalar ve çözümleri</h2>
 <div class="card case"><h3>Bir broker düştü</h3><dl><dt>Belirti</dt><dd>Describe çıktısında ISR eksik.</dd><dt>Neden</dt><dd>Bir broker kapalı.</dd><dt>Çözüm</dt><dd>Yazma sürer; broker&#x27;ı geri aç.</dd></dl><pre><code>docker compose up -d</code></pre></div><div class="card case"><h3>İki broker düştü</h3><dl><dt>Belirti</dt><dd>Producer _MSG_TIMED_OUT veriyor.</dd><dt>Neden</dt><dd>ISR alt sınırın altında ve controller çoğunluğu kayboldu.</dd><dt>Çözüm</dt><dd>Broker&#x27;ları aç. acks&#x27;i düşürmek çözüm değil, veri kaybı demek.</dd></dl><pre><code>docker compose up -d</code></pre></div><div class="card case"><h3>Lag büyüyor</h3><dl><dt>Belirti</dt><dd>LAG sütunu sürekli artıyor.</dd><dt>Neden</dt><dd>Consumer yetmiyor.</dd><dt>Çözüm</dt><dd>Aynı grupta consumer ekle; partition sayısından fazlası boş bekler.</dd></dl><pre><code>docker compose exec kafka-1 /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka-1:9092 --describe --all-groups</code></pre></div></section>
 <section id="soru"><h2>Kendini sına</h2>
-<p>Önce kendin cevapla, sonra aç.</p>
+<p>Cevabı açmadan önce kendin yanıtla.</p>
 <details><summary>Sıra nerede garanti edilir?</summary>Yalnız bir partition içinde.</details><details><summary>at-least-once ile at-most-once farkı?</summary>Offset'i işlemden sonra kaydedersen tekrar okuma olabilir; önce kaydedersen mesaj kaybolabilir.</details><details><summary>acks=all tek başına yeter mi?</summary>Hayır; <code>min.insync.replicas</code> ile birlikte anlamlıdır.</details><details><summary>Lag büyüyorsa ne yaparsın?</summary>Nedeni bul (hata, yavaşlık, dengesiz anahtar), consumer'ı partition sayısına kadar artır, gerekirse partition ekle (anahtar eşlemesi değişir).</details></section>
-<div class="pager"><a class="btn ghost" href="gun3.html">‹ 3. Spark</a><a class="btn" href="gun5.html">5. Streaming ve NiFi ›</a></div></main>
+<div class="pager"><a class="btn ghost" href="gun3.html"><small>‹ Önceki gün</small>3. Spark</a><a class="btn ghost" href="gun5.html"><small>Sonraki gün ›</small>5. Streaming ve NiFi</a></div></main>
 <script src="app.js"></script></body></html>

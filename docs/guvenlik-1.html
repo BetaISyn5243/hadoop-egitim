@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
 <title>Parolaları saklamak | Açık eğitim</title>
 <meta name="description" content="Hash, salt ve yavaş özet. Uygulama güvenliği yolu, ders 1.">
 <link rel="canonical" href="https://egitim.batuhanturgut.com/guvenlik-1.html">
@@ -9,32 +9,56 @@
 <meta property="og:url" content="https://egitim.batuhanturgut.com/guvenlik-1.html"><meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Parolaları saklamak", "description": "Hash, salt ve yavaş özet. Uygulama güvenliği yolu, ders 1.", "url": "https://egitim.batuhanturgut.com/guvenlik-1.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
-<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Uygulama güvenliği</b><a href="guvenlik-1.html" data-done-mark="guvenlik-1">1. Parolaları saklamak</a><a href="guvenlik-2.html" data-done-mark="guvenlik-2">2. SQL injection ve girdi doğrulama</a><a href="guvenlik-3.html" data-done-mark="guvenlik-3">3. Oturum ve token</a><a href="guvenlik-4.html" data-done-mark="guvenlik-4">4. XSS ve CSRF</a><a href="guvenlik-5.html" data-done-mark="guvenlik-5">5. Gizli bilgiler</a><a href="guvenlik-6.html" data-done-mark="guvenlik-6">6. Sunucuyu sıkılaştırmak</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>Uygulama güvenliği</b><a href="guvenlik-1.html" class="here" data-done-mark="guvenlik-1">1. Parolaları saklamak</a><a href="guvenlik-2.html" data-done-mark="guvenlik-2">2. SQL injection ve girdi doğrulama</a><a href="guvenlik-3.html" data-done-mark="guvenlik-3">3. Oturum ve token</a><a href="guvenlik-4.html" data-done-mark="guvenlik-4">4. XSS ve CSRF</a><a href="guvenlik-5.html" data-done-mark="guvenlik-5">5. Gizli bilgiler</a><a href="guvenlik-6.html" data-done-mark="guvenlik-6">6. Sunucuyu sıkılaştırmak</a></nav>
 <main>
-<section id="ozet"><h1>Parolaları saklamak</h1><p>Veritabanın bir gün sızarsa parolalar kolayca geri bulunmamalı. Bunun yolu parolayı hiç saklamamaktır.</p><div class="chips"><a class="chip" href="index.html#guvenlik">Yol: Uygulama güvenliği</a><span class="chip">ders 1 / 6</span></div><button type="button" class="done ghost" data-done="guvenlik-1" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="ozet"><div class="crumb"><a href="index.html#guvenlik">Uygulama güvenliği</a><span>Ders 1 / 6</span></div><h1>Parolaları saklamak</h1><p class="lead">Parola kaydını, veritabanı sızsa bile parolalar ucuza geri bulunamayacak biçimde tasarlayıp doğrulayabileceksin. Bu karar çoğu zaman tek bir sütunda verilir ve sonradan düzeltmesi, bütün kullanıcıları etkilediği için zordur.</p><button type="button" class="done ghost" data-done="guvenlik-1" aria-pressed="false">Bu dersi tamamladım</button></section>
 <section id="kavram"><h2>Kavram</h2>
 <p><b>Hash</b> tek yönlü bir özettir: girişte parolanın özeti yeniden hesaplanıp karşılaştırılır. Tek başına yetmez:</p>
 <ul><li><b>Salt</b>: her kullanıcıya özel rastgele değer. Aynı parolayı kullanan iki kişinin kaydı farklı olur; hazır tablolar işe yaramaz. Gizli olması gerekmez.</li>
 <li><b>Yavaş algoritma</b>: SHA-256 gibi hızlı özetler saniyede çok büyük sayıda denenebilir. Parola için Argon2id, scrypt, bcrypt ya da çok turlu PBKDF2 kullanılır.</li></ul>
-<p>Kendi yöntemini yazma; dilinin bakımlı kütüphanesini kullan.</p></section>
+<p>Kendi yöntemini yazma; dilinin bakımlı kütüphanesini kullan.</p>
+<figure class="fig"><svg viewBox="0 0 720 236" role="img" aria-label="Kayıtta salt üretilip parolayla birlikte özetlenir; girişte aynı salt ve parametrelerle özet yeniden hesaplanıp karşılaştırılır">
+<defs><marker id="g1a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<text class="f-acc" x="8" y="22" text-anchor="start">Kayıt</text>
+<rect class="f-box" x="8" y="34" width="190" height="50" rx="8"/><text class="f-txt" x="103" y="54.5" text-anchor="middle">parola</text><text class="f-mut" x="103" y="72.5" text-anchor="middle">+ yeni rastgele salt</text>
+<line class="f-line" x1="198" y1="59" x2="262" y2="59" marker-end="url(#g1a)"/>
+<rect class="f-hi" x="266" y="34" width="180" height="50" rx="8"/><text class="f-txt" x="356" y="54.5" text-anchor="middle">yavaş KDF</text><text class="f-mut" x="356" y="72.5" text-anchor="middle">scrypt, Argon2id</text>
+<line class="f-line" x1="446" y1="59" x2="510" y2="59" marker-end="url(#g1a)"/>
+<rect class="f-box" x="514" y="34" width="198" height="50" rx="8"/><text class="f-txt" x="613" y="54.5" text-anchor="middle">veritabanı</text><text class="f-mut" x="613" y="72.5" text-anchor="middle">salt + parametre + özet</text>
+<text class="f-acc" x="8" y="134" text-anchor="start">Giriş</text>
+<rect class="f-box" x="8" y="146" width="190" height="50" rx="8"/><text class="f-txt" x="103" y="166.5" text-anchor="middle">girilen parola</text><text class="f-mut" x="103" y="184.5" text-anchor="middle">+ kayıttaki salt</text>
+<line class="f-line" x1="198" y1="171" x2="262" y2="171" marker-end="url(#g1a)"/>
+<rect class="f-hi" x="266" y="146" width="180" height="50" rx="8"/><text class="f-txt" x="356" y="166.5" text-anchor="middle">aynı KDF</text><text class="f-mut" x="356" y="184.5" text-anchor="middle">aynı parametreler</text>
+<line class="f-line" x1="446" y1="171" x2="510" y2="171" marker-end="url(#g1a)"/>
+<rect class="f-box" x="514" y="146" width="198" height="50" rx="8"/><text class="f-txt" x="613" y="166.5" text-anchor="middle">sabit süreli</text><text class="f-mut" x="613" y="184.5" text-anchor="middle">karşılaştırma</text>
+<line class="f-line" x1="613" y1="84" x2="613" y2="142" marker-end="url(#g1a)"/>
+<text class="f-mut" x="605" y="118" text-anchor="end">kayıtlı özet</text>
+<text class="f-mut" x="360" y="224" text-anchor="middle">Parola hiçbir yerde saklanmaz; salt gizli değildir.</text>
+</svg><figcaption>Kayıt ve girişte aynı hesap yapılır. Parametreleri kayıtla birlikte saklarsan sonradan yükseltebilirsin.</figcaption></figure></section>
 <section id="lab"><h2>Dene</h2><p>Hesaplar tarayıcında yapılır, hiçbir yere gönderilmez. Yine de gerçek parolanı yazma.</p><div class="algo" data-algo="password"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <pre><code>import hashlib, os, hmac
 
 def kaydet(parola):
     salt = os.urandom(16)
-    ozet = hashlib.scrypt(parola.encode(), salt=salt, n=2**14, r=8, p=1)
+    ozet = hashlib.scrypt(parola.encode(), salt=salt, n=2**14, r=8, p=5)
     return salt, ozet
 
 def dogrula(parola, salt, ozet):
-    aday = hashlib.scrypt(parola.encode(), salt=salt, n=2**14, r=8, p=1)
+    aday = hashlib.scrypt(parola.encode(), salt=salt, n=2**14, r=8, p=5)
     return hmac.compare_digest(aday, ozet)
 
 s, o = kaydet("ornek-parola")
-print(dogrula("ornek-parola", s, o), dogrula("yanlis", s, o))</code></pre></section>
+print(dogrula("ornek-parola", s, o), dogrula("yanlis", s, o))</code></pre>
+<p>Çıktı <code>True False</code>. <code>n=2**14, r=8, p=5</code>, OWASP’ın scrypt için önerdiği alt sınır seçeneklerinden biridir (yaklaşık 16 MiB bellek); kendi sunucunda süreyi ölç. Örnek kısa olsun diye parametreler koda sabit yazıldı; gerçek kayıtta özetin yanında saklanır.</p>
+<h3>Sık arıza: doğru parola reddediliyor</h3>
+<ul><li>Kayıttaki salt yerine yenisi üretiliyor.</li>
+<li>Salt ya da özet metin sütununa dönüştürülürken bozuluyor veya kısalıyor. İkili sütun ya da hex/base64 kullan; okunan uzunluğu yazılanla karşılaştır.</li>
+<li>Parametreler koddan yükseltilmiş, eski kayıtlar yeni değerlerle doğrulanıyor.</li></ul>
+<p>Teşhis için deneme kullanıcısıyla kayıt ve giriş anındaki salt uzunluğunu ve parametreleri karşılaştır; parolayı loga yazma. Ayrıca yavaş özet tek başına çevrim içi denemeyi durdurmaz: giriş isteğine hız sınırı koy.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Parolayı şifrelemek (encrypt) neden hash kadar iyi değildir?</summary><p>Şifreleme geri döndürülebilir: anahtar sızarsa bütün parolalar açılır.</p></details>
 <details><summary>Salt sızarsa ne olur?</summary><p>Tek başına sorun değildir; amacı gizlilik değil, her kaydı ayrı ayrı kırılmak zorunda bırakmaktır.</p></details>
 <details><summary>Parola saklamayı tamamen başkasına bırakabilir misin?</summary><p>Evet, güvenilir bir kimlik sağlayıcı (OAuth/OpenID Connect) ya da passkey kullanabilirsin.</p></details></section>
-</main>
+<div class="pager"><a class="btn ghost" href="index.html#guvenlik"><small>‹ Yol haritası</small>Uygulama güvenliği</a><a class="btn ghost" href="guvenlik-2.html"><small>Sonraki ders ›</small>2. SQL injection ve girdi doğrulama</a></div></main>
 <script src="app.js"></script><script src="algo.js"></script><script src="lab-guvenlik.js"></script></body></html>

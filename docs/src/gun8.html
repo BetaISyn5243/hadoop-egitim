@@ -1,59 +1,56 @@
 <section id="ozet"><h1>8. gün: GPU ve model sunumu (vLLM)</h1>
-<p>Modeli GPU'da sun, eşzamanlı yük altında gecikme ve token hızını ölç, bellek hatasını yaşa.</p>
-<div class="card">NVIDIA GPU gerekir. Ölçümler RTX 4070 Ti SUPER (16 GB) üzerinde alındı.</div></section>
-<section id="kavram"><h2>Kim ne yapar: asansör gibi düşün</h2>
-<table><tr><th>Kavram</th><th>Asansörde</th><th>Gerçekte</th></tr><tr><td>Continuous batching</td><td>Her katta yolcu alıp indirmek</td><td>Yeni istekler çalışan gruba katılır.</td></tr><tr><td>TTFT</td><td>Asansörün gelme süresi</td><td>İlk token'a kadar geçen süre.</td></tr><tr><td>Throughput</td><td>Saatte taşınan kişi</td><td>Saniyede üretilen token.</td></tr><tr><td>KV cache</td><td>Kabindeki yer</td><td>Konuşma bağlamının GPU'da tutulan hali.</td></tr><tr><td>Quantization</td><td>Yükü sıkıştırmak</td><td>Ağırlıkları az bitle tutmak (bu lab'da denenmedi).</td></tr></table></section>
+<div class="lead"><p>Bir modeli GPU&#39;da sunacak, eşzamanlı yük altında gecikme ve token hızını ölçecek, bellek hatasını teşhis edeceksin.</p><p>Model sunumunda kapasite ve maliyet kararları bu ölçümlere dayanır: kart kaç eşzamanlı kullanıcıyı hangi gecikmeyle taşıyor?</p></div>
+<div class="callout warn">NVIDIA GPU gerekir. Ölçümler RTX 4070 Ti SUPER (16 GB) üzerinde alındı.</div></section>
+<section id="kavram"><h2>Temel kavramlar</h2>
+<table><tr><th>Kavram</th><th>Anlamı</th></tr><tr><td>Continuous batching</td><td>Grup, her üretim adımında yeniden kurulur: biten istek çıkar, bekleyen girer.</td></tr><tr><td>TTFT</td><td>İsteğin gönderilmesinden ilk token&#39;a kadar geçen süre. Kullanıcının hissettiği bekleme.</td></tr><tr><td>Throughput</td><td>Bütün istekler için saniyede üretilen toplam token.</td></tr><tr><td>KV cache</td><td>İşlenmiş token&#39;ların attention anahtar ve değer tensörleri; GPU belleğinde tutulur.</td></tr><tr><td>Quantization</td><td>Ağırlıkları daha az bitle tutmak. Bu lab&#39;da denenmedi.</td></tr></table></section>
 <section id="sistem"><h2>Kurduğumuz sistem</h2>
-<div class="card" style="text-align:center">
-<div><div class="node">yuk.py (yük testi)</div></div>
-<div style="color:var(--mut)">↕ OpenAI uyumlu API, localhost:8000 ↕</div>
-<div><div class="node">vLLM</div><div class="node">Qwen2.5-0.5B</div><div class="node">NVIDIA GPU</div></div></div>
-</section>
-<section id="akis"><h2>Bir isteğe ne olur</h2>
-<div class="grid"><div class="card"><h3>1. Kuyruk</h3>İstek bekleyenlere girer.</div><div class="card"><h3>2. Prefill</h3>Prompt işlenir; TTFT burada oluşur.</div><div class="card"><h3>3. Decode</h3>Token'lar tek tek, grup halinde üretilir.</div><div class="card"><h3>4. Akış</h3>Her token hemen istemciye gider.</div></div>
-</section>
+<figure class="fig"><svg viewBox="0 0 720 130" role="img" aria-label="Yük testi vLLM API&#39;sine istek gönderir, vLLM modeli NVIDIA GPU üzerinde çalıştırır"><defs><marker id="g8-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-box" x="20" y="35" width="170" height="60" rx="8"/><text class="f-txt" x="105" y="62" text-anchor="middle">yuk.py</text><text class="f-mut" x="105" y="81" text-anchor="middle">eşzamanlı istekler</text><rect class="f-hi" x="300" y="35" width="180" height="60" rx="8"/><text class="f-txt" x="390" y="62" text-anchor="middle">vLLM</text><text class="f-mut" x="390" y="81" text-anchor="middle">localhost:8000</text><rect class="f-box" x="540" y="35" width="160" height="60" rx="8"/><text class="f-txt" x="620" y="62" text-anchor="middle">NVIDIA GPU</text><text class="f-mut" x="620" y="81" text-anchor="middle">Qwen2.5-0.5B</text><path class="f-line" d="M190 65L298 65" marker-end="url(#g8-arr)"/><path class="f-line" d="M480 65L538 65" marker-end="url(#g8-arr)"/><text class="f-mut" x="244" y="55" text-anchor="middle">HTTP</text></svg><figcaption>API, OpenAI ile uyumludur; metrikler aynı portta <code>/metrics</code> altındadır.</figcaption></figure></section>
+<section id="akis"><h2>Bir isteğin yolu</h2>
+<div class="grid"><div class="card"><h3>1. Kuyruk</h3>İstek bekleyenlere girer.</div><div class="card"><h3>2. Prefill</h3>Prompt topluca işlenir; TTFT burada oluşur.</div><div class="card"><h3>3. Decode</h3>Token&#39;lar adım adım, diğer isteklerle aynı grupta üretilir.</div><div class="card"><h3>4. Akış</h3>Her token hemen istemciye gider.</div></div>
+<figure class="fig"><svg viewBox="0 0 720 140" role="img" aria-label="Bir isteğin zaman çizgisi: kuyruk, prefill, decode; TTFT ilk token&#39;a kadar olan süredir"><rect class="f-box" x="20" y="30" width="130" height="42" rx="8"/><text class="f-txt" x="85" y="56" text-anchor="middle">kuyruk</text><rect class="f-hi" x="150" y="30" width="150" height="42" rx="8"/><text class="f-txt" x="225" y="56" text-anchor="middle">prefill</text><rect class="f-box" x="300" y="30" width="46" height="42" rx="8"/><text class="f-txt" x="323" y="56" text-anchor="middle">t1</text><rect class="f-box" x="350" y="30" width="46" height="42" rx="8"/><text class="f-txt" x="373" y="56" text-anchor="middle">t2</text><rect class="f-box" x="400" y="30" width="46" height="42" rx="8"/><text class="f-txt" x="423" y="56" text-anchor="middle">t3</text><rect class="f-box" x="450" y="30" width="46" height="42" rx="8"/><text class="f-txt" x="473" y="56" text-anchor="middle">t4</text><rect class="f-box" x="500" y="30" width="46" height="42" rx="8"/><text class="f-txt" x="523" y="56" text-anchor="middle">t5</text><rect class="f-box" x="550" y="30" width="46" height="42" rx="8"/><text class="f-txt" x="573" y="56" text-anchor="middle">t6</text><rect class="f-box" x="600" y="30" width="46" height="42" rx="8"/><text class="f-txt" x="623" y="56" text-anchor="middle">t7</text><rect class="f-box" x="650" y="30" width="46" height="42" rx="8"/><text class="f-txt" x="673" y="56" text-anchor="middle">t8</text><path class="f-line" d="M20 88V96H346V88"/><text class="f-acc" x="183" y="118" text-anchor="middle">TTFT: ilk token&#39;a kadar</text><text class="f-mut" x="525" y="100" text-anchor="middle">decode: token&#39;lar tek tek akar</text></svg><figcaption>Temsili zaman çizgisi: süreler ölçekli değildir.</figcaption></figure></section>
 <section id="ekran"><h2>Arayüzler</h2>
 <h3>API belgesi</h3><p><code>localhost:8000/docs</code>. vLLM'in ayrı bir yönetim paneli yoktur; metrikler <code>/metrics</code> adresindedir.</p><img src="img/vllm.png" alt="API belgesi">
 </section>
 <section id="sim"><h2>Arıza simülatörü</h2>
-<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<p>GPU, model belleği ve KV cache yerinden biri eksik olursa sunucu ne yapar? Kutuya tıklayarak bileşeni kapatıp açabilirsin. Bu bir modeldir; gerçek davranışı adımlarda gözlersin.</p>
 <div data-sim="serving"></div></section>
 <section id="hazirlik"><h2>Hazırlık</h2>
 <p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
 <pre><code>git pull
 cd day08-serving</code></pre>
-<p>İlk açılışta yaklaşık 9 GB (diskte yaklaşık 27 GB yer tutar) ve 1 GB model imaj iner.</p>
+<p>İlk açılışta yaklaşık 9 GB imaj (diskte yaklaşık 27 GB yer tutar) ve yaklaşık 1 GB model iner.</p>
 </section>
 <section id="a1"><h2>1. Aç ve doğrula</h2>
 <pre><code>./proof.sh</code></pre>
-<p>Ölçümlerimiz:</p>
+<p><code>proof.sh</code> 1, 8 ve 32 eşzamanlılığı ölçer; 128 satırı ayrıca <code>./yuk.py 128</code> ile alındı. Ölçümlerimiz:</p>
 <pre class="out">concurrency=1   requests=8    ttft_p50=     7 ms  request_p50= 0.73 s  tokens/s=    177
 concurrency=8   requests=16   ttft_p50=    21 ms  request_p50= 0.90 s  tokens/s=   1122
 concurrency=32  requests=64   ttft_p50=    30 ms  request_p50= 0.96 s  tokens/s=   4197
-concurrency=128 requests=256  ttft_p50=    99 ms  request_p50= 1.99 s  tokens/s=   7907</pre>
-</section>
+concurrency=128 requests=256  ttft_p50=    99 ms  request_p50= 1.99 s  tokens/s=   7907</pre></section>
 <section id="a2"><h2>2. Sonucu oku</h2>
-<p>Eşzamanlılık 1'den 128'e çıkınca toplam token hızı yaklaşık 45 kat artar, tek isteğin süresi ise yaklaşık 2,7 katına çıkar. Grup işlemenin kazancı budur; TTFT'nin yükselmesi kuyruğun ilk işaretidir.</p>
+<figure class="fig"><svg viewBox="0 0 720 170" role="img" aria-label="Eşzamanlılık arttıkça toplam token hızı ve istek süresi"><text class="f-mut" x="130" y="18" text-anchor="end">eşzamanlılık</text><text class="f-mut" x="140" y="18">toplam token/sn</text><text class="f-mut" x="710" y="18" text-anchor="end">istek p50</text><text class="f-txt" x="130" y="46" text-anchor="end">1</text><rect class="f-acc" x="140" y="30" width="10" height="22" rx="3"/><text class="f-mut" x="158" y="46">177</text><text class="f-mut" x="710" y="46" text-anchor="end">0.73 s</text><text class="f-txt" x="130" y="80" text-anchor="end">8</text><rect class="f-acc" x="140" y="64" width="61" height="22" rx="3"/><text class="f-mut" x="209" y="80">1122</text><text class="f-mut" x="710" y="80" text-anchor="end">0.90 s</text><text class="f-txt" x="130" y="114" text-anchor="end">32</text><rect class="f-acc" x="140" y="98" width="228" height="22" rx="3"/><text class="f-mut" x="376" y="114">4197</text><text class="f-mut" x="710" y="114" text-anchor="end">0.96 s</text><text class="f-txt" x="130" y="148" text-anchor="end">128</text><rect class="f-acc" x="140" y="132" width="430" height="22" rx="3"/><text class="f-mut" x="578" y="148">7907</text><text class="f-mut" x="710" y="148" text-anchor="end">1.99 s</text></svg><figcaption>Adım 1&#39;deki ölçümler (RTX 4070 Ti SUPER, istek başına 128 token).</figcaption></figure>
+<p>Eşzamanlılık 1&#39;den 128&#39;e çıkınca toplam token hızı yaklaşık 45 kat artar, tek isteğin süresi ise yaklaşık 2,7 katına çıkar. Grup işlemenin kazancı budur. TTFT&#39;nin yükselmesi (7 ms&#39;den 99 ms&#39;ye) tek başına kuyruk kanıtı değildir; prefill yükü de büyür. Ayırmak için <code>vllm:num_requests_waiting</code> metriğine bak.</p>
 <pre><code>./yuk.py 1
-./yuk.py 128</code></pre>
-</section>
+./yuk.py 128</code></pre></section>
 <section id="a3"><h2>3. GPU'yu ve metrikleri izle</h2>
 <p>Bir terminalde yük, diğerinde:</p>
 <pre><code>nvidia-smi -l 1
 curl -s localhost:8000/metrics | grep -E "num_requests|gpu_cache_usage"</code></pre>
-<p>vLLM belleği baştan ayırır: <code>nvidia-smi</code> yük olmasa da dolu görünür.</p>
+<p>vLLM belleği açılışta ayırır: <code>nvidia-smi</code> yük yokken de dolu görünür. Yükü bu yüzden bellekten değil, çalışan ve bekleyen istek sayısından ve cache doluluğundan izle.</p>
 </section>
 <section id="a4"><h2>4. Bellek hatası yarat</h2>
+<p>vLLM&#39;in kullanabileceği payı yüzde 5&#39;e düşür:</p>
 <pre><code>GPU_FRACTION=0.05 docker compose up -d
 sleep 60
 docker compose logs vllm | grep ValueError</code></pre>
 <pre class="out">ValueError: No available memory for the cache blocks. Try increasing `gpu_memory_utilization` when initializing the engine.</pre>
-<p>Ağırlıklar ayrılan paya sığınca KV cache'e yer kalmalı. Varsayılana dön ve kapat:</p>
+<p><code>gpu_memory_utilization</code> ağırlıklar, çalışma belleği ve KV cache için toplam bütçedir. Bu payda cache blokları için yer kalmayınca sunucu açılışta durur.</p>
+<figure class="fig"><svg viewBox="0 0 720 150" role="img" aria-label="gpu-memory-utilization payının içine ağırlıklar, çalışma belleği ve KV cache sığar"><text class="f-mut" x="20" y="22">GPU belleği (16 GB)</text><rect class="f-box" x="20" y="32" width="680" height="60" rx="8"/><rect class="f-hi" x="28" y="40" width="390" height="44" rx="8"/><rect class="f-box" x="34" y="46" width="110" height="32" rx="8"/><text class="f-txt" x="89" y="67" text-anchor="middle">ağırlıklar</text><rect class="f-box" x="150" y="46" width="110" height="32" rx="8"/><text class="f-txt" x="205" y="67" text-anchor="middle">çalışma</text><rect class="f-box" x="266" y="46" width="146" height="32" rx="8"/><text class="f-txt" x="339" y="67" text-anchor="middle">KV cache</text><text class="f-mut" x="560" y="67" text-anchor="middle">vLLM dışı alan</text><path class="f-line" d="M28 102V110H418V102"/><text class="f-acc" x="223" y="132" text-anchor="middle">gpu-memory-utilization (GPU_FRACTION)</text></svg><figcaption>Temsili bellek bütçesi. vLLM&#39;in payı küçülürse önce KV cache&#39;e yer kalmaz.</figcaption></figure>
+<p>Varsayılana dön ve kapat:</p>
 <pre><code>docker compose up -d
-docker compose down -v</code></pre>
-</section>
+docker compose down -v</code></pre></section>
 <section id="sorun"><h2>Sorun çıkarsa</h2>
-<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td><code>could not select device driver</code></td><td>Docker GPU'yu görmüyor: <code>docker run --rm --gpus all python:3.12-slim nvidia-smi</code></td></tr><tr><td>Başlarken bellek hatası</td><td>Başka programlar GPU kullanıyor olabilir: <code>nvidia-smi</code>; <code>GPU_FRACTION</code> ayarla.</td></tr><tr><td>İlk açılış uzun</td><td>Model indiriliyor: <code>docker compose logs -f vllm</code></td></tr></table></section>
+<table><tr><th>Belirti</th><th>Teşhis</th></tr><tr><td><code>could not select device driver</code></td><td>Docker GPU&#39;yu görmüyor: <code>docker run --rm --gpus all python:3.12-slim nvidia-smi</code></td></tr><tr><td>Başlarken bellek hatası</td><td>Başka süreçler GPU belleğini kullanıyor olabilir: <code>nvidia-smi</code>; sonra <code>GPU_FRACTION</code> ayarla.</td></tr><tr><td><code>No available memory for the cache blocks</code></td><td><code>GPU_FRACTION</code> değerini artır ya da <code>MAX_LEN</code> değerini düşür.</td></tr><tr><td>İlk açılış uzun</td><td>Model indiriliyor: <code>docker compose logs -f vllm</code></td></tr><tr><td>Yük altında gecikme fırlıyor</td><td><code>/metrics</code> içinde <code>num_requests_waiting</code> büyüyorsa istekler kuyrukta: kapasite aşılmış.</td></tr></table></section>
 <section id="soru"><h2>Kendini sına</h2>
-<p>Önce kendin cevapla, sonra aç.</p>
-<details><summary>TTFT ile throughput arasındaki ödünleşim?</summary>Büyük gruplar toplam hızı artırır ama ilk token daha geç gelebilir.</details><details><summary>OOM alınca ne yaparsın?</summary><code>max-model-len</code> ve eşzamanlılığı düşür, payı artır, quantized model ya da daha büyük GPU kullan.</details><details><summary>KV cache neye göre büyür?</summary>Eşzamanlı istek sayısı ve bağlam uzunluğuna göre.</details><details><summary>vLLM ile Ollama farkı?</summary>vLLM yüksek eşzamanlı sunum için; Ollama tek kullanıcı ve kolay kurulum için daha uygundur.</details></section>
+<p>Önce cevabını ver, sonra aç.</p>
+<details><summary>TTFT ile throughput arasındaki ödünleşim?</summary>Büyük gruplar toplam hızı artırır ama her isteğin ilk token&#39;ı ve süresi uzayabilir.</details><details><summary>Açılışta bellek hatası alınca ne yaparsın?</summary>GPU&#39;yu başka kim kullanıyor bakarım; payı artırırım ya da <code>max-model-len</code> değerini düşürürüm; gerekirse quantized model ya da daha büyük GPU.</details><details><summary>KV cache kullanımı neye göre büyür?</summary>Aynı anda işlenen isteklerin sayısı ve bağlam uzunluğuna göre. Ayrılan alan açılışta sabittir; dolunca istekler bekler ya da geçici olarak çıkarılır (preemption).</details><details><summary>vLLM ile Ollama farkı?</summary>vLLM yüksek eşzamanlı sunum için tasarlanmıştır; Ollama tek kullanıcı ve kolay kurulum için daha uygundur.</details></section>

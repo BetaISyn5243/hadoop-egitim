@@ -64,7 +64,7 @@ def main():
 
         base = [BROWSER, "--headless", "--disable-gpu", "--virtual-time-budget=20000"]
         out = subprocess.run(base + ["--dump-dom", page(DRIVER)], capture_output=True, text=True, errors="replace", timeout=90).stdout
-        match = re.search(r'<pre id="result">(.*?)</pre>', out, re.S)
+        match = re.search(r'<pre id="result"[^>]*>(\{.*?\})(?:<button[^<]*</button>)?</pre>', out, re.S)
         print(json.dumps(json.loads(html.unescape(match.group(1))), ensure_ascii=False, indent=1) if match else "NO RESULT (script error before load?)")
         if "--shot" in sys.argv:
             target = Path(sys.argv[sys.argv.index("--shot") + 1]).resolve()

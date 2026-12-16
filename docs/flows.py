@@ -199,7 +199,7 @@ FLOWS = {
             "Uygulama>Milvus|nprobe=1|Yalnız bir kümeye bakılır.",
             "Milvus>Uygulama|!recall 0,42|Doğru komşuların yarıdan çoğu kaçtı.",
             "Uygulama>Milvus|nprobe=16|",
-            "Milvus>Uygulama|recall 1,00|Daha yavaş ama doğru.",
+            "Milvus>Uygulama|recall 1,00|Daha çok küme taranır; sonuç doğru.",
         ], "Arama hızlı ama alakasız sonuç dönüyor.", "Arama parametresi (nprobe ya da ef) çok düşük.",
             "Kesin aramayla karşılaştırıp recall ölç, parametreyi artır.", "docker compose exec app python bench.py"),
         case("pkg_resources yok", "pip,pymilvus,Uygulama", [

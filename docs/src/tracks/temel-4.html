@@ -1,9 +1,40 @@
-<section id="ozet"><h1>Container ve imaj</h1><p>İmaj paketlenmiş dosyalardır, container o paketten başlatılan süreçtir. Katmanları, kalıcı veriyi ve port yayınlamayı öğren.</p></section>
+<section id="ozet"><h1>Container ve imaj</h1><p class="lead">Önbelleği iyi kullanan bir <code>Dockerfile</code> yazabilecek, veriyi container silinse de koruyabilecek ve bir portu yalnız istediğin arayüzde açabileceksin. Yavaş build, kaybolan veri ve istemeden dışarı açılan port bu üç konudan çıkar.</p></section>
 <section id="kavram"><h2>Kavram</h2>
 <p><b>İmaj</b>, programı ve ihtiyaç duyduğu dosyaları içeren salt okunur bir pakettir. <b>Container</b> ise o imajdan başlatılan; dosya sistemi, ağı ve süreç listesi yalıtılmış süreçtir. Sanal makineden farkı: kendi çekirdeği yoktur, ana makinenin Linux çekirdeğini paylaşır (Windows ve macOS’ta Docker Desktop bunun için arkada bir Linux sanal makinesi çalıştırır).</p>
 <p>İmaj <b>katmanlardan</b> oluşur. <code>Dockerfile</code> içindeki talimatlar sırayla uygulanır; <code>RUN</code> ve <code>COPY</code> gibi dosya değiştiren adımlar yeni bir katman ekler. Yeniden build ederken Docker, talimatı ve girdisi değişmemiş adımı <b>önbellekten</b> alır. Bir adım değişirse ondan sonrakiler de yeniden çalışır. Kural: seyrek değişeni yukarı, sık değişeni aşağı koy.</p>
 <p>Container’da yazdıkların onun ince <b>yazılabilir katmanında</b> durur ve container silinince kaybolur. Yalnız durdurup yeniden başlatmak silmez. Kalıcı olması gereken veri <b>volume</b>’a yazılır.</p>
-<p>Container’ın portu ana makinede kendiliğinden açılmaz. <code>-p 8080:80</code> ana makinenin 8080 portunu container’ın 80 portuna bağlar. Bu biçim portu varsayılan olarak tüm ağ arayüzlerinde açar; yalnız kendi makinen için <code>-p 127.0.0.1:8080:80</code> yaz.</p></section>
+<figure class="fig"><svg viewBox="0 0 720 264" role="img" aria-label="İmaj katmanları, üzerinde yazılabilir katman ve yanında volume">
+<text class="f-txt" x="20" y="20" text-anchor="start">container</text>
+<rect class="f-hi" x="20" y="30" width="420" height="38" rx="8"/>
+<text class="f-txt" x="230" y="54" text-anchor="middle">yazılabilir katman (container silinince gider)</text>
+<rect class="f-box" x="20" y="100" width="420" height="34" rx="8"/>
+<text class="f-txt" x="230" y="122" text-anchor="middle">COPY . .</text>
+<rect class="f-box" x="20" y="140" width="420" height="34" rx="8"/>
+<text class="f-txt" x="230" y="162" text-anchor="middle">RUN pip install -r requirements.txt</text>
+<rect class="f-box" x="20" y="180" width="420" height="34" rx="8"/>
+<text class="f-txt" x="230" y="202" text-anchor="middle">COPY requirements.txt .</text>
+<rect class="f-box" x="20" y="220" width="420" height="34" rx="8"/>
+<text class="f-txt" x="230" y="242" text-anchor="middle">FROM python:3.12-slim</text>
+<text class="f-mut" x="20" y="90" text-anchor="start">imaj: salt okunur katmanlar</text>
+<rect class="f-hi" x="490" y="30" width="210" height="90" rx="8"/>
+<text class="f-txt" x="595" y="62" text-anchor="middle">volume → /data</text>
+<text class="f-mut" x="595" y="86" text-anchor="middle">container’dan bağımsız</text>
+<text class="f-mut" x="595" y="106" text-anchor="middle">silinse de kalır</text>
+<text class="f-mut" x="595" y="180" text-anchor="middle">en alt: seyrek değişen</text>
+<text class="f-mut" x="595" y="204" text-anchor="middle">en üst: sık değişen</text>
+</svg><figcaption>Kalıcı veri container’ın katmanında değil, volume’da durur. Temel imaj da birden çok katmandan oluşur.</figcaption></figure>
+<p>Container’ın portu ana makinede kendiliğinden açılmaz. <code>-p 8080:80</code> ana makinenin 8080 portunu container’ın 80 portuna bağlar. Bu biçim portu varsayılan olarak tüm ağ arayüzlerinde açar; yalnız kendi makinen için <code>-p 127.0.0.1:8080:80</code> yaz.</p>
+<h3>Örnek: Dockerfile sırası</h3>
+<pre><code># every code change reinstalls all packages
+COPY . .
+RUN pip install -r requirements.txt
+
+# packages are reinstalled only when requirements.txt changes
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .</code></pre>
+<h3>Sık arıza: container hemen kapanıyor ya da porta ulaşılamıyor</h3>
+<p>Container ana süreci kadar yaşar. Kapandıysa <code>docker ps -a</code> ile çıkış koduna, <code>docker logs AD</code> ile son mesaja bak. Ayaktaysa ama yanıt yoksa <code>docker port AD</code> ile yayınlanan portu, programın logunda hangi adres ve portu dinlediğini kontrol et.</p></section>
 <section id="lab"><h2>Dene</h2><p>İlk bölümde Dockerfile sırasını ve değişen dosyayı seç; ikinci bölümde veriyi ve portu dene. Süreler örnektir.</p><div class="algo" data-algo="temel_image"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <p>Docker kurulu olmalı. Boş bir klasörde:</p>

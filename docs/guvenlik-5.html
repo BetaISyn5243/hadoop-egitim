@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
 <title>Gizli bilgiler | Açık eğitim</title>
 <meta name="description" content="Anahtarı koddan ve imajdan uzak tutmak. Uygulama güvenliği yolu, ders 5.">
 <link rel="canonical" href="https://egitim.batuhanturgut.com/guvenlik-5.html">
@@ -9,9 +9,9 @@
 <meta property="og:url" content="https://egitim.batuhanturgut.com/guvenlik-5.html"><meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Gizli bilgiler", "description": "Anahtarı koddan ve imajdan uzak tutmak. Uygulama güvenliği yolu, ders 5.", "url": "https://egitim.batuhanturgut.com/guvenlik-5.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
-<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Uygulama güvenliği</b><a href="guvenlik-1.html" data-done-mark="guvenlik-1">1. Parolaları saklamak</a><a href="guvenlik-2.html" data-done-mark="guvenlik-2">2. SQL injection ve girdi doğrulama</a><a href="guvenlik-3.html" data-done-mark="guvenlik-3">3. Oturum ve token</a><a href="guvenlik-4.html" data-done-mark="guvenlik-4">4. XSS ve CSRF</a><a href="guvenlik-5.html" data-done-mark="guvenlik-5">5. Gizli bilgiler</a><a href="guvenlik-6.html" data-done-mark="guvenlik-6">6. Sunucuyu sıkılaştırmak</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>Uygulama güvenliği</b><a href="guvenlik-1.html" data-done-mark="guvenlik-1">1. Parolaları saklamak</a><a href="guvenlik-2.html" data-done-mark="guvenlik-2">2. SQL injection ve girdi doğrulama</a><a href="guvenlik-3.html" data-done-mark="guvenlik-3">3. Oturum ve token</a><a href="guvenlik-4.html" data-done-mark="guvenlik-4">4. XSS ve CSRF</a><a href="guvenlik-5.html" class="here" data-done-mark="guvenlik-5">5. Gizli bilgiler</a><a href="guvenlik-6.html" data-done-mark="guvenlik-6">6. Sunucuyu sıkılaştırmak</a></nav>
 <main>
-<section id="ozet"><h1>Gizli bilgiler</h1><p>API anahtarı, veritabanı parolası ve imza anahtarı koda, git geçmişine ya da imaja girmemeli. Girdiyse silmek yetmez, iptal etmek gerekir.</p><div class="chips"><a class="chip" href="index.html#guvenlik">Yol: Uygulama güvenliği</a><span class="chip">ders 5 / 6</span></div><button type="button" class="done ghost" data-done="guvenlik-5" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="ozet"><div class="crumb"><a href="index.html#guvenlik">Uygulama güvenliği</a><span>Ders 5 / 6</span></div><h1>Gizli bilgiler</h1><p class="lead">Anahtarları koddan ve imajdan uzak tutabilecek, bir anahtar sızdığında doğru sırayla müdahale edebileceksin. Depoya bir kez giren değer, dosya silinse de geçmişte ve kopyalarda yaşamaya devam eder.</p><button type="button" class="done ghost" data-done="guvenlik-5" aria-pressed="false">Bu dersi tamamladım</button></section>
 <section id="kavram"><h2>Kavram</h2>
 <ul><li>Kodda yalnız ayarın <b>adı</b> olsun; değer çalışma anında ortam değişkeninden, bağlanan bir dosyadan ya da bir secret yöneticisinden gelsin.</li>
 <li><code>.env</code> dosyasını hem <code>.gitignore</code> hem <code>.dockerignore</code> içine yaz. Depoya değersiz bir <code>.env.example</code> koyabilirsin.</li>
@@ -19,7 +19,22 @@
 <li>Ön yüz koduna konan her değer herkese açıktır: tarayıcıya giden JavaScript’te gizli anahtar olmaz.</li>
 <li>Gizli bilgileri loglama. Ortam değişkenleri <code>docker inspect</code> ile ve hata dökümlerinde görünebilir.</li>
 <li>Her anahtara yalnız gereken yetkiyi ver; mümkünse kısa ömürlü olsun. Ortamlar (geliştirme, canlı) ayrı anahtar kullansın.</li></ul>
-<p><b>Sızıntı olduğunda sıra:</b> 1) anahtarı iptal et ve yenisini tanımla, 2) kayıtlardan kötüye kullanım ara, 3) sızma yolunu kapat, 4) gerekiyorsa geçmişi temizle. Geçmişi yeniden yazmak başkasındaki kopyaları geri getirmez. GitHub’ın secret scanning ve push protection özellikleri ya da <code>gitleaks</code> gibi tarayıcılar birçok hatayı erken yakalar.</p></section>
+<p><b>Sızıntı olduğunda sıra:</b> 1) anahtarı iptal et ve yenisini tanımla, 2) kayıtlardan kötüye kullanım ara, 3) sızma yolunu kapat, 4) gerekiyorsa geçmişi temizle. Geçmişi yeniden yazmak başkasındaki kopyaları geri getirmez. GitHub’ın secret scanning ve push protection özellikleri ya da <code>gitleaks</code> gibi tarayıcılar birçok hatayı erken yakalar.</p>
+<figure class="fig"><svg viewBox="0 0 720 188" role="img" aria-label="Anahtar push edildikten sonra açık kalır; dosyayı silmek bu süreyi bitirmez, yalnız anahtarı iptal etmek bitirir">
+<defs><marker id="g5a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-box" x="8" y="20" width="150" height="50" rx="8"/><text class="f-txt" x="83" y="40.5" text-anchor="middle">push</text><text class="f-mut" x="83" y="58.5" text-anchor="middle">anahtar dışarıda</text>
+<line class="f-line" x1="158" y1="45" x2="190" y2="45" marker-end="url(#g5a)"/>
+<rect class="f-box" x="194" y="20" width="150" height="50" rx="8"/><text class="f-txt" x="269" y="40.5" text-anchor="middle">dosyayı sil</text><text class="f-mut" x="269" y="58.5" text-anchor="middle">geçmişte duruyor</text>
+<line class="f-line" x1="344" y1="45" x2="376" y2="45" marker-end="url(#g5a)"/>
+<rect class="f-hi" x="380" y="20" width="150" height="50" rx="8"/><text class="f-txt" x="455" y="40.5" text-anchor="middle">iptal et</text><text class="f-mut" x="455" y="58.5" text-anchor="middle">eski değer ölür</text>
+<line class="f-line" x1="530" y1="45" x2="562" y2="45" marker-end="url(#g5a)"/>
+<rect class="f-box" x="566" y="20" width="146" height="50" rx="8"/><text class="f-txt" x="639" y="40.5" text-anchor="middle">kayıtlar, yol,</text><text class="f-txt" x="639" y="58.5" text-anchor="middle">geçmiş temizliği</text>
+<rect class="f-bad" x="8" y="96" width="447" height="12" rx="4"/>
+<rect class="f-acc" x="455" y="96" width="257" height="12" rx="4"/>
+<text class="f-bad" x="231" y="130" text-anchor="middle">kötüye kullanılabilir</text>
+<text class="f-acc" x="583" y="130" text-anchor="middle">eski anahtar işe yaramaz</text>
+<text class="f-mut" x="360" y="168" text-anchor="middle">Yeni anahtarı koda değil, secret kaynağına yaz.</text>
+</svg><figcaption>Temsili zaman çizgisi: açık kalma süresini dosyayı silmek değil, iptal belirler.</figcaption></figure></section>
 <section id="lab"><h2>Dene</h2><p>İki konu var: depoya giren anahtar ve imaja giren anahtar. Gerçek git ya da Docker çalışmaz; davranışları benzetilir.</p><div class="algo" data-algo="guvenlik_secrets"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <p>Silinen anahtarın geçmişte kaldığını geçici bir klasörde gör. Değer sahtedir.</p>
@@ -56,10 +71,16 @@ def gizli(ad):
 
 os.environ.setdefault("API_KEY", "SAHTE-ANAHTAR-123")   # yalniz bu ornek icin
 anahtar = gizli("API_KEY")
-print("anahtar yuklendi,", len(anahtar), "karakter")     # degeri yazdirma</code></pre></section>
+print("anahtar yuklendi,", len(anahtar), "karakter")     # degeri yazdirma</code></pre>
+<h3>Sık arıza: <code>.env</code> yine depoda</h3>
+<p><code>.gitignore</code> yalnız izlenmeyen dosyaları etkiler; daha önce eklenmiş dosya izlenmeye devam eder.</p>
+<pre><code>git ls-files .env            # cikti varsa dosya izleniyor
+git check-ignore -v .env     # izlenmiyorsa: hangi kural yok sayiyor
+git rm --cached .env         # izlemeyi birak, dosya diskte kalir</code></pre>
+<p>Son komuttan sonra commit at; değer geçmişte durduğu için anahtarı yine iptal et. Uygulama “tanımlı değil” diye duruyorsa değişkenin o sürece ya da container’a gerçekten verildiğini ve <code>_FILE</code> yolunun orada var olduğunu kontrol et; değeri ekrana yazdırma.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Anahtarı yanlışlıkla commit ettin ama henüz push etmedin. İptal gerekir mi?</summary><p>Anahtar makinenden çıkmadıysa commit’i düzeltip eski kaydı temizlemek yeterli olabilir. Bir yere gittiğinden emin olamıyorsan iptal et; yenisini üretmek genellikle en ucuz yoldur.</p></details>
 <details><summary>Depo özel (private). Anahtar koda yazılabilir mi?</summary><p>Hayır. Depoya erişen herkes, kopyalar, CI işleri ve ileride depoyu açma kararı anahtarı ortaya çıkarabilir.</p></details>
 <details><summary>Anahtarı base64 ile gizlemek işe yarar mı?</summary><p>Hayır. Base64 şifreleme değil, herkesin geri çevirebildiği bir yazım biçimidir.</p></details></section>
-</main>
+<div class="pager"><a class="btn ghost" href="guvenlik-4.html"><small>‹ Önceki ders</small>4. XSS ve CSRF</a><a class="btn ghost" href="guvenlik-6.html"><small>Sonraki ders ›</small>6. Sunucuyu sıkılaştırmak</a></div></main>
 <script src="app.js"></script><script src="algo.js"></script><script src="lab-guvenlik.js"></script></body></html>

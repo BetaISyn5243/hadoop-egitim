@@ -1,17 +1,23 @@
 <section id="ozet"><h1>9. gün: Prometheus ve Grafana</h1>
-<p>Bir LLM servisini izle: gecikme, hata, token. Bir model sunucusunu düşür ve uyarıyı gör.</p>
-<div class="card">Küçük modeller CPU'da çalışır; GPU gerekmez.</div></section>
-<section id="kavram"><h2>Kim ne yapar: araba göstergesi gibi</h2>
-<table><tr><th>Kavram</th><th>Arabada</th><th>Gerçekte</th></tr><tr><td>Metrik</td><td>Hız, sıcaklık</td><td>Zamanla ölçülen sayı.</td></tr><tr><td>Exporter / /metrics</td><td>Sensör</td><td>Servisin sayılarını sunduğu adres.</td></tr><tr><td>Prometheus</td><td>Kayıt cihazı</td><td>Metrikleri toplar, saklar, sorgular (PromQL).</td></tr><tr><td>Grafana</td><td>Gösterge paneli</td><td>Grafikleri çizer.</td></tr><tr><td>Alert</td><td>İkaz lambası</td><td>Koşul bir süre sürerse uyarır.</td></tr><tr><td>p95</td><td>En kötü %5 hariç gecikme</td><td>Ortalamadan daha dürüst.</td></tr></table></section>
+<div class="lead"><p>Bir LLM servisinin gecikme, hata ve token metriklerini toplayacak, bir model sunucusu düştüğünde uyarı üreteceksin.</p></div>
+<p>Yedek modeli olan bir serviste arıza kullanıcıya yansımaz; onu ancak ölçüm gösterir. Modeller küçüktür, CPU'da çalışır.</p></section>
+<section id="kavram"><h2>Kavramlar</h2>
+<table><tr><th>Kavram</th><th>Ne yapar</th><th>Bu lab'da</th></tr>
+<tr><td>Metrik</td><td>Zaman içinde ölçülen sayı; etiketlerle (route, model, status) ayrılır.</td><td><code>llm_requests_total</code></td></tr>
+<tr><td>/metrics</td><td>Servisin güncel değerleri düz metin olarak sunduğu adres. Ayrı bir programla sunulursa o programa exporter denir.</td><td>Gateway'in kendisi</td></tr>
+<tr><td>Prometheus</td><td>Adresleri belirli aralıkla okur, zaman serisi olarak saklar, PromQL ile sorgulatır, kuralları değerlendirir.</td><td>5 sn aralık</td></tr>
+<tr><td>Grafana</td><td>Sorgu sonuçlarını panoya çizer; veriyi kendisi toplamaz.</td><td><code>/d/llm</code></td></tr>
+<tr><td>Uyarı kuralı</td><td>Bir ifade <code>for</code> süresi boyunca doğru kalırsa firing olur.</td><td><code>ModelErrors</code>, <code>GatewayDown</code></td></tr>
+<tr><td>p95</td><td>İsteklerin %95'i bu süreden kısa sürer.</td><td><code>llm_latency_seconds</code></td></tr></table>
+<p>Gecikme bir histogramdır: her istek 0.1 ile 30 saniye arasındaki kovalara sayılır. <code>histogram_quantile</code> p95'i kova içinde doğrusal tahmin eder. Sonuç bu yüzden yaklaşıktır ve 30 saniyenin üstünü gösteremez.</p></section>
 <section id="sistem"><h2>Kurduğumuz sistem</h2>
-<div class="card" style="text-align:center">
-<div><div class="node">Gateway<br><small>localhost:8090</small></div><div class="node">Prometheus<br><small>localhost:9095</small></div><div class="node">Grafana<br><small>localhost:3005</small></div></div>
-<div style="color:var(--mut)">↕ istek, yedek, metrik ↕</div>
-<div><div class="node">model-a (Ollama)</div><div class="node">model-b (Ollama)</div></div></div>
-</section>
+<figure class="fig"><svg viewBox="0 0 720 220" role="img" aria-label="Gateway iki model sunucusuna istek yollar; Prometheus gateway'den metrik çeker, Grafana Prometheus'u sorgular"><defs><marker id="g9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-box" x="10" y="45" width="110" height="46" rx="8"/><text class="f-txt" x="65" y="72.5" text-anchor="middle">yuk.py</text><rect class="f-hi" x="200" y="45" width="150" height="46" rx="8"/><text class="f-txt" x="275" y="64.5" text-anchor="middle">Gateway</text><text class="f-mut" x="275" y="80.5" text-anchor="middle">:8090</text><rect class="f-box" x="510" y="8" width="200" height="50" rx="8"/><text class="f-txt" x="610" y="29.5" text-anchor="middle">model-a</text><text class="f-mut" x="610" y="45.5" text-anchor="middle">stable</text><rect class="f-box" x="510" y="82" width="200" height="50" rx="8"/><text class="f-txt" x="610" y="103.5" text-anchor="middle">model-b</text><text class="f-mut" x="610" y="119.5" text-anchor="middle">yedek</text><rect class="f-box" x="200" y="165" width="150" height="46" rx="8"/><text class="f-txt" x="275" y="184.5" text-anchor="middle">Prometheus</text><text class="f-mut" x="275" y="200.5" text-anchor="middle">:9095</text><rect class="f-box" x="510" y="165" width="200" height="46" rx="8"/><text class="f-txt" x="610" y="184.5" text-anchor="middle">Grafana</text><text class="f-mut" x="610" y="200.5" text-anchor="middle">:3005</text><path class="f-line" d="M120 68H198" marker-end="url(#g9a)"/><text class="f-mut" x="159" y="60" text-anchor="middle">POST /ask</text><path class="f-line" d="M350 58L508 33" marker-end="url(#g9a)"/><path class="f-line" d="M350 78L508 107" stroke-dasharray="5 4" marker-end="url(#g9a)"/><text class="f-mut" x="420" y="118" text-anchor="middle">hata olursa</text><path class="f-line" d="M275 165V93" marker-end="url(#g9a)"/><text class="f-mut" x="285" y="133" text-anchor="start">5 sn'de bir GET /metrics</text><path class="f-line" d="M510 188H352" marker-end="url(#g9a)"/><text class="f-mut" x="431" y="180" text-anchor="middle">PromQL</text></svg><figcaption>Veri yolu soldan sağa, izleme yolu alttan. Gateway metrik göndermez; Prometheus gelip okur.</figcaption></figure></section>
 <section id="akis"><h2>Bir isteğe ne olur</h2>
-<div class="grid"><div class="card"><h3>1. Gateway</h3>İsteği stable modele yollar.</div><div class="card"><h3>2. Hata olursa</h3>Yedek modele gider.</div><div class="card"><h3>3. Say</h3>İstek, süre, token metriklere işlenir.</div><div class="card"><h3>4. Topla</h3>Prometheus 5 saniyede bir okur.</div></div>
-</section>
+<ol><li>Gateway isteği stable modele yollar (canary yüzdesi bu derste 0).</li>
+<li>Çağrı hata verirse aynı istek yedek modele gider.</li>
+<li>Her model çağrısı sayılır: sonuç (ok/error), süre ve üretilen token.</li>
+<li>Prometheus 5 saniyede bir <code>/metrics</code> okur ve kuralları değerlendirir.</li></ol>
+<figure class="fig"><svg viewBox="0 0 720 130" role="img" aria-label="model-a durduktan sonra uyarının firing durumuna geçiş sırası"><defs><marker id="g9b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><path class="f-line" d="M70 62H648" marker-end="url(#g9b)"/><circle class="f-bad" cx="70" cy="62" r="6"/><circle class="f-warn" cx="240" cy="62" r="6"/><circle class="f-warn" cx="480" cy="62" r="6"/><circle class="f-bad" cx="655" cy="62" r="6"/><text class="f-txt" x="70" y="40" text-anchor="middle">model-a durur</text><text class="f-txt" x="240" y="40" text-anchor="middle">ilk hatalı istek</text><text class="f-txt" x="480" y="40" text-anchor="middle">pending</text><text class="f-txt" x="655" y="40" text-anchor="middle">firing</text><text class="f-mut" x="155" y="90" text-anchor="middle">istek gelince</text><text class="f-mut" x="360" y="90" text-anchor="middle">rate() &gt; 0 görülmesi</text><text class="f-mut" x="360" y="108" text-anchor="middle">okuma + değerlendirme</text><text class="f-mut" x="568" y="90" text-anchor="middle">for: 10s</text></svg><figcaption>Süreler prometheus.yml (5 sn okuma ve değerlendirme) ile alerts.yml (for: 10s) ayarlarından gelir. Trafik yoksa hata sayılmaz, uyarı da oluşmaz.</figcaption></figure></section>
 <section id="ekran"><h2>Arayüzler</h2>
 <h3>Grafana panosu</h3><p>model-a kapalıyken "stable error" ve yedek cevap eğrileri görünür.</p><img src="img/grafana.png" alt="Grafana panosu">
 <h3>Prometheus uyarıları</h3><p>Kurallar ve durumları.</p><img src="img/prometheus.png" alt="Prometheus uyarıları">
@@ -48,8 +54,7 @@ histogram_quantile(0.95, sum by (le, route) (rate(llm_latency_seconds_bucket[1m]
 docker compose stop model-a
 sleep 40
 docker compose start model-a</code></pre>
-<p>Kullanıcı cevap almaya devam eder; bunu yalnız metrikler ve uyarı söyler.</p>
-</section>
+<p>Kullanıcı cevap almaya devam eder; arızayı yalnız metrikler ve uyarı gösterir. Panoda stable hata eğrisinin yükselmesini ve yedek cevapların başlamasını bekle.</p></section>
 <section id="a4"><h2>4. Uyarı kuralı ekle</h2>
 <p><code>alerts.yml</code> içine yedeğe düşme oranı için bir kural ekle (<code>rate(llm_fallbacks_total[1m]) &gt; 0</code>), sonra:</p>
 <pre><code>docker compose restart prometheus</code></pre>
@@ -57,7 +62,11 @@ docker compose start model-a</code></pre>
 <pre><code>docker compose down -v</code></pre>
 </section>
 <section id="sorun"><h2>Sorun çıkarsa</h2>
-<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td>model-a kapanıyor</td><td>İki sunucu boş diski aynı anda hazırlamış olabilir: <code>proof.sh</code> sırayı doğru kurar.</td></tr><tr><td>Panoda veri yok</td><td>Yük üret: <code>./yuk.py 30</code>; aralığı "Last 5 minutes" yap.</td></tr><tr><td>İlk istek çok yavaş</td><td>Model belleğe yükleniyor.</td></tr></table></section>
+<table><tr><th>Belirti</th><th>Neden ve kontrol</th></tr>
+<tr><td>model-a kendiliğinden kapanıyor</td><td>İki sunucu boş diski aynı anda hazırlamış olabilir: <code>proof.sh</code> sırayı doğru kurar.</td></tr>
+<tr><td>Panoda veri yok</td><td>Yük üret: <code>./yuk.py 30</code>; zaman aralığını "Last 5 minutes" yap. <code>localhost:9095/targets</code> altında gateway UP olmalı.</td></tr>
+<tr><td>Hata var, uyarı yok</td><td>Koşul <code>for</code> süresi dolmadan kaybolmuş olabilir. Ayrıca yeni açılan bir hata serisinde <code>rate()</code> ilk örnekten artış hesaplayamaz; tek bir hata uyarı üretmez.</td></tr>
+<tr><td>İlk istek çok yavaş</td><td>Model belleğe yükleniyor.</td></tr></table></section>
 <section id="soru"><h2>Kendini sına</h2>
 <p>Önce kendin cevapla, sonra aç.</p>
-<details><summary>Counter ile gauge farkı?</summary>Counter yalnız artar (istek sayısı), gauge iner çıkar (bellek). Counter'a <code>rate()</code> uygulanır.</details><details><summary>Neden ortalama değil p95?</summary>Ortalama, yavaş isteklerin küçük grubunu gizler.</details><details><summary>LLM servisinde neye uyarı kurarsın?</summary>Hata oranı, p95 gecikme, ilk token süresi, kuyrukta bekleyen istek, GPU belleği, yedeğe düşme oranı.</details><details><summary>Uyarıdaki <code>for</code> ne işe yarar?</summary>Anlık sıçramaların uyarı üretmesini engeller.</details></section>
+<details><summary>Counter ile gauge farkı nedir?</summary>Counter yalnız artar (istek sayısı), süreç yeniden başlayınca sıfırlanır; gauge inip çıkar (bellek). Counter genellikle <code>rate()</code> ile okunur.</details><details><summary>Neden ortalama değil p95?</summary>90 istek 1 sn, 10 istek 10 sn sürerse ortalama 1.9 sn, p95 ise 10 sn olur. Ortalama yavaş kalan grubu gizler.</details><details><summary>LLM servisinde neye uyarı kurarsın?</summary>Hata oranı, p95 gecikme, ilk token süresi, kuyrukta bekleyen istek, GPU belleği, yedeğe düşme oranı.</details><details><summary>Uyarı kuralındaki <code>for</code> ne işe yarar?</summary>Koşulun o süre boyunca sürmesini ister; anlık sıçramalar bildirim üretmez. Bedeli, uyarının o kadar geç gelmesidir.</details></section>

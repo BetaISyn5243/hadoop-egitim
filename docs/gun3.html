@@ -1,43 +1,63 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
 <title>Gün 3: Spark | Açık eğitim</title>
-<meta name="description" content="Büyük veriyi birden fazla işçiye bölerek işle. Planı oku, dengesizliği gör, bir işçiyi düşür.">
+<meta name="description" content="Bir Spark işinin planını okur, veri dengesizliğini (skew) tespit eder ve iş sürerken bir worker&#x27;ı düşürürsün.">
 <link rel="canonical" href="https://egitim.batuhanturgut.com/gun3.html">
 <meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
 <meta property="og:title" content="Gün 3: Spark | Açık eğitim">
-<meta property="og:description" content="Büyük veriyi birden fazla işçiye bölerek işle. Planı oku, dengesizliği gör, bir işçiyi düşür.">
+<meta property="og:description" content="Bir Spark işinin planını okur, veri dengesizliğini (skew) tespit eder ve iş sürerken bir worker&#x27;ı düşürürsün.">
 <meta property="og:url" content="https://egitim.batuhanturgut.com/gun3.html"><meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Gün 3: Spark", "description": "Büyük veriyi birden fazla işçiye bölerek işle. Planı oku, dengesizliği gör, bir işçiyi düşür.", "url": "https://egitim.batuhanturgut.com/gun3.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Gün 3: Spark", "description": "Bir Spark işinin planını okur, veri dengesizliğini (skew) tespit eder ve iş sürerken bir worker'ı düşürürsün.", "url": "https://egitim.batuhanturgut.com/gun3.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
-<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><a href="algoritmalar.html">Algoritma laboratuvarı</a><b>Veri platformu</b><a href="gun1.html" data-done-mark="gun1">1. HDFS ve YARN</a><a href="gun2.html" data-done-mark="gun2">2. Hive ve Trino</a><a href="gun3.html" data-done-mark="gun3" class='here'>3. Spark</a><b>Akan veri ve orkestrasyon</b><a href="gun4.html" data-done-mark="gun4">4. Kafka</a><a href="gun5.html" data-done-mark="gun5">5. Streaming ve NiFi</a><a href="gun6.html" data-done-mark="gun6">6. Airflow</a><b>Yapay zekâ altyapısı</b><a href="gun7.html" data-done-mark="gun7">7. Milvus</a><a href="gun8.html" data-done-mark="gun8">8. GPU ve model sunumu</a><b>LLMOps</b><a href="gun9.html" data-done-mark="gun9">9. Prometheus ve Grafana</a><a href="gun10.html" data-done-mark="gun10">10. LLMOps</a><b>Kubernetes ve operasyon</b><a href="gun11.html" data-done-mark="gun11">11. Kubernetes ve Nexus</a><a href="gun12.html" data-done-mark="gun12">12. Olay yönetimi</a><b>Anla</b><a href="#kavram">Kim ne yapar</a><a href="#sistem">Kurduğumuz sistem</a><a href="#akis">Bir iş nasıl çalışır</a><a href="#istek">İstek akışı</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Aç ve doğrula</a><a href="#a2">2. Planı oku</a><a href="#a3">3. Dengesizlik (skew)</a><a href="#a4">4. Bir worker'ı düşür</a><a href="#a5">5. History Server</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#vaka">Vakalar ve çözümler</a><a href="#soru">Kendini sına</a></nav>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><a href="algoritmalar.html">Algoritma laboratuvarı</a><div class="toc"><b>Anla</b><a href="#kavram">Kim ne yapar</a><a href="#sistem">Kurduğumuz sistem</a><a href="#akis">Bir iş nasıl çalışır</a><a href="#istek">İstek akışı</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Aç ve doğrula</a><a href="#a2">2. Planı oku</a><a href="#a3">3. Dengesizlik (skew)</a><a href="#a4">4. Bir worker'ı düşür</a><a href="#a5">5. History Server</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#vaka">Vakalar ve çözümler</a><a href="#soru">Kendini sına</a></div><b>Veri platformu</b><a href="gun1.html" data-done-mark="gun1">1. HDFS ve YARN</a><a href="gun2.html" data-done-mark="gun2">2. Hive ve Trino</a><a href="gun3.html" data-done-mark="gun3" class='here'>3. Spark</a><b>Akan veri ve orkestrasyon</b><a href="gun4.html" data-done-mark="gun4">4. Kafka</a><a href="gun5.html" data-done-mark="gun5">5. Streaming ve NiFi</a><a href="gun6.html" data-done-mark="gun6">6. Airflow</a><b>Yapay zekâ altyapısı</b><a href="gun7.html" data-done-mark="gun7">7. Milvus</a><a href="gun8.html" data-done-mark="gun8">8. GPU ve model sunumu</a><b>LLMOps</b><a href="gun9.html" data-done-mark="gun9">9. Prometheus ve Grafana</a><a href="gun10.html" data-done-mark="gun10">10. LLMOps</a><b>Kubernetes ve operasyon</b><a href="gun11.html" data-done-mark="gun11">11. Kubernetes ve Nexus</a><a href="gun12.html" data-done-mark="gun12">12. Olay yönetimi</a></nav>
 <main>
-<section id="ozet"><h1>3. gün: Spark</h1>
-<p>Büyük veriyi birden fazla işçiye bölerek işle. Planı oku, dengesizliği gör, bir işçiyi düşür.</p><div class="chips"><a class="chip" href="index.html#veri">Alan: Veri platformu</a><a class="chip" href="algoritmalar.html#hashing">Algoritma: Consistent hashing</a><a class="chip" href="algoritmalar.html#mapreduce">Algoritma: MapReduce ve shuffle</a><a class="chip" href="#istek">İstek akışı</a><a class="chip" href="#vaka">Vakalar</a><a class="chip" href="https://github.com/BetaISyn5243/hadoop-egitim/tree/main/day03-spark">Lab dosyaları</a><a class="chip" href="https://lab.batuhanturgut.com">Lab durumu</a></div><button type="button" class="done ghost" data-done="gun3" aria-pressed="false">Bu günü tamamladım</button></section>
+<section id="ozet"><div class="crumb"><a href="index.html#veri">Veri platformu</a><span>Gün 3 / 12</span></div><h1>3. gün: Spark</h1>
+<div class="lead"><p>Bir Spark işinin planını okur, veri dengesizliğini (skew) tespit eder ve iş sürerken bir worker'ı düşürürsün.</p><p>"İş neden yavaş?" sorusunun cevabı çoğu zaman shuffle ya da skew'dedir; ikisi de plan ve Spark UI üzerinden görülür.</p></div><div class="chips"><a class="chip" href="algoritmalar.html#hashing">Algoritma: Consistent hashing</a><a class="chip" href="algoritmalar.html#mapreduce">Algoritma: MapReduce ve shuffle</a><a class="chip" href="#istek">İstek akışı</a><a class="chip" href="#vaka">Vakalar</a><a class="chip" href="https://github.com/BetaISyn5243/hadoop-egitim/tree/main/day03-spark">Lab dosyaları</a><a class="chip" href="https://lab.batuhanturgut.com">Lab durumu</a></div><button type="button" class="done ghost" data-done="gun3" aria-pressed="false">Bu günü tamamladım</button></section>
 <section id="kavram"><h2>Kim ne yapar</h2>
-<table><tr><th>Kavram</th><th>Anlamı</th></tr><tr><td>Driver</td><td>Programını çalıştırır, planı yapar, görevleri dağıtır.</td></tr><tr><td>Executor</td><td>Worker üzerinde görevleri çalıştırır.</td></tr><tr><td>Partition</td><td>Verinin bir parçası; bir görev bir partition işler.</td></tr><tr><td>Transformation</td><td>join, groupBy gibi adımlar. Yalnız plan kurar.</td></tr><tr><td>Action</td><td>show, write gibi adımlar. İş o zaman çalışır.</td></tr><tr><td>Shuffle</td><td>Aynı anahtarlı satırların ağ üzerinden bir araya getirilmesi. Pahalıdır.</td></tr></table>
-<div class="card">Bu lab Spark'ın kendi küme yöneticisini (standalone) kullanır. Hadoop kümelerinde Spark çoğunlukla YARN üzerinde çalışır; driver ve executor mantığı aynıdır.</div></section>
+<table><tr><th>Kavram</th><th>Anlamı</th></tr><tr><td>Driver</td><td>Programı çalıştırır, planı çıkarır, görevleri dağıtır.</td></tr><tr><td>Executor</td><td>Worker üzerinde çalışan süreç; görevleri yürütür.</td></tr><tr><td>Partition</td><td>Verinin bir parçası. Bir görev bir partition işler.</td></tr><tr><td>Transformation</td><td><code>join</code>, <code>groupBy</code> gibi adımlar. Yalnız plan kurar.</td></tr><tr><td>Action</td><td><code>show</code>, <code>write</code> gibi adımlar. Hesaplamayı başlatır.</td></tr><tr><td>Shuffle</td><td>Aynı anahtarlı satırların ağ üzerinden aynı partition'da toplanması. Disk ve ağ maliyeti yüksektir.</td></tr></table>
+<div class="callout">Bu lab Spark'ın kendi küme yöneticisini (standalone) kullanır. Hadoop kümelerinde Spark çoğunlukla YARN üzerinde çalışır; driver ve executor mantığı aynıdır.</div></section>
 <section id="sistem"><h2>Kurduğumuz sistem</h2>
-<div class="card" style="text-align:center">
-<div><div class="node">Master<br><small>localhost:8081</small></div><div class="node">History Server<br><small>localhost:18080</small></div></div>
-<div style="color:var(--mut)">↕ görevler ve event log ↕</div>
-<div><div class="node">Worker 1</div><div class="node">Worker 2</div><div class="node">NameNode</div><div class="node">DataNode 1</div><div class="node">DataNode 2</div></div></div>
+<figure class="fig"><svg viewBox="0 0 720 260" role="img" aria-label="Driver, Spark master, iki worker, History Server ve HDFS"><defs><marker id="g3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="f-hi" x="20" y="20" width="170" height="52" rx="8"/><text class="f-txt" x="105" y="43" text-anchor="middle">Driver</text><text class="f-mut" x="105" y="61" text-anchor="middle">spark-submit</text>
+<rect class="f-box" x="275" y="20" width="170" height="52" rx="8"/><text class="f-txt" x="360" y="43" text-anchor="middle">Master</text><text class="f-mut" x="360" y="61" text-anchor="middle">localhost:8081</text>
+<rect class="f-box" x="530" y="20" width="170" height="52" rx="8"/><text class="f-txt" x="615" y="43" text-anchor="middle">History Server</text><text class="f-mut" x="615" y="61" text-anchor="middle">localhost:18080</text>
+<rect class="f-box" x="100" y="130" width="220" height="52" rx="8"/><text class="f-txt" x="210" y="153" text-anchor="middle">Worker 1</text><text class="f-mut" x="210" y="171" text-anchor="middle">executor, 2 çekirdek</text>
+<rect class="f-box" x="400" y="130" width="220" height="52" rx="8"/><text class="f-txt" x="510" y="153" text-anchor="middle">Worker 2</text><text class="f-mut" x="510" y="171" text-anchor="middle">executor, 2 çekirdek</text>
+<rect class="f-box" x="100" y="212" width="600" height="40" rx="8"/><text class="f-txt" x="400" y="237" text-anchor="middle">HDFS: çıktı (/spark-out) ve event log (/spark-logs)</text>
+<path class="f-line" d="M190 46L273 46" marker-end="url(#g3a)"/>
+<text class="f-mut" x="232" y="37" text-anchor="middle">kaynak</text>
+<path class="f-line" d="M330 72L235 128" marker-end="url(#g3a)"/>
+<path class="f-line" d="M390 72L485 128" marker-end="url(#g3a)"/>
+<text class="f-mut" x="360" y="110" text-anchor="middle">executor açar</text>
+<path class="f-line" d="M70 72L98 150" marker-end="url(#g3a)"/>
+<path class="f-line" d="M140 72L398 140" marker-end="url(#g3a)"/>
+<text class="f-acc" x="45" y="115" text-anchor="middle">görev</text>
+<path class="f-line" d="M210 182L210 210" marker-end="url(#g3a)"/>
+<path class="f-line" d="M510 182L510 210" marker-end="url(#g3a)"/>
+<path class="f-line" d="M665 210L635 74" marker-end="url(#g3a)"/></svg><figcaption>Master yalnız kaynak dağıtır; görevleri driver executor'lara doğrudan gönderir.</figcaption></figure>
 </section>
 <section id="akis"><h2>Bir iş nasıl çalışır</h2>
-<div class="grid"><div class="card"><h3>Plan</h3>Driver transformation'ları toplar.</div><div class="card"><h3>Stage</h3>Her shuffle yeni bir aşama başlatır.</div><div class="card"><h3>Task</h3>Her partition için bir görev, executor üzerinde.</div><div class="card"><h3>Yaz</h3>Sonuç Parquet olarak HDFS'e gider.</div></div>
+<div class="grid"><div class="card"><h3>Plan</h3>Driver transformation'ları biriktirir; action gelince planı optimize eder.</div><div class="card"><h3>Stage</h3>Plan shuffle noktalarından aşamalara bölünür.</div><div class="card"><h3>Task</h3>Her partition için bir görev executor üzerinde çalışır.</div><div class="card"><h3>Yaz</h3>Sonuç Parquet olarak HDFS'e yazılır.</div></div>
+<figure class="fig"><svg viewBox="0 0 720 130" role="img" aria-label="groupBy shuffle'ı işi iki aşamaya böler"><defs><marker id="g3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="f-box" x="10" y="35" width="300" height="60" rx="8"/><text class="f-txt" x="160" y="62" text-anchor="middle">Stage 1: 8 görev</text><text class="f-mut" x="160" y="80" text-anchor="middle">üret, broadcast join, kısmi toplama</text>
+<rect class="f-box" x="460" y="35" width="250" height="60" rx="8"/><text class="f-txt" x="585" y="62" text-anchor="middle">Stage 2</text><text class="f-mut" x="585" y="80" text-anchor="middle">toplamları birleştir, yaz</text>
+<path class="f-line" d="M310 65L458 65" marker-end="url(#g3b)"/>
+<text class="f-warn" x="385" y="55" text-anchor="middle">shuffle</text>
+<text class="f-mut" x="385" y="85" text-anchor="middle">(Exchange)</text></svg><figcaption><code>jobs/satis.py</code> içindeki <code>result</code> yazılırken: broadcast join shuffle gerektirmez, <code>groupBy</code> gerektirir.</figcaption></figure>
 </section>
 <section id="istek"><h2>İstek nasıl gidip geliyor</h2>
 <p>Bir durum seç, “Oynat”a bas ya da adım adım ilerle. Kırmızı ok: başarısız çağrı.</p>
 <div class="flow" data-flow="[{&quot;name&quot;: &quot;İş akışı&quot;, &quot;actors&quot;: [&quot;spark-submit&quot;, &quot;Master&quot;, &quot;Worker&quot;, &quot;HDFS&quot;], &quot;steps&quot;: [[&quot;spark-submit&gt;Master&quot;, &quot;uygulama gönder&quot;, &quot;Driver kaynak ister.&quot;], [&quot;Master&gt;Worker&quot;, &quot;executor aç&quot;, &quot;Worker üzerinde çalışan süreç açılır.&quot;], [&quot;spark-submit&gt;Worker&quot;, &quot;görevler&quot;, &quot;Driver veriyi parçalara bölüp görev dağıtır.&quot;], [&quot;Worker&gt;HDFS&quot;, &quot;bölümü oku&quot;, &quot;Her görev bir bölüm okur.&quot;], [&quot;Worker&gt;Worker&quot;, &quot;shuffle&quot;, &quot;join ve groupBy için veri yeniden dağıtılır: en pahalı adım.&quot;], [&quot;Worker&gt;spark-submit&quot;, &quot;sonuç&quot;, &quot;&quot;]], &quot;symptom&quot;: &quot;&quot;, &quot;cause&quot;: &quot;&quot;, &quot;fix&quot;: &quot;&quot;, &quot;cmd&quot;: &quot;&quot;}, {&quot;name&quot;: &quot;Worker öldü&quot;, &quot;actors&quot;: [&quot;spark-submit&quot;, &quot;Master&quot;, &quot;Worker&quot;, &quot;HDFS&quot;], &quot;steps&quot;: [[&quot;spark-submit&gt;Worker&quot;, &quot;görev&quot;, &quot;&quot;], [&quot;Worker&gt;spark-submit&quot;, &quot;!kayboldu&quot;, &quot;Süreç öldürüldü.&quot;], [&quot;spark-submit&gt;Master&quot;, &quot;yeni kaynak&quot;, &quot;&quot;], [&quot;spark-submit&gt;Worker&quot;, &quot;aynı görevi tekrar&quot;, &quot;Kalan worker&#x27;da yeniden çalışır.&quot;], [&quot;Worker&gt;spark-submit&quot;, &quot;sonuç&quot;, &quot;Testte sonuç yine doğru çıktı.&quot;]], &quot;symptom&quot;: &quot;Logda “Lost executor”.&quot;, &quot;cause&quot;: &quot;Makine ya da süreç gitti.&quot;, &quot;fix&quot;: &quot;Spark görevi kendisi yeniden dener; kapasiteyi geri getir.&quot;, &quot;cmd&quot;: &quot;docker compose up -d spark-worker&quot;}, {&quot;name&quot;: &quot;Join yavaş&quot;, &quot;actors&quot;: [&quot;spark-submit&quot;, &quot;Master&quot;, &quot;Worker&quot;, &quot;HDFS&quot;], &quot;steps&quot;: [[&quot;spark-submit&gt;Worker&quot;, &quot;join planı&quot;, &quot;Planlayıcı küçük tabloyu yayınlamadı.&quot;], [&quot;Worker&gt;Worker&quot;, &quot;!büyük shuffle&quot;, &quot;Bir anahtar çok büyükse tek görev uzar (skew).&quot;], [&quot;Worker&gt;spark-submit&quot;, &quot;geç sonuç&quot;, &quot;&quot;]], &quot;symptom&quot;: &quot;Bir görev diğerlerinden çok uzun sürüyor.&quot;, &quot;cause&quot;: &quot;Veri çarpıklığı ve broadcast yerine shuffle join.&quot;, &quot;fix&quot;: &quot;Küçük tabloyu F.broadcast ile yayınla; History Server&#x27;da görev sürelerine bak.&quot;, &quot;cmd&quot;: &quot;buyuk.join(F.broadcast(kucuk), &#x27;sehir&#x27;)&quot;}, {&quot;name&quot;: &quot;Kopya sayısı fazla&quot;, &quot;actors&quot;: [&quot;spark-submit&quot;, &quot;Master&quot;, &quot;Worker&quot;, &quot;HDFS&quot;], &quot;steps&quot;: [[&quot;spark-submit&gt;HDFS&quot;, &quot;3 kopya yaz&quot;, &quot;Spark varsayılanı 3.&quot;], [&quot;HDFS&gt;spark-submit&quot;, &quot;!2 düğüm var&quot;, &quot;Kopyalardan biri yazılamaz.&quot;]], &quot;symptom&quot;: &quot;Under-replicated uyarıları.&quot;, &quot;cause&quot;: &quot;Küme 2 DataNode&#x27;lu, istemci 3 kopya istiyor.&quot;, &quot;fix&quot;: &quot;İstemci ayarını kümeye uydur.&quot;, &quot;cmd&quot;: &quot;--conf spark.hadoop.dfs.replication=2&quot;}]"></div></section>
 <section id="ekran"><h2>Arayüzler</h2>
-<h3>Spark master</h3><p>İki worker ALIVE, biten iş listede.</p><img src="img/spark-master.png" width="1300" height="800" loading="lazy" decoding="async" alt="Spark master">
+<h3>Spark master</h3><p>İki worker ALIVE ve biten iş listede olmalı.</p><img src="img/spark-master.png" width="1300" height="800" loading="lazy" decoding="async" alt="Spark master">
 <h3>History Server</h3><p>Kapanmış işlerin kayıtları.</p><img src="img/spark-history.png" width="1300" height="800" loading="lazy" decoding="async" alt="History Server">
 <h3>Stages</h3><p>Aşama süreleri ve Shuffle Read / Write.</p><img src="img/spark-stages.png" width="1300" height="800" loading="lazy" decoding="async" alt="Stages">
 </section>
 <section id="sim"><h2>Arıza simülatörü</h2>
-<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<p>Kutuya tıklayınca worker kapanır ya da açılır. Bu bir model; aynı arızayı adımlarda gerçek kümede üretirsin.</p>
 <div data-sim="spark"></div></section>
 <section id="hazirlik"><h2>Hazırlık</h2>
-<p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
+<p>Docker çalışıyor olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
 <pre><code>git pull
 cd day03-spark</code></pre>
 <p>İlk açılışta yaklaşık 1 GB imaj iner.</p></section>
@@ -52,28 +72,52 @@ cd day03-spark</code></pre>
 |  Ankara| 250000| 12250000|</pre>
 <p>Arayüzler: küme <code>localhost:8081</code>, biten işler <code>localhost:18080</code>, çalışan iş <code>localhost:4040</code> (yalnız iş sürerken).</p></section>
 <section id="a2"><h2>2. Planı oku</h2>
-<p><code>jobs/satis.py</code> aynı birleştirmeyi iki şekilde planlar:</p><table><tr><th>Planda yazan</th><th>Ne oluyor</th></tr><tr><td><code>BroadcastHashJoin</code></td><td>Küçük tablo her executor'a kopyalanır, büyük tablo yerinde kalır.</td></tr><tr><td><code>SortMergeJoin</code> + <code>Exchange</code></td><td>İki taraf da anahtara göre shuffle edilir.</td></tr></table><p><code>Exchange</code> gördüğün her yer bir shuffle'dır.</p></section>
+<p><code>jobs/satis.py</code> aynı birleştirmeyi iki şekilde planlar:</p><table><tr><th>Planda yazan</th><th>Ne oluyor</th></tr><tr><td><code>BroadcastHashJoin</code></td><td>Küçük tablo her executor'a kopyalanır, büyük tablo yerinde kalır.</td></tr><tr><td><code>SortMergeJoin</code> + <code>Exchange</code></td><td>İki taraf da anahtara göre shuffle edilir.</td></tr></table><p>Planda <code>Exchange hashpartitioning</code> satırları shuffle'dır. <code>BroadcastExchange</code> shuffle değildir; küçük tablonun executor'lara gönderilmesidir.</p></section>
 <section id="a3"><h2>3. Dengesizlik (skew)</h2>
-<p>Satırların %80'i tek şehirde. Şehre göre bölünce:</p><pre class="out">|partition|  count|
+<p>Satırların %80'i tek şehirde. Veri <code>city_id</code> ile 8 partition'a bölününce:</p><pre class="out">|partition|  count|
 |        0| 250000|
 |        3| 250000|
 |        4| 250000|
 |        5|4250000|</pre>
-<p>Bir görev diğerlerinin 17 katı satır alır; iş en yavaş görev kadar sürer. Çareler: küçük tarafı broadcast etmek, AQE skew join, anahtara rastgele ek (salting).</p><p>5 numaralı parçada 4.250.000 satır var, çünkü İstanbul ile birlikte bir küçük şehir daha aynı parçaya düştü.</p></section>
+<figure class="fig"><svg viewBox="0 0 720 196" role="img" aria-label="Partition başına satır sayısı: p5 4.250.000, p0, p3 ve p4 250.000, diğerleri boş">
+<path class="f-line" d="M20 170H700"/>
+<rect class="f-acc" x="30" y="161.8" width="60" height="8.2"/>
+<text class="f-txt" x="60" y="155.8" text-anchor="middle">250.000</text>
+<text class="f-mut" x="60" y="188" text-anchor="middle">p0</text>
+<text class="f-mut" x="145" y="164" text-anchor="middle">0</text>
+<text class="f-mut" x="145" y="188" text-anchor="middle">p1</text>
+<text class="f-mut" x="230" y="164" text-anchor="middle">0</text>
+<text class="f-mut" x="230" y="188" text-anchor="middle">p2</text>
+<rect class="f-acc" x="285" y="161.8" width="60" height="8.2"/>
+<text class="f-txt" x="315" y="155.8" text-anchor="middle">250.000</text>
+<text class="f-mut" x="315" y="188" text-anchor="middle">p3</text>
+<rect class="f-acc" x="370" y="161.8" width="60" height="8.2"/>
+<text class="f-txt" x="400" y="155.8" text-anchor="middle">250.000</text>
+<text class="f-mut" x="400" y="188" text-anchor="middle">p4</text>
+<rect class="f-bad" x="455" y="30" width="60" height="140"/>
+<text class="f-txt" x="485" y="24" text-anchor="middle">4.250.000</text>
+<text class="f-mut" x="485" y="188" text-anchor="middle">p5</text>
+<text class="f-mut" x="570" y="164" text-anchor="middle">0</text>
+<text class="f-mut" x="570" y="188" text-anchor="middle">p6</text>
+<text class="f-mut" x="655" y="164" text-anchor="middle">0</text>
+<text class="f-mut" x="655" y="188" text-anchor="middle">p7</text></svg><figcaption>8 partition'a <code>city_id</code> ile bölünen 5.000.000 satır (yukarıdaki çıktı; listelenmeyen partition'lar boş).</figcaption></figure>
+<p>5 numaralı partition'daki 4.250.000 satır, İstanbul ile aynı hash değerine düşen bir küçük şehri de içerir. Bu görev diğerlerinin 17 katı satır işler ve aşama en yavaş görev bitmeden kapanmaz.</p>
+<p>Join kaynaklı skew için seçenekler: küçük tarafı broadcast etmek, AQE skew join (Spark 3.5'te varsayılan olarak açık; bir partition'ı ancak varsayılan 256 MB eşiğini de aşarsa böler) ve anahtara rastgele ek koymak (salting).</p></section>
 <section id="a4"><h2>4. Bir worker'ı düşür</h2>
 <p>Birinci terminal:</p><pre><code>docker compose exec spark-master /opt/spark/bin/spark-submit /jobs/yavas.py</code></pre>
 <p>20 saniye sonra ikinci terminal:</p><pre><code>docker stop day03-spark-spark-worker-2</code></pre>
-<p>Logda <code>Lost executor</code> görünür, görevler kalan işçide yeniden çalışır ve sonuç yine doğru çıkar:</p><pre class="out">RESULT 780</pre>
+<p>İş 40 görevden oluşur ve her görev 5 saniye bekler. Logda <code>Lost executor</code> görünür, kaybolan görevler kalan worker'da yeniden çalışır ve sonuç yine doğru çıkar:</p><pre class="out">RESULT 780</pre>
 <pre><code>docker start day03-spark-spark-worker-2</code></pre>
 </section>
 <section id="a5"><h2>5. History Server</h2>
-<p><code>localhost:18080</code> adresinde <code>satis</code> işini aç. <b>Stages</b> sekmesinde bir aşamaya gir; görev süreleri ve "Shuffle Read" sütunlarını karşılaştır.</p><pre><code>docker compose down -v</code></pre>
+<p><code>localhost:18080</code> adresinde <code>satis</code> işini aç. <b>Stages</b> sekmesinde bir aşamaya gir; görev süreleri ve "Shuffle Read" sütunlarını karşılaştır. Süresi ve okuduğu veri medyanın çok üstünde olan görev skew işaretidir.</p><pre><code>docker compose down -v</code></pre>
 </section>
 <section id="sorun"><h2>Sorun çıkarsa</h2>
-<table><tr><th>Belirti</th><th>Bak</th></tr><tr><td><code>Initial job has not accepted any resources</code></td><td>Worker yok ya da bellek yetmiyor: <code>localhost:8081</code></td></tr><tr><td>History Server açılmıyor</td><td>HDFS'te <code>/spark-logs</code> yok. <code>proof.sh</code> sırayı doğru kurar.</td></tr><tr><td>Executor OOM</td><td>Skew ve partition sayısına bak, sonra <code>spark.executor.memory</code>.</td></tr></table></section>
+<table><tr><th>Belirti</th><th>Teşhis ve çözüm</th></tr><tr><td><code>Initial job has not accepted any resources</code></td><td>Kayıtlı worker yok ya da istenen bellek karşılanamıyor. <code>localhost:8081</code> üzerinde worker'lara ve boş kaynağa bak.</td></tr><tr><td>History Server açılmıyor</td><td>HDFS'te <code>/spark-logs</code> yok. <code>proof.sh</code> doğru sırayı uygular.</td></tr><tr><td>Executor OOM</td><td>Önce skew ve partition sayısına bak, sonra <code>spark.executor.memory</code> değerini artır.</td></tr></table></section>
 <section id="vaka"><h2>Örnek vakalar ve çözümleri</h2>
 <div class="card case"><h3>Worker öldü</h3><dl><dt>Belirti</dt><dd>Logda “Lost executor”.</dd><dt>Neden</dt><dd>Makine ya da süreç gitti.</dd><dt>Çözüm</dt><dd>Spark görevi kendisi yeniden dener; kapasiteyi geri getir.</dd></dl><pre><code>docker compose up -d spark-worker</code></pre></div><div class="card case"><h3>Join yavaş</h3><dl><dt>Belirti</dt><dd>Bir görev diğerlerinden çok uzun sürüyor.</dd><dt>Neden</dt><dd>Veri çarpıklığı ve broadcast yerine shuffle join.</dd><dt>Çözüm</dt><dd>Küçük tabloyu F.broadcast ile yayınla; History Server&#x27;da görev sürelerine bak.</dd></dl><pre><code>buyuk.join(F.broadcast(kucuk), &#x27;sehir&#x27;)</code></pre></div><div class="card case"><h3>Kopya sayısı fazla</h3><dl><dt>Belirti</dt><dd>Under-replicated uyarıları.</dd><dt>Neden</dt><dd>Küme 2 DataNode&#x27;lu, istemci 3 kopya istiyor.</dd><dt>Çözüm</dt><dd>İstemci ayarını kümeye uydur.</dd></dl><pre><code>--conf spark.hadoop.dfs.replication=2</code></pre></div></section>
 <section id="soru"><h2>Kendini sına</h2>
+<p>Cevabı açmadan önce kendin yanıtla.</p>
 <details><summary>Driver ile executor farkı?</summary>Driver planlar ve görev dağıtır; executor görevleri çalıştırır ve veriyi tutar.</details><details><summary>Neden transformation hemen çalışmaz?</summary>Spark bütün planı görüp optimize etmek için action bekler.</details><details><summary>Shuffle neden pahalı?</summary>Disk yazma, ağ aktarımı ve sıralama gerektirir.</details><details><summary>Bir görev diğerlerinden çok uzun sürüyorsa?</summary>Önce skew'den şüphelen: Spark UI'da görev başına okunan veriye bak.</details><details><summary>Worker ölürse iş neden kaybolmaz?</summary>Spark her parçanın nasıl üretildiğini (lineage) bilir ve kayıp görevleri başka executor'da yeniden hesaplar.</details></section>
-<div class="pager"><a class="btn ghost" href="gun2.html">‹ 2. Hive ve Trino</a><a class="btn" href="gun4.html">4. Kafka ›</a></div></main>
+<div class="pager"><a class="btn ghost" href="gun2.html"><small>‹ Önceki gün</small>2. Hive ve Trino</a><a class="btn ghost" href="gun4.html"><small>Sonraki gün ›</small>4. Kafka</a></div></main>
 <script src="app.js"></script></body></html>

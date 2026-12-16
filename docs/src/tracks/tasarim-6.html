@@ -1,10 +1,28 @@
-<section id="ozet"><h1>Uçtan uca örnek</h1><p>Kısa bağlantı servisi: uzun bir adres ver, kısa bir kod al; koda gelen ziyaretçi asıl adrese yönlensin.</p></section>
+<section id="ozet"><h1>Uçtan uca örnek</h1><p class="lead">Bu dersin sonunda bir servis isteğini varsayımlardan kapasite hesabına, oradan parçalara ve arıza senaryolarına götürebileceksin. Örnek, kısa bağlantı servisidir: uzun bir adres verilir, kısa bir kod alınır; koda gelen ziyaretçi asıl adrese yönlendirilir.</p></section>
 <section id="kavram"><h2>Kavram</h2>
-<p><b>Önce hesap</b>. Varsayım: günde 1 milyon yeni bağlantı, her biri için 100 okuma, 5 yıl saklama. Yazma ≈ 1.000.000 / 86.400 ≈ 12/sn, okuma ≈ 1.200/sn (tepe yük bunun birkaç katı olabilir). Kayıt sayısı ≈ 1,8 milyar; kayıt başına 500 bayt varsayılırsa yaklaşık 0,9 TB, indeks ve kopyalar hariç.</p>
-<p><b>Kod üretmek</b>. Harf ve rakamlar 62 karakterdir; 7 karakter 62<sup>7</sup> ≈ 3,5 trilyon farklı kod verir. Bir sayacı base62’ye çevirmek çakışmaz ama kodlar tahmin edilebilir. Rastgele kod daha zor tahmin edilir; benzersizliği veritabanındaki birincil anahtar garanti eder, çakışırsa yenisi üretilir. Kısa kod gizlilik sağlamaz.</p>
-<p><b>Parçalar</b>. Durumsuz uygulama sunucuları bir yük dengeleyicinin arkasında durur. Veritabanı <code>kod → adres</code> eşlemesini tutar. Okuma ağırlıklı olduğu için önüne cache-aside bir cache konur. Büyüyünce önce replika, sonra koda göre sharding eklenir. Tıklama sayımı cevabı bekletmeden bir kuyruğa yazılır.</p>
-<p><b>301 mi 302 mi</b>: 301 kalıcı yönlendirmedir, tarayıcı bunu saklayıp sunucuya bir daha uğramayabilir. Her tıklamayı saymak ya da hedefi sonradan değiştirebilmek için 302 kullanılır.</p></section>
-<section id="lab"><h2>Dene</h2><p>Varsayımları değiştir ve hangi sayıların büyüdüğüne bak. Sayılar ortalamadır, gerçek kapasite planı tepe yükü ve pay bırakmayı da içerir.</p><div class="algo" data-algo="tasarim_shortener"></div></section>
+<h3>1. Hesap</h3>
+<p>Varsayım: günde 1 milyon yeni bağlantı, bağlantı başına 100 okuma, 5 yıl saklama, kayıt başına 500 bayt.</p>
+<table>
+<tr><th>Ölçü</th><th>Hesap</th><th>Sonuç (ortalama)</th></tr>
+<tr><td>Yazma</td><td>1.000.000 / 86.400</td><td>≈ 12 /sn</td></tr>
+<tr><td>Okuma</td><td>12 × 100</td><td>≈ 1.200 /sn</td></tr>
+<tr><td>Kayıt sayısı</td><td>1.000.000 × 365 × 5</td><td>≈ 1,8 milyar</td></tr>
+<tr><td>Depolama</td><td>1,8 milyar × 500 bayt</td><td>≈ 0,9 TB (indeks ve kopyalar hariç)</td></tr>
+</table>
+<p>Sonuçlar tasarımı yönlendirir: yazma küçük, okuma yazmanın 100 katı, veri tek makineye sığabilecek büyüklükte ama sürekli artıyor. Tepe yük ortalamanın birkaç katı olabilir.</p>
+<h3>2. Kod üretmek</h3>
+<p>Harf ve rakamlar 62 karakterdir; 7 karakter 62<sup>7</sup> ≈ 3,5 trilyon farklı kod verir. Bir sayacı base62’ye çevirmek çakışmaz ama kodlar tahmin edilebilir. Rastgele kod daha zor tahmin edilir; benzersizliği veritabanındaki birincil anahtar garanti eder, çakışırsa yenisi üretilir. 5 yılın sonunda 1,8 milyar kod doluyken yeni bir kodun çakışma olasılığı yaklaşık %0,05’tir. Kısa kod gizlilik sağlamaz.</p>
+<h3>3. Parçalar</h3>
+<p>Durumsuz uygulama sunucuları bir yük dengeleyicinin arkasında durur. Veritabanı <code>kod → adres</code> eşlemesini tutar. Okuma ağırlıklı olduğu için önüne cache-aside bir cache konur. Büyüyünce önce replika, sonra koda göre sharding eklenir. Tıklama sayımı kuyruğa yazılır.</p>
+<figure class="fig"><svg viewBox="0 0 720 250" role="img" aria-label="Kısa bağlantı servisi mimarisi: istemci, yük dengeleyici, durumsuz uygulama sunucuları, cache, veritabanı ve tıklama kuyruğu.">
+<defs><marker id="t6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-mut"/></marker></defs><rect x="10" y="80" width="90" height="56" rx="8" class="f-box"/><text x="55" y="113" text-anchor="middle" class="f-txt">İstemci</text><rect x="140" y="80" width="130" height="56" rx="8" class="f-box"/><text x="205" y="113" text-anchor="middle" class="f-txt">Yük dengeleyici</text><rect x="320" y="80" width="150" height="56" rx="8" class="f-box"/><text x="395" y="104" text-anchor="middle" class="f-txt">Uygulama</text><text x="395" y="123" text-anchor="middle" class="f-mut">birden çok kopya</text><line x1="100" y1="108" x2="140" y2="108" class="f-line" marker-end="url(#t6a)"/><line x1="270" y1="108" x2="320" y2="108" class="f-line" marker-end="url(#t6a)"/><rect x="550" y="10" width="160" height="56" rx="8" class="f-box"/><text x="630" y="34" text-anchor="middle" class="f-txt">Cache</text><text x="630" y="53" text-anchor="middle" class="f-mut">kod → adres</text><rect x="550" y="100" width="160" height="56" rx="8" class="f-box"/><text x="630" y="124" text-anchor="middle" class="f-txt">Veritabanı</text><text x="630" y="143" text-anchor="middle" class="f-mut">kod → adres</text><line x1="470" y1="90" x2="550" y2="40" class="f-line" marker-end="url(#t6a)"/><text x="484" y="54" text-anchor="middle" class="f-txt">1</text><line x1="470" y1="118" x2="550" y2="128" class="f-line" marker-end="url(#t6a)"/><text x="510" y="142" text-anchor="middle" class="f-mut">2: miss</text><rect x="320" y="190" width="150" height="46" rx="8" class="f-box"/><text x="395" y="218" text-anchor="middle" class="f-txt">Tıklama kuyruğu</text><rect x="550" y="190" width="160" height="46" rx="8" class="f-box"/><text x="630" y="218" text-anchor="middle" class="f-txt">Sayaç işleyici</text><line x1="395" y1="136" x2="395" y2="190" class="f-line" marker-end="url(#t6a)" stroke-dasharray="5 4"/><text x="410" y="170" text-anchor="start" class="f-mut">cevabı bekletmez</text><line x1="470" y1="213" x2="550" y2="213" class="f-line" marker-end="url(#t6a)"/>
+</svg><figcaption>Yönlendirme yolu cache’ten geçer; tıklama sayımı cevabı bekletmeden kuyruk üzerinden yapılır.</figcaption></figure>
+<h3>4. 301 mi 302 mi</h3>
+<p>301 kalıcı yönlendirmedir; tarayıcı bunu saklayıp sunucuya bir daha uğramayabilir. Her tıklamayı saymak ya da hedefi sonradan değiştirebilmek için 302 kullanılır.</p>
+<h3>Arıza: veritabanı yükü aniden arttı</h3>
+<p>Cache isabeti %80 iken veritabanı saniyede yaklaşık 240 okuma görür; cache boşalır ya da çökerse 1.200’ün tamamını, yani 5 katını görür. Cache isabet oranı, veritabanı sorgu sayısı ve bağlantı havuzu doluluğunu birlikte izle. Tıklama sayıları beklenenden düşükse <code>curl -i</code> ile yanıtın 301 olup olmadığına bak.</p>
+</section>
+<section id="lab"><h2>Dene</h2><p>Varsayımları değiştir ve hangi sayıların büyüdüğüne bak. Sayılar ortalamadır; gerçek kapasite planı tepe yükü ve pay bırakmayı da içerir.</p><div class="algo" data-algo="tasarim_shortener"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <p>Küçük bir sürümünü <code>kisa.py</code> adıyla kaydedip <code>python3 kisa.py</code> ile çalıştır. Öğrenme içindir: kimlik doğrulama, hız sınırı ve zararlı adres denetimi yoktur.</p>
 <pre><code>import secrets, sqlite3, string
@@ -54,10 +72,11 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(302, headers=[("Location", url)])
 
 HTTPServer(("localhost", 8000), Handler).serve_forever()</code></pre>
+<p>Buradaki <code>lru_cache</code> süreç içindedir: birden çok kopya çalışırsa her biri kendi cache’ini tutar ve silinen bağlantı hepsinden ayrıca temizlenmelidir.</p>
 <p>İkinci bir terminalde dene. <code>KOD</code> yerine ilk komutun yazdığı kodu koy.</p>
 <pre><code>curl -d 'https://example.com/a/very/long/address' http://localhost:8000/
 curl -i http://localhost:8000/KOD</code></pre></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Aynı uzun adres iki kez gönderilirse aynı kod mu dönmeli?</summary><p>Bu bir ürün kararıdır. Aynı kod yer kazandırır ama adres üzerinde ek indeks ister ve farklı kullanıcıların tıklama sayıları karışır.</p></details>
 <details><summary>Cache çökerse ne olur?</summary><p>Okumaların tamamı veritabanına gider. Veritabanı bu yükü taşıyamıyorsa cache artık yalnız bir hızlandırma değil, kritik bir parçadır; kapasite hesabı bunu gözetmelidir.</p></details>
-<details><summary>Bağlantı silinince ya da süresi dolunca nelere dikkat etmeli?</summary><p>Cache’teki kopya silinmeli, yoksa yönlendirme sürer. 301 kullanıldıysa tarayıcıdaki saklı yönlendirme geri alınamayabilir. Eski kodu başka adrese yeniden vermek, eski bağlantıyı tıklayanları yanlış yere götürür.</p></details></section>
+<details><summary>Bağlantı silinince ya da süresi dolunca nelere dikkat etmeli?</summary><p>Cache’teki kopya silinmeli, yoksa yönlendirme sürer. 301 kullanıldıysa tarayıcıdaki saklı yönlendirme geri alınamayabilir. Eski kodu başka adrese yeniden vermek, eski bağlantıya tıklayanları yanlış yere götürür.</p></details></section>

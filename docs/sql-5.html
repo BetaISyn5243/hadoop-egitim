@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
 <title>İşlemler ve izolasyon | Açık eğitim</title>
 <meta name="description" content="ACID, kilitler, aynı anda yazma. SQL ve veri modelleme yolu, ders 5.">
 <link rel="canonical" href="https://egitim.batuhanturgut.com/sql-5.html">
@@ -9,9 +9,9 @@
 <meta property="og:url" content="https://egitim.batuhanturgut.com/sql-5.html"><meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "İşlemler ve izolasyon", "description": "ACID, kilitler, aynı anda yazma. SQL ve veri modelleme yolu, ders 5.", "url": "https://egitim.batuhanturgut.com/sql-5.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
-<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>SQL ve veri modelleme</b><a href="sql-1.html" data-done-mark="sql-1">1. Sorgu hangi sırayla çalışır</a><a href="sql-2.html" data-done-mark="sql-2">2. JOIN türleri</a><a href="sql-3.html" data-done-mark="sql-3">3. Pencere fonksiyonları</a><a href="sql-4.html" data-done-mark="sql-4">4. İndeks ve sorgu planı</a><a href="sql-5.html" data-done-mark="sql-5">5. İşlemler ve izolasyon</a><a href="sql-6.html" data-done-mark="sql-6">6. Modelleme</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>SQL ve veri modelleme</b><a href="sql-1.html" data-done-mark="sql-1">1. Sorgu hangi sırayla çalışır</a><a href="sql-2.html" data-done-mark="sql-2">2. JOIN türleri</a><a href="sql-3.html" data-done-mark="sql-3">3. Pencere fonksiyonları</a><a href="sql-4.html" data-done-mark="sql-4">4. İndeks ve sorgu planı</a><a href="sql-5.html" class="here" data-done-mark="sql-5">5. İşlemler ve izolasyon</a><a href="sql-6.html" data-done-mark="sql-6">6. Modelleme</a></nav>
 <main>
-<section id="ozet"><h1>İşlemler ve izolasyon</h1><p>İşlem (transaction), ya hep birlikte olan ya da hiç olmayan komut grubudur. İzolasyon düzeyi, aynı anda çalışan işlemlerin birbirinden ne görebileceğini belirler.</p><div class="chips"><a class="chip" href="index.html#sql">Yol: SQL ve veri modelleme</a><span class="chip">ders 5 / 6</span></div><button type="button" class="done ghost" data-done="sql-5" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="ozet"><div class="crumb"><a href="index.html#sql">SQL ve veri modelleme</a><span>Ders 5 / 6</span></div><h1>İşlemler ve izolasyon</h1><p class="lead">Bu dersin sonunda eşzamanlı yazmada veri kaybına yol açan kodu tanıyacak ve doğru çözümü seçebileceksin. İşlem (transaction), ya bütünüyle uygulanan ya da hiç uygulanmayan komut grubudur; izolasyon düzeyi, aynı anda çalışan işlemlerin birbirinden ne görebileceğini belirler.</p><button type="button" class="done ghost" data-done="sql-5" aria-pressed="false">Bu dersi tamamladım</button></section>
 <section id="kavram"><h2>Kavram</h2>
 <table><tr><th>ACID</th><th>Anlamı</th></tr>
 <tr><td>Atomicity</td><td>COMMIT ile hepsi kalıcı olur, ROLLBACK veya çökmede hiçbiri</td></tr>
@@ -20,6 +20,8 @@
 <tr><td>Durability</td><td>COMMIT edilen veri çökmeden sonra da durur (diske yazma ayarları buna uygunsa)</td></tr></table>
 <h3>Kayıp güncelleme</h3>
 <p>İki işlem bakiyeyi 100 okur, her biri kendi çekimini düşüp yazar. İkinci yazma birinciyi ezer. Üç yaygın çare:</p>
+<figure class="fig"><svg viewBox="0 0 720 240" role="img" aria-label="Zaman çizelgesi: iki işlem de 100 okur, T1 70 yazar, T2 50 yazarak T1 güncellemesini ezer"><defs><marker id="sql5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><text class="f-mut" x="130" y="18" text-anchor="middle">T1: 30 çek</text><text class="f-mut" x="360" y="18" text-anchor="middle">veritabanı</text><text class="f-mut" x="590" y="18" text-anchor="middle">T2: 50 çek</text><rect class="f-box" x="310" y="30" width="100" height="30" rx="6"/><text class="f-txt" x="360.0" y="49.5" text-anchor="middle">100</text><rect class="f-box" x="40" y="70" width="180" height="30" rx="6"/><text class="f-txt" x="130.0" y="89.5" text-anchor="middle">okur: 100</text><line class="f-line" x1="310" y1="45" x2="222" y2="82" marker-end="url(#sql5-a)"/><rect class="f-box" x="500" y="70" width="180" height="30" rx="6"/><text class="f-txt" x="590.0" y="89.5" text-anchor="middle">okur: 100</text><line class="f-line" x1="410" y1="45" x2="498" y2="82" marker-end="url(#sql5-a)"/><rect class="f-box" x="40" y="120" width="180" height="30" rx="6"/><text class="f-txt" x="130.0" y="139.5" text-anchor="middle">yazar: 100 − 30 = 70</text><line class="f-line" x1="220" y1="135" x2="308" y2="135" marker-end="url(#sql5-a)"/><rect class="f-box" x="310" y="120" width="100" height="30" rx="6"/><text class="f-txt" x="360.0" y="139.5" text-anchor="middle">70</text><rect class="f-box" x="500" y="170" width="180" height="30" rx="6"/><text class="f-txt" x="590.0" y="189.5" text-anchor="middle">yazar: 100 − 50 = 50</text><line class="f-line" x1="500" y1="185" x2="412" y2="185" marker-end="url(#sql5-a)"/><rect class="f-box" x="310" y="170" width="100" height="30" rx="6"/><rect class="f-hi" x="310" y="170" width="100" height="30" rx="6"/><text class="f-txt" x="360.0" y="189.5" text-anchor="middle">50</text><text class="f-bad" x="360" y="228" text-anchor="middle">80 çekildi, bakiye 50 (doğrusu 20): T1’in yazması kayboldu</text></svg><figcaption>Zaman yukarıdan aşağı akar. Her işlem kendi COMMIT’ini yazmanın ardından yapar.</figcaption></figure>
+
 <ul><li>Hesabı veritabanına yaptır: <code>SET bakiye = bakiye - 30</code>.</li>
 <li>Okurken satırı kilitle: <code>SELECT … FOR UPDATE</code> (PostgreSQL’de var, SQLite’ta yok).</li>
 <li>Daha sıkı izolasyon kullan ve hata alan işlemi baştan dene.</li></ul>
@@ -31,7 +33,12 @@
 <p>PostgreSQL COMMIT edilmemiş veriyi hiçbir düzeyde göstermez: READ UNCOMMITTED, READ COMMITTED gibi davranır. SQL standardı ve başka veritabanları aynı adlara farklı garantiler verebilir.</p>
 <h3>Kilit ve deadlock</h3>
 <p>UPDATE, değiştirdiği satırı işlem bitene kadar kilitler; aynı satırı yazmak isteyen bekler. İki işlem iki satırı ters sırayla kilitlerse birbirini bekler (deadlock). PostgreSQL bunu fark edip birini hatayla sonlandırır.</p>
-<p>SQLite farklı çalışır: aynı anda tek yazar vardır ve kilit satıra değil veritabanı dosyasına uygulanır.</p></section>
+<p>SQLite farklı çalışır: aynı anda tek yazar vardır ve kilit satıra değil veritabanı dosyasına uygulanır.</p>
+<h3>Üretimde teşhis</h3>
+<table><tr><th>Belirti</th><th>Bakılacak yer</th></tr>
+<tr><td>Sorgu takılı kalıyor</td><td><code>pg_stat_activity</code> içinde <code>wait_event_type = 'Lock'</code>; bekleteni <code>pg_blocking_pids(pid)</code> verir</td></tr>
+<tr><td><code>deadlock detected</code> (SQLSTATE 40P01)</td><td>sunucu günlüğündeki ayrıntı, hangi işlemlerin hangi kilidi beklediğini yazar</td></tr>
+<tr><td><code>could not serialize access</code> (SQLSTATE 40001)</td><td>beklenen durumdur; uygulama işlemi baştan çalıştırmalıdır</td></tr></table></section>
 <section id="lab"><h2>Dene</h2><p>PostgreSQL davranışının basitleştirilmiş hali. Yöntemi seç, iki işlemin adımlarını istediğin sırayla çalıştır.</p><div class="algo" data-algo="sql_tx"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <p>PostgreSQL’de iki ayrı <code>psql</code> penceresi aç. Tabloyu birinde kur:</p>
@@ -75,5 +82,5 @@ print(b.execute('SELECT bakiye FROM hesap').fetchone())   # (70,)</code></pre></
 <details><summary>Uygulama bakiyeyi okuyup kodda hesaplayarak yazıyor. İkisini tek işleme almak kayıp güncellemeyi önler mi?</summary><p>PostgreSQL’in varsayılan READ COMMITTED düzeyinde önlemez. Tek UPDATE, FOR UPDATE ya da daha sıkı izolasyon ve yeniden deneme gerekir.</p></details>
 <details><summary>REPEATABLE READ veya SERIALIZABLE kullanan kodda mutlaka ne olmalıdır?</summary><p>Serileştirme hatası alan işlemi baştan, okumalarıyla birlikte yeniden çalıştıran bir döngü.</p></details>
 <details><summary>Deadlock riskini azaltmanın basit bir yolu nedir?</summary><p>Satırları her yerde aynı sırayla, örneğin id sırasıyla kilitlemek ve işlemleri kısa tutmak.</p></details></section>
-</main>
+<div class="pager"><a class="btn ghost" href="sql-4.html"><small>‹ Önceki ders</small>4. İndeks ve sorgu planı</a><a class="btn ghost" href="sql-6.html"><small>Sonraki ders ›</small>6. Modelleme</a></div></main>
 <script src="app.js"></script><script src="algo.js"></script><script src="lab-sql.js"></script></body></html>

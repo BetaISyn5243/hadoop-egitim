@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
 <title>Dosyalar ve izinler | Açık eğitim</title>
 <meta name="description" content="Kim neyi okuyabilir, yazabilir, çalıştırabilir. Linux, ağ ve Docker yolu, ders 1.">
 <link rel="canonical" href="https://egitim.batuhanturgut.com/temel-1.html">
@@ -9,16 +9,40 @@
 <meta property="og:url" content="https://egitim.batuhanturgut.com/temel-1.html"><meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Dosyalar ve izinler", "description": "Kim neyi okuyabilir, yazabilir, çalıştırabilir. Linux, ağ ve Docker yolu, ders 1.", "url": "https://egitim.batuhanturgut.com/temel-1.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
-<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><b>Linux, ağ ve Docker</b><a href="temel-1.html" data-done-mark="temel-1">1. Dosyalar ve izinler</a><a href="temel-2.html" data-done-mark="temel-2">2. Süreçler, sinyaller ve servisler</a><a href="temel-3.html" data-done-mark="temel-3">3. Bir istek sunucuya nasıl ulaşır</a><a href="temel-4.html" data-done-mark="temel-4">4. Container ve imaj</a><a href="temel-5.html" data-done-mark="temel-5">5. Compose ile çok servisli sistem</a><a href="temel-6.html" data-done-mark="temel-6">6. Bir arızayı bulmak</a><b>Bu ders</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></nav>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>Linux, ağ ve Docker</b><a href="temel-1.html" class="here" data-done-mark="temel-1">1. Dosyalar ve izinler</a><a href="temel-2.html" data-done-mark="temel-2">2. Süreçler, sinyaller ve servisler</a><a href="temel-3.html" data-done-mark="temel-3">3. Bir istek sunucuya nasıl ulaşır</a><a href="temel-4.html" data-done-mark="temel-4">4. Container ve imaj</a><a href="temel-5.html" data-done-mark="temel-5">5. Compose ile çok servisli sistem</a><a href="temel-6.html" data-done-mark="temel-6">6. Bir arızayı bulmak</a></nav>
 <main>
-<section id="ozet"><h1>Dosyalar ve izinler</h1><p>“Permission denied” gördüğünde neye bakacağını öğren: dosyanın sahibi kim, sen kimsin, hangi izin bitleri açık.</p><div class="chips"><a class="chip" href="index.html#temel">Yol: Linux, ağ ve Docker</a><span class="chip">ders 1 / 6</span></div><button type="button" class="done ghost" data-done="temel-1" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="ozet"><div class="crumb"><a href="index.html#temel">Linux, ağ ve Docker</a><span>Ders 1 / 6</span></div><h1>Dosyalar ve izinler</h1><p class="lead">“Permission denied” hatasında dosya sahibini, süreci çalıştıran kullanıcıyı ve izin bitlerini okuyup en dar düzeltmeyi yapabileceksin. Servislerin ayar, log ve veri dosyalarına erişememesi sunucuda sık karşılaşılan bir arızadır.</p><button type="button" class="done ghost" data-done="temel-1" aria-pressed="false">Bu dersi tamamladım</button></section>
 <section id="kavram"><h2>Kavram</h2>
 <p>Her dosyanın bir <b>sahibi</b> ve bir <b>grubu</b> vardır. İzinler üç sınıf için ayrı tutulur: sahip, grup, diğerleri. Her sınıfta okuma (r=4), yazma (w=2) ve çalıştırma (x=1) vardır; toplamları bir rakam olur. <code>640</code>: sahip okur ve yazar, grup okur, diğerleri hiçbir şey yapamaz.</p>
 <table><tr><th>İzin</th><th>Dosyada</th><th>Klasörde</th></tr>
 <tr><td>r</td><td>içeriği okumak</td><td>adları listelemek</td></tr>
 <tr><td>w</td><td>içeriği değiştirmek</td><td>dosya eklemek ve silmek (x de gerekir)</td></tr>
 <tr><td>x</td><td>program olarak çalıştırmak</td><td>içine girmek, içindekilere ulaşmak</td></tr></table>
-<p>Sistem yalnız <b>bir</b> sınıfa bakar: sahibiysen sahip bitleri, değilsen ve gruptaysan grup bitleri geçerlidir. <code>root</code> bu kontrollerin çoğunu aşar.</p></section>
+<p>Sistem yalnız <b>bir</b> sınıfa bakar: sahibiysen sahip bitleri, değilsen ve gruptaysan grup bitleri geçerlidir. <code>root</code> bu kontrollerin çoğunu aşar.</p>
+<figure class="fig"><svg viewBox="0 0 720 128" role="img" aria-label="İzin dizesi -rw-r-----: tür, sahip, grup ve diğerleri alanları; sekizlik değeri 640">
+<rect class="f-box" x="20" y="12" width="110" height="104" rx="8"/>
+<text class="f-acc" x="75.0" y="46" text-anchor="middle">-</text>
+<text class="f-txt" x="75.0" y="76" text-anchor="middle">tür (dosya)</text>
+<text class="f-mut" x="75.0" y="100" text-anchor="middle">d: klasör</text>
+<rect class="f-hi" x="146" y="12" width="176" height="104" rx="8"/>
+<text class="f-acc" x="234.0" y="46" text-anchor="middle">rw-</text>
+<text class="f-txt" x="234.0" y="76" text-anchor="middle">sahip</text>
+<text class="f-mut" x="234.0" y="100" text-anchor="middle">4 + 2 = 6</text>
+<rect class="f-box" x="334" y="12" width="176" height="104" rx="8"/>
+<text class="f-acc" x="422.0" y="46" text-anchor="middle">r--</text>
+<text class="f-txt" x="422.0" y="76" text-anchor="middle">grup</text>
+<text class="f-mut" x="422.0" y="100" text-anchor="middle">4 = 4</text>
+<rect class="f-box" x="522" y="12" width="176" height="104" rx="8"/>
+<text class="f-acc" x="610.0" y="46" text-anchor="middle">---</text>
+<text class="f-txt" x="610.0" y="76" text-anchor="middle">diğerleri</text>
+<text class="f-mut" x="610.0" y="100" text-anchor="middle">0</text>
+</svg><figcaption><code>ls -l</code> çıktısındaki <code>-rw-r-----</code> dizesi ve <code>640</code> karşılığı.</figcaption></figure>
+<h3>Örnek: servis ayar dosyasını okuyacak</h3>
+<p><code>app</code> kullanıcısıyla çalışan bir servis <code>/etc/app/config.env</code> dosyasını okumalı, ama değiştirmemeli. Dosyada parola olduğu için diğer kullanıcılar okuyamamalı. Sahip <code>root</code>, grup <code>app</code>, izin <code>640</code> bu üç koşulu sağlar:</p>
+<pre><code>sudo chown root:app /etc/app/config.env
+sudo chmod 640 /etc/app/config.env</code></pre>
+<h3>Sık arıza: dosya izni doğru, hata sürüyor</h3>
+<p>Yolun üzerindeki her klasörde <code>x</code> izni gerekir. Sırayla bak: süreç hangi kullanıcıyla çalışıyor (<code>ps -o user= -p PID</code>), o kullanıcı hangi gruplarda (<code>id app</code>), yolun her parçasında izinler ne (<code>namei -l /etc/app/config.env</code>). Kullanıcıyı yeni bir gruba eklediysen çalışan süreç bunu görmez; servisi yeniden başlat ya da oturumu yeniden aç.</p></section>
 <section id="lab"><h2>Dene</h2><div class="algo" data-algo="chmod"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <pre><code>mkdir deneme && cd deneme
@@ -33,7 +57,7 @@ chmod 644 betik.sh</code></pre>
 <p>Windows’ta bu komutları WSL içinde, kendi ana klasöründe çalıştır.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Bir klasörde r var ama x yoksa ne olur?</summary><p>Adları görebilirsin ama dosyaları açamaz, ayrıntılarını okuyamazsın.</p></details>
-<details><summary>Salt okunur bir dosya silinebilir mi?</summary><p>Evet, silme izni dosyada değil klasördedir: klasörde w ve x yeter.</p></details>
+<details><summary>Salt okunur bir dosya silinebilir mi?</summary><p>Evet. Silme izni dosyada değil klasördedir: klasörde w ve x yeter. İstisna, <code>/tmp</code> gibi sticky biti açık klasörlerdir; orada başkasının dosyasını silemezsin.</p></details>
 <details><summary><code>chmod 777</code> neden kötü bir çözümdür?</summary><p>Makinedeki herkese yazma ve çalıştırma verir. Doğrusu sahibi ya da grubu düzeltip en dar izni vermektir.</p></details></section>
-</main>
+<div class="pager"><a class="btn ghost" href="index.html#temel"><small>‹ Yol haritası</small>Linux, ağ ve Docker</a><a class="btn ghost" href="temel-2.html"><small>Sonraki ders ›</small>2. Süreçler, sinyaller ve servisler</a></div></main>
 <script src="app.js"></script><script src="algo.js"></script><script src="lab-temel.js"></script></body></html>

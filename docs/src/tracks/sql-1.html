@@ -1,20 +1,25 @@
-<section id="ozet"><h1>Sorgu hangi sırayla çalışır</h1><p>SQL yazıldığı sırayla değil, mantıksal bir sırayla işlenir. Sırayı bilince çoğu hata kendiliğinden açıklanır.</p></section>
+<section id="ozet"><h1>Sorgu hangi sırayla çalışır</h1><p class="lead">Bu dersin sonunda bir sorgunun hangi aşamada satır, hangi aşamada grup üzerinde çalıştığını söyleyebileceksin. İşte yanlış sayı veren raporların ve “column must appear in GROUP BY” hatalarının çoğu bu ayrımdan çıkar.</p></section>
 <section id="kavram"><h2>Kavram</h2>
 <p><code>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT</code></p>
+<figure class="fig"><svg viewBox="0 0 720 112" role="img" aria-label="Sorgunun mantıksal işlenme sırası: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT"><defs><marker id="sql1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-box" x="8" y="20" width="88" height="56" rx="6"/><text class="f-txt" x="52.0" y="43.5" text-anchor="middle">FROM</text><text class="f-mut" x="52.0" y="61.5" text-anchor="middle">4 satır</text><line class="f-line" x1="96" y1="48" x2="109" y2="48" marker-end="url(#sql1-a)"/><rect class="f-box" x="110" y="20" width="88" height="56" rx="6"/><rect class="f-hi" x="110" y="20" width="88" height="56" rx="6"/><text class="f-txt" x="154.0" y="43.5" text-anchor="middle">WHERE</text><text class="f-mut" x="154.0" y="61.5" text-anchor="middle">3 satır</text><line class="f-line" x1="198" y1="48" x2="211" y2="48" marker-end="url(#sql1-a)"/><rect class="f-box" x="212" y="20" width="88" height="56" rx="6"/><text class="f-txt" x="256.0" y="43.5" text-anchor="middle">GROUP BY</text><text class="f-mut" x="256.0" y="61.5" text-anchor="middle">2 grup</text><line class="f-line" x1="300" y1="48" x2="313" y2="48" marker-end="url(#sql1-a)"/><rect class="f-box" x="314" y="20" width="88" height="56" rx="6"/><text class="f-txt" x="358.0" y="43.5" text-anchor="middle">HAVING</text><text class="f-mut" x="358.0" y="61.5" text-anchor="middle">2 grup</text><line class="f-line" x1="402" y1="48" x2="415" y2="48" marker-end="url(#sql1-a)"/><rect class="f-box" x="416" y="20" width="88" height="56" rx="6"/><text class="f-txt" x="460.0" y="43.5" text-anchor="middle">SELECT</text><text class="f-mut" x="460.0" y="61.5" text-anchor="middle">2 satır</text><line class="f-line" x1="504" y1="48" x2="517" y2="48" marker-end="url(#sql1-a)"/><rect class="f-box" x="518" y="20" width="88" height="56" rx="6"/><text class="f-txt" x="562.0" y="43.5" text-anchor="middle">ORDER BY</text><text class="f-mut" x="562.0" y="61.5" text-anchor="middle">sıralar</text><line class="f-line" x1="606" y1="48" x2="619" y2="48" marker-end="url(#sql1-a)"/><rect class="f-box" x="620" y="20" width="88" height="56" rx="6"/><text class="f-txt" x="664.0" y="43.5" text-anchor="middle">LIMIT</text><text class="f-mut" x="664.0" y="61.5" text-anchor="middle">keser</text><text class="f-mut" x="156" y="100" text-anchor="middle">satır düzeyi</text><line class="f-line" x1="8" y1="84" x2="300" y2="84"/><text class="f-mut" x="465" y="100" text-anchor="middle">grup ve sonuç düzeyi</text><line class="f-line" x1="312" y1="84" x2="618" y2="84"/></svg><figcaption>Aşağıdaki “Kendi bilgisayarında” sorgusunun her aşamadan sonraki satır veya grup sayısı. O sorguda HAVING, ORDER BY ve LIMIT yok; bu aşamalar sonucu değiştirmez.</figcaption></figure>
+
 <table><tr><th>Adım</th><th>Ne yapar</th></tr>
 <tr><td>WHERE</td><td>tek tek satırları eler</td></tr>
 <tr><td>GROUP BY</td><td>kalan satırları gruplar</td></tr>
 <tr><td>HAVING</td><td>grupları eler; <code>count(*)</code> burada kullanılabilir</td></tr>
 <tr><td>SELECT</td><td>gösterilecek sütunları ve hesapları üretir</td></tr>
 <tr><td>ORDER BY, LIMIT</td><td>sıralar ve keser</td></tr></table>
-<p>Bu mantıksal sıradır; veritabanı aynı sonucu veren daha hızlı bir plan seçebilir.</p></section>
-<section id="lab"><h2>Dene</h2><p>Ayarları değiştir: üstte sorgu, altında her adımdan kaç satır kaldığı ve sonuç.</p><div class="algo" data-algo="sql"></div></section>
+<p>Bu mantıksal sıradır; veritabanı aynı sonucu veren daha hızlı bir plan seçebilir.</p>
+<h3>Sık hata: gruplanmamış sütun</h3>
+<p><code>SELECT sehir, urun, sum(tutar) … GROUP BY sehir</code> sorgusunda bir şehrin birden çok ürünü vardır; hangisinin yazılacağı tanımsızdır. PostgreSQL <code>must appear in the GROUP BY clause or be used in an aggregate function</code> hatası verir. SQLite hata vermez, gruptaki keyfi bir satırın değerini yazar. SQLite’ta geçen bir rapor sorgusunu bu yüzden SELECT listesi ile GROUP BY’ı karşılaştırarak denetle.</p></section>
+<section id="lab"><h2>Dene</h2><p>WHERE eşiğini, gruplama sütununu, HAVING ve LIMIT değerlerini değiştir. Üstte üretilen sorgu, altında sonuç ve her aşamadan sonra kalan satır sayısı görünür.</p><div class="algo" data-algo="sql"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <pre><code>sqlite3 deneme.db
 CREATE TABLE siparis(id INTEGER PRIMARY KEY, sehir TEXT, urun TEXT, tutar INT);
 INSERT INTO siparis(sehir,urun,tutar) VALUES
  ('Ankara','kitap',120),('Ankara','kalem',30),('İzmir','kitap',90),('İzmir','çanta',400);
-SELECT sehir, count(*), sum(tutar) FROM siparis WHERE tutar >= 50 GROUP BY sehir;</code></pre></section>
+SELECT sehir, count(*), sum(tutar) FROM siparis WHERE tutar >= 50 GROUP BY sehir;</code></pre>
+<p>Sonuç iki satırdır: Ankara için 1 sipariş ve toplam 120 (30’luk kalem WHERE’de elenir), İzmir için 2 sipariş ve toplam 490.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary><code>WHERE count(*) > 1</code> neden hata verir?</summary><p>WHERE çalışırken gruplar henüz yoktur. Koşul HAVING’e yazılır.</p></details>
 <details><summary>LIMIT 3, ORDER BY olmadan hangi 3 satırı verir?</summary><p>Garanti yoktur. Sıra istiyorsan ORDER BY yazman gerekir.</p></details>

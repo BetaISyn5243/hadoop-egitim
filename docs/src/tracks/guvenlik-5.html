@@ -1,4 +1,4 @@
-<section id="ozet"><h1>Gizli bilgiler</h1><p>API anahtarı, veritabanı parolası ve imza anahtarı koda, git geçmişine ya da imaja girmemeli. Girdiyse silmek yetmez, iptal etmek gerekir.</p></section>
+<section id="ozet"><h1>Gizli bilgiler</h1><p class="lead">Anahtarları koddan ve imajdan uzak tutabilecek, bir anahtar sızdığında doğru sırayla müdahale edebileceksin. Depoya bir kez giren değer, dosya silinse de geçmişte ve kopyalarda yaşamaya devam eder.</p></section>
 <section id="kavram"><h2>Kavram</h2>
 <ul><li>Kodda yalnız ayarın <b>adı</b> olsun; değer çalışma anında ortam değişkeninden, bağlanan bir dosyadan ya da bir secret yöneticisinden gelsin.</li>
 <li><code>.env</code> dosyasını hem <code>.gitignore</code> hem <code>.dockerignore</code> içine yaz. Depoya değersiz bir <code>.env.example</code> koyabilirsin.</li>
@@ -6,7 +6,22 @@
 <li>Ön yüz koduna konan her değer herkese açıktır: tarayıcıya giden JavaScript’te gizli anahtar olmaz.</li>
 <li>Gizli bilgileri loglama. Ortam değişkenleri <code>docker inspect</code> ile ve hata dökümlerinde görünebilir.</li>
 <li>Her anahtara yalnız gereken yetkiyi ver; mümkünse kısa ömürlü olsun. Ortamlar (geliştirme, canlı) ayrı anahtar kullansın.</li></ul>
-<p><b>Sızıntı olduğunda sıra:</b> 1) anahtarı iptal et ve yenisini tanımla, 2) kayıtlardan kötüye kullanım ara, 3) sızma yolunu kapat, 4) gerekiyorsa geçmişi temizle. Geçmişi yeniden yazmak başkasındaki kopyaları geri getirmez. GitHub’ın secret scanning ve push protection özellikleri ya da <code>gitleaks</code> gibi tarayıcılar birçok hatayı erken yakalar.</p></section>
+<p><b>Sızıntı olduğunda sıra:</b> 1) anahtarı iptal et ve yenisini tanımla, 2) kayıtlardan kötüye kullanım ara, 3) sızma yolunu kapat, 4) gerekiyorsa geçmişi temizle. Geçmişi yeniden yazmak başkasındaki kopyaları geri getirmez. GitHub’ın secret scanning ve push protection özellikleri ya da <code>gitleaks</code> gibi tarayıcılar birçok hatayı erken yakalar.</p>
+<figure class="fig"><svg viewBox="0 0 720 188" role="img" aria-label="Anahtar push edildikten sonra açık kalır; dosyayı silmek bu süreyi bitirmez, yalnız anahtarı iptal etmek bitirir">
+<defs><marker id="g5a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-box" x="8" y="20" width="150" height="50" rx="8"/><text class="f-txt" x="83" y="40.5" text-anchor="middle">push</text><text class="f-mut" x="83" y="58.5" text-anchor="middle">anahtar dışarıda</text>
+<line class="f-line" x1="158" y1="45" x2="190" y2="45" marker-end="url(#g5a)"/>
+<rect class="f-box" x="194" y="20" width="150" height="50" rx="8"/><text class="f-txt" x="269" y="40.5" text-anchor="middle">dosyayı sil</text><text class="f-mut" x="269" y="58.5" text-anchor="middle">geçmişte duruyor</text>
+<line class="f-line" x1="344" y1="45" x2="376" y2="45" marker-end="url(#g5a)"/>
+<rect class="f-hi" x="380" y="20" width="150" height="50" rx="8"/><text class="f-txt" x="455" y="40.5" text-anchor="middle">iptal et</text><text class="f-mut" x="455" y="58.5" text-anchor="middle">eski değer ölür</text>
+<line class="f-line" x1="530" y1="45" x2="562" y2="45" marker-end="url(#g5a)"/>
+<rect class="f-box" x="566" y="20" width="146" height="50" rx="8"/><text class="f-txt" x="639" y="40.5" text-anchor="middle">kayıtlar, yol,</text><text class="f-txt" x="639" y="58.5" text-anchor="middle">geçmiş temizliği</text>
+<rect class="f-bad" x="8" y="96" width="447" height="12" rx="4"/>
+<rect class="f-acc" x="455" y="96" width="257" height="12" rx="4"/>
+<text class="f-bad" x="231" y="130" text-anchor="middle">kötüye kullanılabilir</text>
+<text class="f-acc" x="583" y="130" text-anchor="middle">eski anahtar işe yaramaz</text>
+<text class="f-mut" x="360" y="168" text-anchor="middle">Yeni anahtarı koda değil, secret kaynağına yaz.</text>
+</svg><figcaption>Temsili zaman çizgisi: açık kalma süresini dosyayı silmek değil, iptal belirler.</figcaption></figure></section>
 <section id="lab"><h2>Dene</h2><p>İki konu var: depoya giren anahtar ve imaja giren anahtar. Gerçek git ya da Docker çalışmaz; davranışları benzetilir.</p><div class="algo" data-algo="guvenlik_secrets"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <p>Silinen anahtarın geçmişte kaldığını geçici bir klasörde gör. Değer sahtedir.</p>
@@ -43,7 +58,13 @@ def gizli(ad):
 
 os.environ.setdefault("API_KEY", "SAHTE-ANAHTAR-123")   # yalniz bu ornek icin
 anahtar = gizli("API_KEY")
-print("anahtar yuklendi,", len(anahtar), "karakter")     # degeri yazdirma</code></pre></section>
+print("anahtar yuklendi,", len(anahtar), "karakter")     # degeri yazdirma</code></pre>
+<h3>Sık arıza: <code>.env</code> yine depoda</h3>
+<p><code>.gitignore</code> yalnız izlenmeyen dosyaları etkiler; daha önce eklenmiş dosya izlenmeye devam eder.</p>
+<pre><code>git ls-files .env            # cikti varsa dosya izleniyor
+git check-ignore -v .env     # izlenmiyorsa: hangi kural yok sayiyor
+git rm --cached .env         # izlemeyi birak, dosya diskte kalir</code></pre>
+<p>Son komuttan sonra commit at; değer geçmişte durduğu için anahtarı yine iptal et. Uygulama “tanımlı değil” diye duruyorsa değişkenin o sürece ya da container’a gerçekten verildiğini ve <code>_FILE</code> yolunun orada var olduğunu kontrol et; değeri ekrana yazdırma.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Anahtarı yanlışlıkla commit ettin ama henüz push etmedin. İptal gerekir mi?</summary><p>Anahtar makinenden çıkmadıysa commit’i düzeltip eski kaydı temizlemek yeterli olabilir. Bir yere gittiğinden emin olamıyorsan iptal et; yenisini üretmek genellikle en ucuz yoldur.</p></details>
 <details><summary>Depo özel (private). Anahtar koda yazılabilir mi?</summary><p>Hayır. Depoya erişen herkes, kopyalar, CI işleri ve ileride depoyu açma kararı anahtarı ortaya çıkarabilir.</p></details>

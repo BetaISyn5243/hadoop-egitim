@@ -255,7 +255,7 @@
         logs: '$ docker logs --tail 3 api\nKeyError: \'DATABASE_URL\'',
         port: '$ curl -i http://127.0.0.1:8000/health\ncurl: (7) Failed to connect' }, why: 'Log doğrudan eksik ortam değişkenini söylüyor. Port ve kaynak kontrolüne gerek kalmadan biter.' },
       { cause: 'conflict', see: {
-        status: '$ docker ps -a\napi   Created\n$ docker start api\nError: Bind for 127.0.0.1:8000 failed: port is already allocated',
+        status: '$ docker ps -a\napi   Created\n$ docker start api\nError: listen tcp4 127.0.0.1:8000: bind: address already in use',
         logs: '$ docker logs --tail 3 api\n(boş: program hiç başlamadı)',
         port: '$ ss -ltnp | grep 8000\nLISTEN 127.0.0.1:8000  users:(("python3",pid=4211))' }, why: 'Portu başka bir süreç tutuyor. O süreci tanı; sonra ya onu durdur ya da başka port yayınla.' },
     ];

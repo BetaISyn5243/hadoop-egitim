@@ -1,4 +1,4 @@
-<section id="ozet"><h1>SQL injection ve girdi doğrulama</h1><p>Kullanıcının yazdığı metin SQL sorgusunun parçası olursa, kullanıcı sorguyu değiştirebilir. Çözüm, sorgunun yapısını veriden ayrı göndermektir.</p></section>
+<section id="ozet"><h1>SQL injection ve girdi doğrulama</h1><p class="lead">Kullanıcı girdisi alan bir sorguyu parametreli yazabilecek ve kod incelemesinde injection açığını ayırt edebileceksin. Tek bir birleştirilmiş sorgu, uygulamanın veritabanı hesabının gördüğü her şeyi dışarı açabilir.</p></section>
 <section id="kavram"><h2>Kavram</h2>
 <p>Sorguyu metin birleştirerek kurarsan veritabanı hangi kısmı senin, hangi kısmı kullanıcının yazdığını bilemez. Girdideki bir tek tırnak bile metni erken bitirip arkasındakini SQL olarak okutabilir. Buna <b>SQL injection</b> denir.</p>
 <p><b>Parametreli sorguda</b> (prepared statement) sorgu metninde değerin yerine <code>?</code> ya da <code>%s</code> gibi bir yer tutucu bulunur ve değer ayrıca verilir. Veritabanı ya da sürücü değeri her zaman veri olarak işler; içinde ne yazdığı sorgunun yapısını değiştirmez.</p>
@@ -6,7 +6,23 @@
 <li>Tablo adı, sütun adı ve <code>ASC</code>/<code>DESC</code> parametre olamaz. Bunları kullanıcının girdisinden seçiyorsan kendi <b>izin listendeki</b> sabit değerlere eşle.</li>
 <li><b>Girdi doğrulama</b> (tür, uzunluk, biçim; sunucu tarafında) hatalı veriyi erken keser ama parametreli sorgunun yerini tutmaz.</li>
 <li><b>En az yetki</b>: uygulamanın veritabanı hesabı yönetici olmasın; yalnız gereken tablolarda gereken işlemleri yapabilsin. Bir hata olursa zarar sınırlı kalır.</li>
-<li>Veritabanı hata mesajını kullanıcıya gösterme; ayrıntıyı kendi loguna yaz.</li></ul></section>
+<li>Veritabanı hata mesajını kullanıcıya gösterme; ayrıntıyı kendi loguna yaz.</li></ul>
+<figure class="fig"><svg viewBox="0 0 720 230" role="img" aria-label="Metin birleştirmede girdi sorgu metnine karışıp birlikte ayrıştırılır; parametreli sorguda sorgu yapısı ve değer veritabanına ayrı gider">
+<defs><marker id="g2a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<text class="f-bad" x="8" y="22" text-anchor="start">Birleştirme</text>
+<rect class="f-box" x="8" y="34" width="290" height="50" rx="8"/><text class="f-txt" x="153" y="54.5" text-anchor="middle">... urun = 'x' OR '1'='1'</text><text class="f-mut" x="153" y="72.5" text-anchor="middle">kod ve veri tek metinde</text>
+<line class="f-line" x1="298" y1="59" x2="362" y2="59" marker-end="url(#g2a)"/>
+<rect class="f-box" x="366" y="34" width="150" height="50" rx="8"/><text class="f-txt" x="441" y="54.5" text-anchor="middle">ayrıştırıcı</text><text class="f-mut" x="441" y="72.5" text-anchor="middle">OR’u komut sayar</text>
+<line class="f-line" x1="516" y1="59" x2="560" y2="59" marker-end="url(#g2a)"/>
+<rect class="f-box" x="564" y="34" width="148" height="50" rx="8"/><text class="f-bad" x="638" y="63.5" text-anchor="middle">bütün satırlar</text>
+<text class="f-acc" x="8" y="130" text-anchor="start">Parametreli</text>
+<rect class="f-box" x="8" y="142" width="140" height="50" rx="8"/><text class="f-txt" x="78" y="162.5" text-anchor="middle">... urun = ?</text><text class="f-mut" x="78" y="180.5" text-anchor="middle">sorgu yapısı</text>
+<rect class="f-box" x="158" y="142" width="140" height="50" rx="8"/><text class="f-txt" x="228" y="162.5" text-anchor="middle">x' OR '1'='1</text><text class="f-mut" x="228" y="180.5" text-anchor="middle">ayrı değer</text>
+<line class="f-line" x1="298" y1="167" x2="362" y2="167" marker-end="url(#g2a)"/>
+<rect class="f-hi" x="366" y="142" width="150" height="50" rx="8"/><text class="f-txt" x="441" y="162.5" text-anchor="middle">veritabanı</text><text class="f-mut" x="441" y="180.5" text-anchor="middle">değer yalnız veri</text>
+<line class="f-line" x1="516" y1="167" x2="560" y2="167" marker-end="url(#g2a)"/>
+<rect class="f-box" x="564" y="142" width="148" height="50" rx="8"/><text class="f-acc" x="638" y="171.5" text-anchor="middle">0 satır</text>
+</svg><figcaption>Fark kaçış karakterlerinde değil, girdinin sorgu yapısını etkileyip etkileyememesinde.</figcaption></figure></section>
 <section id="lab"><h2>Dene</h2><p>Oturumdaki kullanıcı kullanici1; yalnız kendi siparişlerini aramalı. Bu küçük bir benzetimdir: yalnız <code>=</code>, <code>AND</code> ve <code>OR</code> anlar.</p><div class="algo" data-algo="guvenlik_sqli"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <p>Python ile gelen SQLite yeterli. Veritabanı yalnız bellekte tutulur.</p>
@@ -35,7 +51,9 @@ def listele(siralama):
                       ("kullanici1",)).fetchall()
 
 print("siralama:", listele("urun; DROP TABLE siparis"))</code></pre>
-<p>İlk satır iki müşterinin de kaydını, ikincisi boş liste döndürür. Kendi projende f-string, <code>+</code> ya da <code>format</code> ile kurulan sorguları ara.</p></section>
+<p>İlk satır iki müşterinin de kaydını, ikincisi boş liste döndürür; sıralama örneği izin listesinde olmayan değeri yok sayıp yalnız kullanici1’in satırını verir.</p>
+<h3>Açığı nasıl bulursun</h3>
+<p><code>O'Reilly</code> gibi kesme işaretli bir değerin sözdizimi hatası vermesi, girdinin sorgu metnine karıştığını gösteren tipik belirtidir. Kodda SQL içeren f-string, <code>+</code>, <code>%</code> ve <code>format</code> kullanımlarını ara; ORM’de ham sorgu çağrılarına ayrıca bak. Parametreyle birlikte <code>LIKE</code> kullanıyorsan <code>%</code> ve <code>_</code> hâlâ joker sayılır: injection değildir, ama istemediğin satırları eşleştirebilir.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Tırnakları kendin kaçırsan (escape) yetmez mi?</summary><p>Kurallar veritabanına, karakter kümesine ve girdinin sorgudaki yerine göre değişir; bir yeri unutmak kolaydır. OWASP bunu önerilen yöntem saymaz; parametreli sorgu kullan.</p></details>
 <details><summary>Değer daha önce kendi veritabanından okunduysa birleştirmek güvenli mi?</summary><p>Hayır. O değeri bir zamanlar kullanıcı yazmış olabilir (second-order injection). Kaynağı ne olursa olsun değerleri parametre olarak ver.</p></details>

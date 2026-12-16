@@ -8,13 +8,15 @@
 </svg><figcaption>Asenkron replikasyon: yazma onaylandığında replika henüz değişikliği uygulamamış olabilir.</figcaption></figure>
 <h3>Sharding</h3>
 <p>Satırlar bir <b>shard anahtarına</b> göre (ör. kullanıcı kimliği) ayrı veritabanlarına bölünür; böylece yazma yükü de bölünür. Bedeli: birden çok shard’a dokunan sorgular ve işlemler zorlaşır, shard sayısını değiştirmek veri taşımayı gerektirir.</p>
+<p>İyi bir shard anahtarı çok sayıda farklı değer alır, yükü eşit dağıtır, sorguların çoğunda bulunur (yoksa sorgu bütün shard’lara gider) ve sonradan değişmez.</p>
 <figure class="fig"><svg viewBox="0 0 720 205" role="img" aria-label="hash mod N ile shard eklemek anahtarların çoğunu taşır; dengeli dağılım için gereken en az taşıma çok daha azdır.">
 <text x="14" y="16" text-anchor="start" class="f-txt">N → N+1 shard geçişinde yeri değişen anahtar oranı</text><text x="70" y="60" text-anchor="end" class="f-txt">2 → 3</text><rect x="84" y="34" width="335" height="18" rx="4" class="f-bad"/><text x="427" y="48" text-anchor="start" class="f-mut">%67  hash % N</text><rect x="84" y="56" width="165" height="18" rx="4" class="f-acc"/><text x="257" y="70" text-anchor="start" class="f-mut">%33  gereken en az</text><text x="70" y="118" text-anchor="end" class="f-txt">4 → 5</text><rect x="84" y="92" width="400" height="18" rx="4" class="f-bad"/><text x="492" y="106" text-anchor="start" class="f-mut">%80  hash % N</text><rect x="84" y="114" width="100" height="18" rx="4" class="f-acc"/><text x="192" y="128" text-anchor="start" class="f-mut">%20  gereken en az</text><text x="70" y="176" text-anchor="end" class="f-txt">8 → 9</text><rect x="84" y="150" width="445" height="18" rx="4" class="f-bad"/><text x="537" y="164" text-anchor="start" class="f-mut">%89  hash % N</text><rect x="84" y="172" width="55" height="18" rx="4" class="f-acc"/><text x="147" y="186" text-anchor="start" class="f-mut">%11  gereken en az</text>
 </svg><figcaption>Düzgün dağılmış hash için: hash % N ile taşınan oran N/(N+1), yeni shard’ı eşit doldurmaya yeten oran 1/(N+1). Consistent hashing ikinciye yaklaşır.</figcaption></figure>
+<p>Consistent hashing’de shard’lar ve anahtarlar bir halkaya yerleştirilir; anahtar, halkada kendisinden sonra gelen ilk shard’a aittir. Yeni shard yalnız komşu aralıklardaki anahtarları devralır. Deneyi <a href="algoritmalar.html#hashing">Algoritmalar</a> sayfasında yapabilirsin.</p>
 <h3>Örnek: sıcak anahtar</h3>
 <p>4 shard’a saniyede 10.000 istek geliyor ve %40’ı tek bir anahtara ait. O anahtarın shard’ı 4.000 isteğe ek olarak kalan 6.000’in dörtte birini alır: 5.500 istek. Diğer üçü 1.500’er istek görür. Shard eklemek anahtarı bölmez. Okumalar için cache ya da replika yardımcı olur; yazmalar için anahtarı parçalara ayırmak gerekebilir.</p>
 <h3>Arıza: “kaydettim ama görünmüyor”</h3>
-<p>Okumanın hangi kopyadan yapıldığını bul, sonra gecikmeyi ölç. PostgreSQL’de ana kopyada <code>SELECT application_name, replay_lag FROM pg_stat_replication;</code> her replikanın gecikmesini verir. Replikadaki <code>now() - pg_last_xact_replay_timestamp()</code> de kullanılabilir, ama ana kopyada yazma yokken gecikme olmasa bile büyür. Sıcak shard’da ise belirti, tek shard’ın CPU ve gecikme değerlerinin diğerlerinden ayrışmasıdır.</p>
+<p>Okumanın hangi kopyadan yapıldığını bul, sonra gecikmeyi ölç. PostgreSQL’de ana kopyada <code>SELECT application_name, replay_lag, pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS bekleyen_bayt FROM pg_stat_replication;</code> çalıştır. <code>replay_lag</code> en son uygulanan değişikliklerin ne kadar geç görünür olduğunu söyler; henüz uygulanmamış olanları <code>bekleyen_bayt</code> gösterir. Sistem bir süre boşta kalıp replika yetiştiğinde <code>replay_lag</code> boş (NULL) olabilir. Replikadaki <code>now() - pg_last_xact_replay_timestamp()</code> de kullanılabilir, ama ana kopyada yazma yokken gecikme olmasa bile büyür. Sıcak shard’da ise belirti, tek shard’ın CPU ve gecikme değerlerinin diğerlerinden ayrışmasıdır.</p>
 </section>
 <section id="lab"><h2>Dene</h2><p>Önce replika ekle, sonra yazma oranını artır. Ardından tek anahtarın trafiğini yükseltip shard eklemeyi dene. Model basittir: okuma ve yazma aynı maliyette sayılır, sıcak anahtar dışındaki trafik shard’lara eşit dağılır.</p><div class="algo" data-algo="tasarim_scale"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
@@ -30,17 +32,27 @@ docker exec -u postgres lesson-tasarim-pg pg_ctl -D /tmp/replica -l /tmp/replica
 docker exec -u postgres lesson-tasarim-pg psql -c "CREATE TABLE siparis (id int)"
 sleep 6
 docker exec -u postgres lesson-tasarim-pg psql -c "INSERT INTO siparis VALUES (1)"
+# not applied yet: bekleyen_bayt is above 0, replay_lag is far below 5 s
+docker exec -u postgres lesson-tasarim-pg psql -c "SELECT application_name, replay_lag,
+  pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS bekleyen_bayt FROM pg_stat_replication"
 
 # primary shows 1 row, replica still shows 0
 docker exec -u postgres lesson-tasarim-pg psql -p 5432 -c "SELECT count(*) FROM siparis"
 docker exec -u postgres lesson-tasarim-pg psql -p 5433 -c "SELECT count(*) FROM siparis"
 sleep 6
+# applied: bekleyen_bayt is 0, replay_lag is about 5 s
+docker exec -u postgres lesson-tasarim-pg psql -c "SELECT application_name, replay_lag,
+  pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS bekleyen_bayt FROM pg_stat_replication"
 docker exec -u postgres lesson-tasarim-pg psql -p 5433 -c "SELECT count(*) FROM siparis"
 
 # a replica rejects writes
 docker exec -u postgres lesson-tasarim-pg psql -p 5433 -c "INSERT INTO siparis VALUES (2)"
 
 docker rm -f -v lesson-tasarim-pg</code></pre>
+<p>Sonuçların özeti (psql tabloları kısaltılmıştır):</p>
+<pre class="out">primary: 1   replica: 0
+(6 s later)  replica: 1
+ERROR:  cannot execute INSERT in a read-only transaction</pre>
 <p>Gerçek sistemde replika ayrı bir makinede çalışır; gecikme de bilerek eklenmez, ağdan ve yükten doğar.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Replika eklemek yazma kapasitesini neden artırmaz?</summary><p>Bütün yazmalar yine tek ana kopyaya gider, üstelik her replika aynı yazmaları uygulamak zorundadır.</p></details>

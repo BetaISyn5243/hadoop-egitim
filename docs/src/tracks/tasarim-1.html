@@ -4,6 +4,18 @@
 <figure class="fig"><svg viewBox="0 0 720 230" role="img" aria-label="Cache-aside okuma yolu: uygulama cache’e sorar, miss olursa veritabanından okur ve cache’e yazar.">
 <defs><marker id="t1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-mut"/></marker></defs><rect x="20" y="14" width="160" height="202" rx="8" class="f-box"/><text x="100" y="120" text-anchor="middle" class="f-txt">Uygulama</text><rect x="520" y="14" width="180" height="112" rx="8" class="f-box"/><text x="610" y="66" text-anchor="middle" class="f-txt">Cache</text><text x="610" y="85" text-anchor="middle" class="f-mut">Redis</text><rect x="520" y="160" width="180" height="56" rx="8" class="f-box"/><text x="610" y="184" text-anchor="middle" class="f-txt">Veritabanı</text><text x="610" y="203" text-anchor="middle" class="f-mut">asıl kaynak</text><line x1="180" y1="36" x2="520" y2="36" class="f-line" marker-end="url(#t1a)"/><text x="350" y="28" text-anchor="middle" class="f-txt">1. GET urun:1</text><line x1="520" y1="72" x2="180" y2="72" class="f-line" marker-end="url(#t1a)" stroke-dasharray="5 4"/><text x="350" y="64" text-anchor="middle" class="f-warn">2. yok (miss)</text><line x1="180" y1="188" x2="520" y2="188" class="f-line" marker-end="url(#t1a)"/><text x="350" y="180" text-anchor="middle" class="f-txt">3. SELECT</text><line x1="180" y1="110" x2="520" y2="110" class="f-line" marker-end="url(#t1a)"/><text x="350" y="102" text-anchor="middle" class="f-txt">4. SET urun:1 … EX 30</text>
 </svg><figcaption>Cache-aside’da okuma yolu. İsabet (hit) 1. adımdan sonra biter; 2–4 yalnız miss durumunda çalışır.</figcaption></figure>
+<pre><code>def get_product(pid):
+    key = f"urun:{pid}"
+    value = cache.get(key)
+    if value is None:                                  # miss
+        value = db_read(pid)
+        cache.set(key, value, ex=30 + random.randint(0, 5))
+    return value
+
+def update_product(pid, value):
+    db_write(pid, value)                               # first the source of truth
+    cache.delete(f"urun:{pid}")</code></pre>
+<p><code>cache</code> bir Redis istemcisidir; <code>db_read</code> ve <code>db_write</code> veritabanı erişimini temsil eder. TTL’e eklenen rastgele pay, anahtarların aynı anda dolmasını önler.</p>
 <h3>Örnek: isabet oranı neyi değiştirir</h3>
 <p>Saniyede 1.000 okuma geldiğini varsay. İsabet oranı %90 ise veritabanı 100 okuma görür. Oran %80’e düşerse bu sayı 200 olur: isabetteki 10 puanlık kayıp veritabanı yükünü iki katına çıkarır. Bu yüzden izlenecek değer yalnız ortalama süre değil, veritabanına kaçan istek sayısıdır.</p>
 <figure class="fig"><svg viewBox="0 0 720 210" role="img" aria-label="İsabet oranı arttıkça ortalama okuma süresinin düşüşünü gösteren çubuk grafik.">
@@ -15,9 +27,9 @@
 <defs><marker id="t1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-mut"/></marker></defs><text x="14" y="45" text-anchor="start" class="f-txt">İstek A</text><text x="14" y="125" text-anchor="start" class="f-txt">İstek B</text><text x="14" y="205" text-anchor="start" class="f-txt">Cache</text><line x1="90" y1="40" x2="706" y2="40" class="f-line" stroke-dasharray="5 4"/><line x1="90" y1="120" x2="706" y2="120" class="f-line" stroke-dasharray="5 4"/><rect x="92" y="18" width="150" height="44" rx="8" class="f-box"/><text x="167" y="45" text-anchor="middle" class="f-txt">1. miss, DB oku</text><text x="167" y="80" text-anchor="middle" class="f-mut">fiyat = 100</text><rect x="264" y="98" width="130" height="44" rx="8" class="f-box"/><text x="329" y="125" text-anchor="middle" class="f-txt">2. DB’ye 120</text><rect x="410" y="98" width="130" height="44" rx="8" class="f-box"/><text x="475" y="125" text-anchor="middle" class="f-txt">3. anahtarı sil</text><rect x="556" y="18" width="150" height="44" rx="8" class="f-box"/><text x="631" y="45" text-anchor="middle" class="f-txt">4. cache’e 100</text><line x1="631" y1="62" x2="631" y2="180" class="f-line" marker-end="url(#t1b)"/><rect x="90" y="186" width="420" height="34" rx="8" class="f-box"/><text x="300" y="208" text-anchor="middle" class="f-txt">boş</text><rect x="520" y="186" width="186" height="34" rx="8" class="f-box"/><text x="613" y="208" text-anchor="middle" class="f-txt">100 (eski)</text><text x="613" y="240" text-anchor="middle" class="f-bad">veritabanında 120</text>
 </svg><figcaption>Silme yöntemindeki dar pencere: A’nın okuması ile cache’e yazması arasına B’nin güncellemesi girerse eski değer TTL dolana kadar kalır.</figcaption></figure>
 <h3>Arıza: isabet oranı düşük ya da veri eski</h3>
-<p><code>INFO stats</code> çıktısından <code>keyspace_hits / (keyspace_hits + keyspace_misses)</code> oranını hesapla. <code>evicted_keys</code> artıyorsa bellek yetmiyordur ve kayıtlar süresi dolmadan atılıyordur. Bellek rahatken miss çoksa TTL çok kısa olabilir ya da aynı anahtarlar tekrar okunmuyordur. Eski veri şikâyetinde anahtarın değerini veritabanıyla karşılaştır, <code>TTL anahtar</code> ile kalan süreye bak; <code>-1</code> süre verilmediğini gösterir.</p>
+<p><code>INFO stats</code> çıktısından <code>keyspace_hits / (keyspace_hits + keyspace_misses)</code> oranını hesapla. <code>evicted_keys</code> artıyorsa bellek yetmiyordur ve kayıtlar süresi dolmadan atılıyordur. Bellek rahatken miss çoksa TTL çok kısa olabilir ya da aynı anahtarlar tekrar okunmuyordur. Eski veri şikâyetinde anahtarın değerini veritabanıyla karşılaştır, <code>TTL anahtar</code> ile kalan süreye bak; <code>-1</code> süre verilmediğini, <code>-2</code> anahtarın olmadığını gösterir.</p>
 </section>
-<section id="lab"><h2>Dene</h2><p>Kapasiteyi küçültüp büyüterek aynı istek dizisinde hangi kayıtların atıldığını izle.</p><div class="algo" data-algo="lru"></div></section>
+<section id="lab"><h2>Dene</h2><p>Kapasiteyi küçültüp büyüterek aynı istek dizisinde hangi kayıtların atıldığını izle. Sonra “güncellemede cache’i sil” kutusunu kaldır; “oku A”, “A’yı veritabanında güncelle” ve yine “oku A” adımlarını uygula: isabet alırsın ama değer eskidir. “Sıfırla” ile baştan başlayıp kutu işaretliyken aynı adımları tekrarla.</p><div class="algo" data-algo="lru"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <pre><code>docker run -d --name cache-deneme redis:7-alpine redis-server --maxmemory 2mb --maxmemory-policy allkeys-lru
 docker exec -it cache-deneme redis-cli
@@ -26,8 +38,12 @@ TTL urun:1
 GET urun:1
 INFO stats        # keyspace_hits, keyspace_misses
 exit
+# fill past 2 MB to force evictions
+docker exec cache-deneme sh -c 'for i in $(seq 1 3000); do echo "SET dolgu:$i $(printf %01000d 0)"; done | redis-cli --pipe'
+docker exec cache-deneme redis-cli INFO stats   # evicted_keys &gt; 0
+docker exec cache-deneme redis-cli DBSIZE       # fewer than 3000
 docker rm -f cache-deneme</code></pre>
-<p>30 saniye geçtikten sonra <code>GET urun:1</code> boş döner ve miss sayacı artar. Redis’in LRU’su örnekleme yapan yaklaşık bir LRU’dur.</p></section>
+<p>Süre dolmadan <code>GET urun:1</code> <code>"kitap"</code> döner. 30 saniye sonra, <code>exit</code> demeden önce aynı komutu yinele: <code>(nil)</code> döner. <code>TTL</code> de okuma sayıldığı için <code>INFO stats</code> bu adımların sonunda <code>keyspace_hits:2</code>, <code>keyspace_misses:1</code> gösterir. Redis’in LRU’su örnekleme yapan yaklaşık bir LRU’dur.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Güncellemede cache’i silmek yerine yeni değeri yazsan ne olur?</summary><p>İki eşzamanlı güncelleme cache’e veritabanındakinin tersi sırada ulaşırsa eski değer kalabilir. Silmek bu riski azaltır, tümüyle yok etmez.</p></details>
 <details><summary>Popüler bir anahtarın süresi dolunca ne olabilir?</summary><p>Çok sayıda istek aynı anda miss alıp veritabanına gider (cache stampede). Anahtarı tek isteğin yenilemesini sağlayan bir kilit ya da süre dolmadan yenileme çözer. Çok sayıda anahtar aynı anda doluyorsa TTL’leri rastgele dağıtmak da gerekir.</p></details>

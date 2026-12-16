@@ -4,8 +4,11 @@
 <p><b>Parametreli sorguda</b> (prepared statement) sorgu metninde değerin yerine <code>?</code> ya da <code>%s</code> gibi bir yer tutucu bulunur ve değer ayrıca verilir. Veritabanı ya da sürücü değeri her zaman veri olarak işler; içinde ne yazdığı sorgunun yapısını değiştirmez.</p>
 <ul><li>ORM kullanmak yardımcı olur, ama ham sorgu yazdığın yerde birleştirme yaparsan açık geri gelir.</li>
 <li>Tablo adı, sütun adı ve <code>ASC</code>/<code>DESC</code> parametre olamaz. Bunları kullanıcının girdisinden seçiyorsan kendi <b>izin listendeki</b> sabit değerlere eşle.</li>
+<li><code>IN (...)</code> listesinde değer sayısı kadar yer tutucu üret (<code>",".join("?" * len(idler))</code>), değerleri yine parametre olarak ver; boş listeyi ayrıca ele al.</li>
 <li><b>Girdi doğrulama</b> (tür, uzunluk, biçim; sunucu tarafında) hatalı veriyi erken keser ama parametreli sorgunun yerini tutmaz.</li>
-<li><b>En az yetki</b>: uygulamanın veritabanı hesabı yönetici olmasın; yalnız gereken tablolarda gereken işlemleri yapabilsin. Bir hata olursa zarar sınırlı kalır.</li>
+<li><b>En az yetki</b>: uygulamanın veritabanı hesabı yönetici olmasın; yalnız gereken tablolarda gereken işlemleri yapabilsin. Bir hata olursa zarar sınırlı kalır. PostgreSQL örneği:
+<pre><code>CREATE ROLE uygulama LOGIN;
+GRANT SELECT, INSERT ON siparis TO uygulama;   -- no UPDATE, DELETE or DROP</code></pre></li>
 <li>Veritabanı hata mesajını kullanıcıya gösterme; ayrıntıyı kendi loguna yaz.</li></ul>
 <figure class="fig"><svg viewBox="0 0 720 230" role="img" aria-label="Metin birleştirmede girdi sorgu metnine karışıp birlikte ayrıştırılır; parametreli sorguda sorgu yapısı ve değer veritabanına ayrı gider">
 <defs><marker id="g2a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
@@ -53,8 +56,9 @@ def listele(siralama):
 print("siralama:", listele("urun; DROP TABLE siparis"))</code></pre>
 <p>İlk satır iki müşterinin de kaydını, ikincisi boş liste döndürür; sıralama örneği izin listesinde olmayan değeri yok sayıp yalnız kullanici1’in satırını verir.</p>
 <h3>Açığı nasıl bulursun</h3>
-<p><code>O'Reilly</code> gibi kesme işaretli bir değerin sözdizimi hatası vermesi, girdinin sorgu metnine karıştığını gösteren tipik belirtidir. Kodda SQL içeren f-string, <code>+</code>, <code>%</code> ve <code>format</code> kullanımlarını ara; ORM’de ham sorgu çağrılarına ayrıca bak. Parametreyle birlikte <code>LIKE</code> kullanıyorsan <code>%</code> ve <code>_</code> hâlâ joker sayılır: injection değildir, ama istemediğin satırları eşleştirebilir.</p></section>
+<p><code>O'Reilly</code> gibi kesme işaretli bir değerin sözdizimi hatası vermesi, girdinin sorgu metnine karıştığını gösteren tipik belirtidir. Kodda SQL içeren f-string, <code>+</code>, <code>%</code> ve <code>format</code> kullanımlarını ara; ORM’de ham sorgu çağrılarına ayrıca bak. Parametreyle birlikte <code>LIKE</code> kullanıyorsan <code>%</code> ve <code>_</code> hâlâ joker sayılır: injection değildir, ama istemediğin satırları eşleştirebilir. Harfi harfine arama için değerdeki <code>\</code>, <code>%</code> ve <code>_</code> karakterlerini <code>\</code> ile kaçır (önce <code>\</code>) ve sorguya <code>ESCAPE '\'</code> ekle.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
+<details><summary>Hangisi açık: <code>cur.execute("SELECT * FROM u WHERE ad = %s", (ad,))</code> mi, <code>cur.execute("SELECT * FROM u WHERE ad = '%s'" % ad)</code> mi?</summary><p>İkincisi. İlkinde <code>%s</code> sürücünün yer tutucusudur ve değer ayrı verilir; ikincisinde Python değeri sorgu metnine yapıştırır.</p></details>
 <details><summary>Tırnakları kendin kaçırsan (escape) yetmez mi?</summary><p>Kurallar veritabanına, karakter kümesine ve girdinin sorgudaki yerine göre değişir; bir yeri unutmak kolaydır. OWASP bunu önerilen yöntem saymaz; parametreli sorgu kullan.</p></details>
 <details><summary>Değer daha önce kendi veritabanından okunduysa birleştirmek güvenli mi?</summary><p>Hayır. O değeri bir zamanlar kullanıcı yazmış olabilir (second-order injection). Kaynağı ne olursa olsun değerleri parametre olarak ver.</p></details>
 <details><summary>Girdi doğrulaması tarayıcıda yapılıyorsa yeterli mi?</summary><p>Hayır. İstek tarayıcındaki form olmadan da gönderilebilir. Tarayıcıdaki kontrol kullanıcıya kolaylıktır; güvenlik kontrolü sunucuda yapılır.</p></details></section>

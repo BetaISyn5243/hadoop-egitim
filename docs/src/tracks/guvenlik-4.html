@@ -5,7 +5,7 @@
 <li>Tarayıcıda metin yazarken <code>innerHTML</code> yerine <code>textContent</code> kullan.</li>
 <li>Kullanıcıdan gelen bağlantılarda yalnız <code>http</code>/<code>https</code> gibi izin verdiğin şemaları kabul et.</li>
 <li>Kullanıcının HTML yazması gerekiyorsa DOMPurify gibi bakımlı bir temizleyici kullan.</li>
-<li><b>Content Security Policy</b> ikinci bir katmandır; kodlamanın yerini tutmaz.</li></ul>
+<li><b>Content Security Policy</b> ikinci bir katmandır; kodlamanın yerini tutmaz. Başlangıç için: <code>Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'</code>. Bu politikada satır içi script’ler çalışmaz; önce <code>Content-Security-Policy-Report-Only</code> ile dene.</li></ul>
 <p>“Yerine göre” kodlama şu demektir:</p>
 <table><tr><th>Verinin konduğu yer</th><th>Gereken</th></tr>
 <tr><td>HTML metni, <code>&lt;p&gt;...&lt;/p&gt;</code></td><td>HTML kodlaması</td></tr>
@@ -15,7 +15,8 @@
 <p><b>CSRF (cross-site request forgery)</b>: tarayıcı cookie’leri kendiliğinden eklediği için, başka bir sitedeki form senin oturumunla istek gönderebilir.</p>
 <ul><li>Durum değiştiren işleri GET ile yapma.</li>
 <li><b>CSRF token</b>: sunucu oturuma bağlı rastgele bir değeri forma koyar ve istekte geri ister. Başka site bu değeri okuyamaz. Çerçevenin hazır korumasını aç.</li>
-<li>Cookie’de <code>SameSite=Lax</code> ya da <code>Strict</code> belirt; tarayıcı varsayılanına bırakma. Bu ek bir katmandır: alt alan adları “aynı site” sayılır.</li></ul>
+<li>Cookie’de <code>SameSite=Lax</code> ya da <code>Strict</code> belirt; tarayıcı varsayılanına bırakma. Bu ek bir katmandır: alt alan adları “aynı site” sayılır.</li>
+<li>Ek kontrol: durum değiştiren isteklerde <code>Sec-Fetch-Site</code> ya da <code>Origin</code> başlığını doğrula. CORS ayarı CSRF koruması değildir; form gönderimini engellemez.</li></ul>
 <p>Sitende XSS varsa saldırganın kodu token’ı da okuyabilir; CSRF koruması XSS’i telafi etmez.</p>
 <figure class="fig"><svg viewBox="0 0 720 226" role="img" aria-label="Başka sitedeki form kullanıcının tarayıcısına uygulamaya POST yaptırır; tarayıcı oturum cookie’sini ekleyebilir ama sayfa CSRF token’ını okuyamaz">
 <defs><marker id="g4a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
@@ -65,9 +66,9 @@ print(sil_istegi("POST", {"csrf": oturum["csrf"]}))  # kendi formun</code></pre>
 <p>İlk satırda etiket kodlanmış görünür, <code>javascript:</code> adresi <code>#</code> olur; son üç çağrı <code>405</code>, <code>403</code> ve <code>200</code> döndürür.</p>
 <h3>Teşhis</h3>
 <ul><li><b>Ekranda <code>&amp;amp;lt;</code> gibi artıklar:</b> veri iki kez kodlanıyor. Ham metni sakla, yalnız çıktıda kodla.</li>
-<li><b>XSS araması:</b> <code>&lt;b&gt;deneme&lt;/b&gt;</code> yaz; kalın görünüyorsa o alan kodlanmıyor. Yalnız kendi uygulamanda dene.</li>
+<li><b>XSS araması:</b> <code>&lt;b&gt;deneme&lt;/b&gt;</code> yaz; kalın görünüyorsa o alan kodlanmıyor. Yalnız kendi uygulamanda dene. Özellik içine basılan alanlarda <code>"x</code> yaz ve sayfa kaynağında tırnağın <code>&amp;quot;</code> ya da <code>&amp;#34;</code> olarak kodlandığına bak.</li>
 <li><b>Kendi formun 403 veriyor:</b> istekte token gerçekten var mı (özellikle <code>fetch</code> çağrılarında), oturum yenilendiği için sayfadaki token eskimiş mi, bak.</li></ul></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Girdiyi kaydederken <code>&lt;</code> karakterlerini silmek XSS’i çözer mi?</summary><p>Güvenilir değildir: tehlike metnin nereye konduğuna bağlıdır (HTML, özellik, adres, JavaScript) ve gerçek metinleri de bozar. Asıl savunma, çıktı anında yerine göre kodlamaktır.</p></details>
 <details><summary><code>HttpOnly</code> cookie XSS’i zararsız yapar mı?</summary><p>Hayır. Kod cookie’yi okuyamaz ama kullanıcının sayfasından onun adına istek gönderebilir.</p></details>
-<details><summary>Oturumu cookie yerine <code>Authorization</code> başlığıyla gönderen bir API’de CSRF olur mu?</summary><p>Tarayıcı bu başlığı kendiliğinden eklemediği için klasik CSRF olmaz. Ama token’ı JavaScript’in okuyabildiği bir yerde tutarsan XSS riski artar.</p></details></section>
+<details><summary>Oturumu cookie yerine <code>Authorization</code> başlığıyla gönderen bir API’de CSRF olur mu?</summary><p>Token’ı kendi kodun ekliyorsa (Bearer) klasik CSRF olmaz. HTTP Basic kimlik doğrulamasında ise tarayıcı başlığı kendisi ekler, risk sürer. Token’ı JavaScript’in okuyabildiği yerde tutarsan XSS’in etkisi büyür.</p></details></section>

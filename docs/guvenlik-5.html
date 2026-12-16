@@ -19,7 +19,7 @@
 <li>Ön yüz koduna konan her değer herkese açıktır: tarayıcıya giden JavaScript’te gizli anahtar olmaz.</li>
 <li>Gizli bilgileri loglama. Ortam değişkenleri <code>docker inspect</code> ile ve hata dökümlerinde görünebilir.</li>
 <li>Her anahtara yalnız gereken yetkiyi ver; mümkünse kısa ömürlü olsun. Ortamlar (geliştirme, canlı) ayrı anahtar kullansın.</li></ul>
-<p><b>Sızıntı olduğunda sıra:</b> 1) anahtarı iptal et ve yenisini tanımla, 2) kayıtlardan kötüye kullanım ara, 3) sızma yolunu kapat, 4) gerekiyorsa geçmişi temizle. Geçmişi yeniden yazmak başkasındaki kopyaları geri getirmez. GitHub’ın secret scanning ve push protection özellikleri ya da <code>gitleaks</code> gibi tarayıcılar birçok hatayı erken yakalar.</p>
+<p><b>Sızıntı olduğunda sıra:</b> 1) anahtarı iptal et ve yenisini tanımla, 2) kayıtlardan kötüye kullanım ara, 3) sızma yolunu kapat, 4) gerekiyorsa geçmişi temizle. Geçmiş temizliğinin aracı <code>git filter-repo</code>’dur; sonrasında force push gerekir ve herkes depoyu yeniden klonlamalıdır. GitHub’daki önbelleğe alınmış görünümler için destek ekibine başvurman gerekebilir. Geçmişi yeniden yazmak başkasındaki kopyaları geri getirmez. GitHub’ın secret scanning ve push protection özellikleri ya da <code>gitleaks</code> gibi tarayıcılar birçok hatayı erken yakalar.</p>
 <figure class="fig"><svg viewBox="0 0 720 188" role="img" aria-label="Anahtar push edildikten sonra açık kalır; dosyayı silmek bu süreyi bitirmez, yalnız anahtarı iptal etmek bitirir">
 <defs><marker id="g5a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
 <rect class="f-box" x="8" y="20" width="150" height="50" rx="8"/><text class="f-txt" x="83" y="40.5" text-anchor="middle">push</text><text class="f-mut" x="83" y="58.5" text-anchor="middle">anahtar dışarıda</text>
@@ -58,6 +58,17 @@ docker build -q --build-arg API_KEY=SAHTE-ANAHTAR-123 -t anahtar-deneme .
 docker history --no-trunc anahtar-deneme | grep SAHTE   # deger gorunuyor
 docker rmi anahtar-deneme</code></pre>
 <p>Doğrusu: <code>Dockerfile</code> içinde <code>RUN --mount=type=secret,id=api_key ...</code> satırı anahtarı <code>/run/secrets/api_key</code> dosyasından okur; build komutu <code>docker build --secret id=api_key,src=api_key.txt .</code> olur.</p>
+<p>Çalışma anında secret’ı dosya olarak vermek için Docker Compose örneği (<code>compose.yaml</code>, yanında <code>api_key.txt</code>):</p>
+<pre><code>services:
+  app:
+    image: alpine
+    environment:
+      API_KEY_FILE: /run/secrets/api_key
+    secrets: [api_key]
+    command: sh -c "wc -c &lt; $$API_KEY_FILE"   # prints the length, not the value
+secrets:
+  api_key:
+    file: ./api_key.txt                       # keep out of git and the image</code></pre>
 <p>Uygulama tarafında anahtar yoksa hemen ve açık bir hatayla dur:</p>
 <pre><code>import os
 from pathlib import Path

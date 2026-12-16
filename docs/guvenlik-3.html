@@ -35,13 +35,14 @@
 <rect class="f-box" x="534" y="152" width="178" height="50" rx="8"/><text class="f-txt" x="623" y="172.5" text-anchor="middle">iptal listesi</text><text class="f-mut" x="623" y="190.5" text-anchor="middle">yalnız eklersen</text>
 <text class="f-warn" x="623" y="220" text-anchor="middle">yoksa exp’e kadar geçerli</text>
 </svg><figcaption>Çerçeveli kutu yetki bilgisinin tutulduğu yeri gösterir. İptal ihtiyacı seçimi belirler.</figcaption></figure>
+<p>Pratik kural: tek uygulama ve kendi backend’in varsa sunucu oturumuyla başla. JWT, token’ı birden çok servis ortak depoya sormadan doğrulayacaksa anlamlıdır; o zaman ömrü kısa tut ve iptali yenileme token’ında yap.</p>
 <p>Cookie bayrakları:</p>
 <table><tr><th>Bayrak</th><th>Ne yapar</th></tr>
-<tr><td><code>HttpOnly</code></td><td>JavaScript cookie’yi okuyamaz. XSS’i önlemez, yalnız kimliğin çalınmasını zorlaştırır.</td></tr>
-<tr><td><code>Secure</code></td><td>Cookie yalnız HTTPS ile gönderilir.</td></tr>
-<tr><td><code>SameSite</code></td><td><code>Strict</code>: siteler arası isteklerde gönderilmez. <code>Lax</code>: siteler arası isteklerden yalnız üst düzey GET gezinmesinde gönderilir. <code>None</code>: siteler arası isteklerde de gönderilir ve <code>Secure</code> ister.</td></tr></table>
+<tr><td style="white-space:nowrap"><code>HttpOnly</code></td><td>JavaScript cookie’yi okuyamaz. XSS’i önlemez, yalnız kimliğin çalınmasını zorlaştırır.</td></tr>
+<tr><td style="white-space:nowrap"><code>Secure</code></td><td>Cookie yalnız HTTPS ile gönderilir.</td></tr>
+<tr><td style="white-space:nowrap"><code>SameSite</code></td><td><code>Strict</code>: siteler arası isteklerde gönderilmez. <code>Lax</code>: siteler arası isteklerden yalnız üst düzey GET gezinmesinde gönderilir. <code>None</code>: siteler arası isteklerde de gönderilir ve <code>Secure</code> ister.</td></tr></table>
 <p>Ayrıca: <code>__Host-</code> ile başlayan ad, cookie’yi tek bir ana makine adına bağlar; tarayıcı bunun için <code>Secure</code>, <code>Path=/</code> ister ve <code>Domain</code> kabul etmez. Girişten sonra yeni oturum kimliği üret, çıkışta sunucu tarafında sil, hem hareketsizlik hem toplam süre sınırı koy.</p>
-<p>JWT doğrularken bakımlı bir kütüphane kullan, kabul ettiğin algoritmayı kendin belirt (token’ın başlığına güvenme), <code>exp</code>, <code>iss</code> ve <code>aud</code> alanlarını kontrol et. Süresi dolmamış bir JWT’yi geri almak için sunucuda bir kayıt gerekir: iptal listesi ya da kısa ömürlü erişim token’ı ile iptal edilebilen yenileme token’ı.</p></section>
+<p>JWT doğrularken bakımlı bir kütüphane kullan, kabul ettiğin algoritmayı kendin belirt (token’ın başlığına güvenme), <code>exp</code>, <code>iss</code> ve <code>aud</code> alanlarını kontrol et. Süresi dolmamış bir JWT’yi geri almak için sunucuda bir kayıt gerekir: iptal listesi ya da kısa ömürlü erişim token’ı ile iptal edilebilen yenileme token’ı. Erişim token’ı dakikalar yaşar ve her istekte gider; yenileme token’ı yalnız yeni erişim token’ı almak için kullanılır, sunucuda kayıtlıdır ve oradan silinebilir.</p></section>
 <section id="lab"><h2>Dene</h2><p>HMAC-SHA256 imzası tarayıcında gerçekten hesaplanır; anahtar rastgele üretilir ve sayfadan çıkmaz. İçeriği değiştir, süreyi ilerlet, çıkış yap.</p><div class="algo" data-algo="guvenlik_token"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <p>Aşağıdaki kod mantığı göstermek içindir; gerçek projede JWT için hazır kütüphane kullan.</p>

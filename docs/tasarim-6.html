@@ -73,7 +73,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode().strip()
-        if not url.startswith(("http://", "https://")) or not url.isprintable():
+        if not url.startswith(("http://", "https://")) or not (url.isascii() and url.isprintable()):
             return self.reply(400, "invalid url\n")
         self.reply(201, create(url) + "\n")
 
@@ -85,6 +85,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(302, headers=[("Location", url)])
 
 HTTPServer(("localhost", 8000), Handler).serve_forever()</code></pre>
+<p>Sunucu yalnız ASCII adres kabul eder; Türkçe karakterli adresi yüzde kodlamasıyla gönder.</p>
 <p>Buradaki <code>lru_cache</code> süreç içindedir: birden çok kopya çalışırsa her biri kendi cache’ini tutar ve silinen bağlantı hepsinden ayrıca temizlenmelidir.</p>
 <p>İkinci bir terminalde dene. <code>KOD</code> yerine ilk komutun yazdığı kodu koy.</p>
 <pre><code>curl -d 'https://example.com/a/very/long/address' http://localhost:8000/
@@ -92,6 +93,8 @@ curl -i http://localhost:8000/KOD</code></pre></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Aynı uzun adres iki kez gönderilirse aynı kod mu dönmeli?</summary><p>Bu bir ürün kararıdır. Aynı kod yer kazandırır ama adres üzerinde ek indeks ister ve farklı kullanıcıların tıklama sayıları karışır.</p></details>
 <details><summary>Cache çökerse ne olur?</summary><p>Okumaların tamamı veritabanına gider. Veritabanı bu yükü taşıyamıyorsa cache artık yalnız bir hızlandırma değil, kritik bir parçadır; kapasite hesabı bunu gözetmelidir.</p></details>
+<details><summary>En çok okunan 10 milyon bağlantıyı cache’te tutmak kabaca ne kadar bellek ister?</summary><p>10 milyon × 500 bayt ≈ 5 GB, cache’in kendi ek yükü hariç. Tek makineye sığar; asıl soru isabet oranının ölçülmesidir.</p></details>
+<details><summary>İstemci <code>POST</code>’a cevap alamayıp yeniden denerse bu serviste ne olur?</summary><p>İkinci bir kod üretilir; ilk kod sahipsiz kalır. Ödemedeki kadar zararlı değildir, ama istenmiyorsa idempotency anahtarı eklenir.</p></details>
 <details><summary>Bağlantı silinince ya da süresi dolunca nelere dikkat etmeli?</summary><p>Cache’teki kopya silinmeli, yoksa yönlendirme sürer. 301 kullanıldıysa tarayıcıdaki saklı yönlendirme geri alınamayabilir. Eski kodu başka adrese yeniden vermek, eski bağlantıya tıklayanları yanlış yere götürür.</p></details></section>
 <div class="pager"><a class="btn ghost" href="tasarim-5.html"><small>‹ Önceki ders</small>5. API tasarımı</a></div></main>
 <script src="app.js"></script><script src="algo.js"></script><script src="lab-tasarim.js"></script></body></html>

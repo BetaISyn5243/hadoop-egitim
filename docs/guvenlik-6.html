@@ -51,6 +51,10 @@ ssh-copy-id -i ~/.ssh/sunucu_ed25519.pub kullanici@example.com
 ssh -i ~/.ssh/sunucu_ed25519 kullanici@example.com
 # sunucuda: sudo calisiyor mu?
 sudo whoami</code></pre>
+<p>Sunucu yalnız anahtarla root girişine izin veriyorsa <code>ssh-copy-id</code> çalışmaz. Bunun yerine root oturumunda root’un anahtar dosyasını yeni kullanıcıya kopyala:</p>
+<pre><code>sudo install -d -m 700 -o kullanici -g kullanici /home/kullanici/.ssh
+sudo install -m 600 -o kullanici -g kullanici /root/.ssh/authorized_keys /home/kullanici/.ssh/authorized_keys</code></pre>
+<p>Bu durumda root’u açan anahtar kullanıcıyı da açar; deneme bağlantısında <code>-i</code> ile o anahtarı ver.</p>
 <p>3) Ancak bu çalıştıktan sonra parolayı ve root girişini kapat (sunucuda). SSH bir ayarın <b>ilk</b> gördüğü değerini kullanır; Ubuntu’da <code>sshd_config.d</code> klasörü ana dosyadan önce okunduğu için dosya adı <code>00-</code> ile başlar.</p>
 <pre><code>sudo tee /etc/ssh/sshd_config.d/00-sikilastirma.conf &lt;&lt;'SON'
 PasswordAuthentication no
@@ -69,13 +73,16 @@ sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
 sudo ufw enable
 sudo ufw status verbose</code></pre>
-<p>Yine ikinci terminalden bağlanıp dene. 5) Neyin dinlediğine bak:</p>
+<p>Yine ikinci terminalden bağlanıp dene. 5) Neyin dinlediğine bak (<code>docker</code> satırları Docker kuruluysa geçerlidir):</p>
 <pre><code>sudo ss -tulpn
-docker ps --format '{{.Names}}: {{.Ports}}'
+sudo docker ps --format '{{.Names}}: {{.Ports}}'
 # 0.0.0.0:5432 ya da [::]:5432 gorursen disariya acik demektir
-docker run -d --name web-deneme -p 127.0.0.1:8080:80 nginx:alpine
-docker port web-deneme
-docker rm -f web-deneme</code></pre>
+sudo docker run -d --name web-deneme -p 127.0.0.1:8080:80 nginx:alpine
+sudo docker port web-deneme
+sudo docker rm -f web-deneme</code></pre>
+<p>Son kontrolü kendi bilgisayarından yap:</p>
+<pre><code>for p in 22 80 443 5432; do nc -zv -w 3 example.com $p; done</code></pre>
+<p>22 başarılı olmalı; 80/443 yalnız bir web servisi dinliyorsa başarılı olur; 5432 başarısız olmalı. Sunucunun IPv6 adresi varsa onu da dene.</p>
 <h3>Bağlanamıyorsan</h3>
 <p><code>ssh -v kullanici@example.com</code> çıktısındaki son hataya göre ayır:</p>
 <table><tr><th>Belirti</th><th>Bakılacak yer</th></tr>

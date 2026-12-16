@@ -15,11 +15,15 @@
 <section id="kavram"><h2>Kavram</h2>
 <h3>Sayfalama</h3>
 <p><b>Offset sayfalama</b> (<code>?offset=40&amp;limit=20</code>) baştan satır sayar. Basittir ve istenen sayfaya atlanabilir; ama iki istek arasında kayıt eklenir ya da silinirse satır tekrar gelebilir ya da atlanabilir, büyük offset’lerde veritabanı atlanan satırları da okur. <b>Cursor sayfalama</b> (<code>?after=…&amp;limit=20</code>) son görülen kaydın sıralama değerinden devam eder. Sıralama anahtarı benzersiz olmalıdır (ör. tarih + kimlik) ve indeksle desteklenmelidir.</p>
+<pre><code>SELECT id, created_at FROM post
+WHERE (created_at, id) &lt; (:son_tarih, :son_id)
+ORDER BY created_at DESC, id DESC
+LIMIT 20;                      -- index: (created_at, id)</code></pre>
 <figure class="fig"><svg viewBox="0 0 720 190" role="img" aria-label="Araya 11 numaralı kayıt girince offset 3 ikinci sayfada 8’i yeniden getirir; cursor 8’den küçükleri isteyip 7, 6, 5’i getirir.">
 <text x="14" y="31" text-anchor="start" class="f-txt">ilk sayfa</text><rect x="130" y="10" width="42" height="32" rx="6" class="f-hi"/><text x="151" y="31" text-anchor="middle" class="f-txt">10</text><rect x="180" y="10" width="42" height="32" rx="6" class="f-hi"/><text x="201" y="31" text-anchor="middle" class="f-txt">9</text><rect x="230" y="10" width="42" height="32" rx="6" class="f-hi"/><text x="251" y="31" text-anchor="middle" class="f-txt">8</text><rect x="280" y="10" width="42" height="32" rx="6" class="f-box"/><text x="301" y="31" text-anchor="middle" class="f-txt">7</text><rect x="330" y="10" width="42" height="32" rx="6" class="f-box"/><text x="351" y="31" text-anchor="middle" class="f-txt">6</text><rect x="380" y="10" width="42" height="32" rx="6" class="f-box"/><text x="401" y="31" text-anchor="middle" class="f-txt">5</text><rect x="430" y="10" width="42" height="32" rx="6" class="f-box"/><text x="451" y="31" text-anchor="middle" class="f-txt">4</text><rect x="480" y="10" width="42" height="32" rx="6" class="f-box"/><text x="501" y="31" text-anchor="middle" class="f-txt">3</text><text x="14" y="96" text-anchor="start" class="f-txt">offset 3</text><rect x="130" y="75" width="42" height="32" rx="6" class="f-box"/><text x="151" y="96" text-anchor="middle" class="f-txt">11</text><rect x="180" y="75" width="42" height="32" rx="6" class="f-box"/><text x="201" y="96" text-anchor="middle" class="f-txt">10</text><rect x="230" y="75" width="42" height="32" rx="6" class="f-box"/><text x="251" y="96" text-anchor="middle" class="f-txt">9</text><rect x="280" y="75" width="42" height="32" rx="6" class="f-hi"/><text x="301" y="96" text-anchor="middle" class="f-bad">8</text><rect x="330" y="75" width="42" height="32" rx="6" class="f-hi"/><text x="351" y="96" text-anchor="middle" class="f-txt">7</text><rect x="380" y="75" width="42" height="32" rx="6" class="f-hi"/><text x="401" y="96" text-anchor="middle" class="f-txt">6</text><rect x="430" y="75" width="42" height="32" rx="6" class="f-box"/><text x="451" y="96" text-anchor="middle" class="f-txt">5</text><rect x="480" y="75" width="42" height="32" rx="6" class="f-box"/><text x="501" y="96" text-anchor="middle" class="f-txt">4</text><text x="14" y="156" text-anchor="start" class="f-txt">after=8</text><rect x="130" y="135" width="42" height="32" rx="6" class="f-box"/><text x="151" y="156" text-anchor="middle" class="f-txt">11</text><rect x="180" y="135" width="42" height="32" rx="6" class="f-box"/><text x="201" y="156" text-anchor="middle" class="f-txt">10</text><rect x="230" y="135" width="42" height="32" rx="6" class="f-box"/><text x="251" y="156" text-anchor="middle" class="f-txt">9</text><rect x="280" y="135" width="42" height="32" rx="6" class="f-box"/><text x="301" y="156" text-anchor="middle" class="f-txt">8</text><rect x="330" y="135" width="42" height="32" rx="6" class="f-hi"/><text x="351" y="156" text-anchor="middle" class="f-txt">7</text><rect x="380" y="135" width="42" height="32" rx="6" class="f-hi"/><text x="401" y="156" text-anchor="middle" class="f-txt">6</text><rect x="430" y="135" width="42" height="32" rx="6" class="f-hi"/><text x="451" y="156" text-anchor="middle" class="f-txt">5</text><rect x="480" y="135" width="42" height="32" rx="6" class="f-box"/><text x="501" y="156" text-anchor="middle" class="f-txt">4</text><text x="542" y="96" text-anchor="start" class="f-mut">baştan 3 satır atlanır</text><text x="542" y="156" text-anchor="start" class="f-mut">id &lt; 8 olanlar</text>
 </svg><figcaption>Sayfa boyutu 3, sıralama yeniden eskiye. Çerçeveli kutular ikinci sayfadır; offset sayfasında 8 ikinci kez gelir.</figcaption></figure>
 <h3>Sürümleme</h3>
-<p>Yeni bir alan eklemek, istemciler bilmedikleri alanları yok sayıyorsa uyumludur. Alan silmek, adını ya da türünü değiştirmek eski istemcileri bozar; bunun için yeni bir sürüm (ör. <code>/v2</code>) açılır ve eskisi bir süre daha çalıştırılır.</p>
+<p>Yeni bir alan eklemek, istemciler bilmedikleri alanları yok sayıyorsa uyumludur. Alan silmek, adını ya da türünü değiştirmek eski istemcileri bozar; bunun için yeni bir sürüm (ör. <code>/v2</code>) açılır ve eskisi bir süre daha çalıştırılır. İstek tarafında yeni zorunlu alan eklemek ya da doğrulamayı sıkılaştırmak da bozar. Cevaptaki bir enum’a yeni değer eklemek, istemci bilinmeyen değeri işleyemiyorsa bozar.</p>
 <h3>Hata dönüşü</h3>
 <p>Doğru durum kodu (400 hatalı istek, 401 kimlik doğrulanmamış, 403 yetki yok, 404 yok, 409 çakışma, 429 çok istek, 500 sunucu hatası) ve her yerde aynı biçimde bir gövde kullan. <code>application/problem+json</code> (RFC 9457) bunun standart biçimidir:</p>
 <pre><code>HTTP/1.1 409 Conflict
@@ -30,12 +34,12 @@ Content-Type: application/problem+json
  "detail": "Item 42 has 0 units left."}</code></pre>
 <p>İç ayrıntılar (SQL, stack trace) istemciye verilmez.</p>
 <h3>Idempotency anahtarı</h3>
-<p>İstemci bir <code>POST</code> için benzersiz bir değer üretip başlıkta yollar ve yeniden denerken aynısını kullanır. Sunucu anahtarı sonuçla birlikte saklar; tekrar gelirse işi yinelemeden aynı cevabı döner. Anahtar veritabanında benzersiz olmalıdır, yoksa aynı anda gelen iki istek ikisi de işlenir.</p>
+<p>İstemci bir <code>POST</code> için benzersiz bir değer üretip başlıkta yollar ve yeniden denerken aynısını kullanır. Sunucu anahtarı sonuçla birlikte saklar; tekrar gelirse işi yinelemeden aynı cevabı döner. Anahtar veritabanında benzersiz olmalıdır, yoksa aynı anda gelen iki istek ikisi de işlenir. Başlık çoğu API’de <code>Idempotency-Key</code> adını taşır. Anahtar ile iş aynı transaction’da yazılır; “önce anahtar var mı diye bak, sonra işle” yarışa açıktır. Aynı anahtar farklı gövdeyle gelirse reddet (ör. 422). Dış bir ödeme sağlayıcısını çağırmak transaction’a girmez: anahtarı ona da ilet.</p>
 <figure class="fig"><svg viewBox="0 0 720 255" role="img" aria-label="İlk istek işlenir ama cevap kaybolur; istemci aynı anahtarla yeniden dener ve sunucu kayıtlı cevabı döner.">
 <defs><marker id="t5b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-mut"/></marker></defs><rect x="90" y="8" width="150" height="36" rx="8" class="f-box"/><text x="165" y="31" text-anchor="middle" class="f-txt">İstemci</text><rect x="480" y="8" width="150" height="36" rx="8" class="f-box"/><text x="555" y="31" text-anchor="middle" class="f-txt">Sunucu</text><line x1="165" y1="44" x2="165" y2="248" class="f-line" stroke-dasharray="5 4"/><line x1="555" y1="44" x2="555" y2="248" class="f-line" stroke-dasharray="5 4"/><line x1="165" y1="78" x2="555" y2="78" class="f-line" marker-end="url(#t5b)"/><text x="360" y="71" text-anchor="middle" class="f-txt">POST /payments, anahtar k1</text><text x="568" y="90" text-anchor="start" class="f-mut">işle, k1’i sakla</text><line x1="555" y1="122" x2="360" y2="122" class="f-line" stroke-dasharray="5 4"/><text x="350" y="127" text-anchor="end" class="f-bad">✕ cevap kayboldu</text><line x1="165" y1="174" x2="555" y2="174" class="f-line" marker-end="url(#t5b)"/><text x="360" y="167" text-anchor="middle" class="f-txt">POST /payments, anahtar k1</text><text x="568" y="186" text-anchor="start" class="f-mut">k1 kayıtlı</text><line x1="555" y1="228" x2="165" y2="228" class="f-line" marker-end="url(#t5b)" stroke-dasharray="5 4"/><text x="360" y="221" text-anchor="middle" class="f-txt">ilk cevabın aynısı, yeni ödeme yok</text>
 </svg><figcaption>İstemci cevabı alamayınca işin yapılıp yapılmadığını bilemez. Aynı anahtarla yeniden denemek ikinci ödemeyi önler.</figcaption></figure>
 <h3>Arıza: çift kayıt ve eksik satır</h3>
-<p>Çift ödeme ya da sipariş görürsen loglarda iki isteğin anahtarını karşılaştır. Anahtarlar farklıysa istemci her denemede yenisini üretiyordur; aynıysa sunucu benzersizliği zorlamıyordur. Dışa aktarımda satır eksik ya da fazlaysa sayfalama yöntemine, sayfalama derinleştikçe yavaşlıyorsa sorgunun <code>EXPLAIN</code> çıktısında okunan satır sayısına bak.</p>
+<p>Çift ödeme ya da sipariş görürsen loglarda iki isteğin anahtarını karşılaştır. Anahtarlar farklıysa istemci her denemede yenisini üretiyordur; aynıysa sunucu benzersizliği zorlamıyordur. Dışa aktarımda satır eksik ya da fazlaysa sayfalama yöntemine bak. Sayfalama derinleştikçe yavaşlıyorsa PostgreSQL’de <code>EXPLAIN (ANALYZE, BUFFERS)</code> çıktısında okunup atılan satırlara bak.</p>
 </section>
 <section id="lab"><h2>Dene</h2><p>Bir sayfa al, yeni kayıt ekle ya da sil, sonraki sayfayı iste. Aynısını offset ve cursor ile yap.</p><div class="algo" data-algo="tasarim_paging"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
@@ -60,7 +64,35 @@ print("page 2 cursor: ", ids("SELECT id FROM post WHERE id < ? ORDER BY id DESC 
 <pre class="out">page 1:         [10, 9, 8]
 page 2 offset:  [8, 7, 6]
 page 2 cursor:  [7, 6, 5]</pre>
-<p>Offset’li ikinci sayfa 8 numarayı yeniden getirir; cursor’lı sayfa 7’den devam eder.</p></section>
+<p>Offset’li ikinci sayfa 8 numarayı yeniden getirir; cursor’lı sayfa 7’den devam eder.</p>
+<p>Idempotency için <code>odeme.py</code>: anahtar ve ödeme tek transaction’da yazılır.</p>
+<pre><code>import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""CREATE TABLE idem (key TEXT PRIMARY KEY, amount INTEGER NOT NULL, response TEXT);
+                    CREATE TABLE payment (id INTEGER PRIMARY KEY, amount INTEGER);""")
+
+def pay(key, amount):
+    try:
+        with db:  # one transaction: key and payment are saved together or not at all
+            db.execute("INSERT INTO idem (key, amount) VALUES (?, ?)", (key, amount))
+            pid = db.execute("INSERT INTO payment (amount) VALUES (?)", (amount,)).lastrowid
+            response = f"201 payment {pid}"
+            db.execute("UPDATE idem SET response = ? WHERE key = ?", (response, key))
+        return response
+    except sqlite3.IntegrityError:
+        first, response = db.execute("SELECT amount, response FROM idem WHERE key = ?", (key,)).fetchone()
+        return response if first == amount else "422 key reused with a different body"
+
+for key, amount in [("k1", 100), ("k1", 100), ("k1", 250), ("k2", 100)]:
+    print(key, amount, "-&gt;", pay(key, amount))
+print("payments:", db.execute("SELECT count(*) FROM payment").fetchone()[0])</code></pre>
+<p>Çıktı:</p>
+<pre class="out">k1 100 -&gt; 201 payment 1
+k1 100 -&gt; 201 payment 1
+k1 250 -&gt; 422 key reused with a different body
+k2 100 -&gt; 201 payment 2
+payments: 2</pre></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Cursor yalnız <code>created_at</code> değerine dayanırsa ne ters gidebilir?</summary><p>Aynı zaman damgasına sahip kayıtlar sayfa sınırına denk gelirse bazıları atlanır ya da tekrar gelir. Sıralamaya benzersiz kimlik de eklenmelidir.</p></details>
 <details><summary>Ödeme isteği zaman aşımına uğradı. İstemci ne yapmalı?</summary><p>İşlemin yapılıp yapılmadığı bilinmez. Aynı idempotency anahtarıyla yeniden denemeli; yeni bir anahtar ikinci bir ödemeye yol açabilir.</p></details>

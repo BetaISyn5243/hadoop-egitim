@@ -14,7 +14,7 @@
 <section id="ozet"><div class="crumb"><a href="index.html#temel">Linux, ağ ve Docker</a><span>Ders 4 / 6</span></div><h1>Container ve imaj</h1><p class="lead">Önbelleği iyi kullanan bir <code>Dockerfile</code> yazabilecek, veriyi container silinse de koruyabilecek ve bir portu yalnız istediğin arayüzde açabileceksin. Yavaş build, kaybolan veri ve istemeden dışarı açılan port bu üç konudan çıkar.</p><button type="button" class="done ghost" data-done="temel-4" aria-pressed="false">Bu dersi tamamladım</button></section>
 <section id="kavram"><h2>Kavram</h2>
 <p><b>İmaj</b>, programı ve ihtiyaç duyduğu dosyaları içeren salt okunur bir pakettir. <b>Container</b> ise o imajdan başlatılan; dosya sistemi, ağı ve süreç listesi yalıtılmış süreçtir. Sanal makineden farkı: kendi çekirdeği yoktur, ana makinenin Linux çekirdeğini paylaşır (Windows ve macOS’ta Docker Desktop bunun için arkada bir Linux sanal makinesi çalıştırır).</p>
-<p>İmaj <b>katmanlardan</b> oluşur. <code>Dockerfile</code> içindeki talimatlar sırayla uygulanır; <code>RUN</code> ve <code>COPY</code> gibi dosya değiştiren adımlar yeni bir katman ekler. Yeniden build ederken Docker, talimatı ve girdisi değişmemiş adımı <b>önbellekten</b> alır. Bir adım değişirse ondan sonrakiler de yeniden çalışır. Kural: seyrek değişeni yukarı, sık değişeni aşağı koy.</p>
+<p>İmaj <b>katmanlardan</b> oluşur. <code>Dockerfile</code> içindeki talimatlar sırayla uygulanır; <code>RUN</code> ve <code>COPY</code> gibi dosya değiştiren adımlar yeni bir katman ekler. Yeniden build ederken Docker, talimatı ve girdisi değişmemiş adımı <b>önbellekten</b> alır. Bir adım değişirse ondan sonrakiler de yeniden çalışır. Kural: seyrek değişeni yukarı, sık değişeni aşağı koy. <code>.dockerignore</code> içindeki dosyalar build’e gönderilmez: <code>.git</code>, <code>.env</code>, <code>node_modules</code> gibi dosyaları yaz. Böylece gereksiz önbellek bozulması ve gizli dosyanın imaja girmesi önlenir.</p>
 <p>Container’da yazdıkların onun ince <b>yazılabilir katmanında</b> durur ve container silinince kaybolur. Yalnız durdurup yeniden başlatmak silmez. Kalıcı olması gereken veri <b>volume</b>’a yazılır.</p>
 <figure class="fig"><svg viewBox="0 0 720 264" role="img" aria-label="İmaj katmanları, üzerinde yazılabilir katman ve yanında volume">
 <text class="f-txt" x="20" y="20" text-anchor="start">container</text>
@@ -36,7 +36,7 @@
 <text class="f-mut" x="595" y="180" text-anchor="middle">en alt: seyrek değişen</text>
 <text class="f-mut" x="595" y="204" text-anchor="middle">en üst: sık değişen</text>
 </svg><figcaption>Kalıcı veri container’ın katmanında değil, volume’da durur. Temel imaj da birden çok katmandan oluşur.</figcaption></figure>
-<p>Container’ın portu ana makinede kendiliğinden açılmaz. <code>-p 8080:80</code> ana makinenin 8080 portunu container’ın 80 portuna bağlar. Bu biçim portu varsayılan olarak tüm ağ arayüzlerinde açar; yalnız kendi makinen için <code>-p 127.0.0.1:8080:80</code> yaz.</p>
+<p>Container’ın portu ana makinede kendiliğinden açılmaz. <code>-p 8080:80</code> ana makinenin 8080 portunu container’ın 80 portuna bağlar. Bu biçim portu varsayılan olarak tüm ağ arayüzlerinde açar; yalnız kendi makinen için <code>-p 127.0.0.1:8080:80</code> yaz. Linux’ta yayınlanan port <code>ufw</code> kurallarını atlar; güvenlik duvarında kapalı görünen port dışarıdan erişilebilir olabilir.</p>
 <h3>Örnek: Dockerfile sırası</h3>
 <pre><code># every code change reinstalls all packages
 COPY . .
@@ -70,11 +70,11 @@ docker history deneme                   # katmanlar ve boyutları
 
 # volume: container silinse de veri kalır
 docker run --rm -v denemeveri:/data alpine sh -c 'echo kalici &gt; /data/not'
-docker run --rm -v denemeveri:/data alpine cat /data/not
+docker run --rm -v denemeveri:/data alpine cat /data/not   # kalici
 
 # port yayınlama
 docker run -d --name deneme-web -p 127.0.0.1:8080:80 nginx:alpine
-sleep 1; curl -I http://127.0.0.1:8080
+sleep 1; curl -I http://127.0.0.1:8080   # HTTP/1.1 200 OK
 
 # temizlik
 docker rm -f deneme-web

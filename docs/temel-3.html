@@ -50,6 +50,7 @@
 <tr><td>3xx</td><td>yönlendirme ya da önbellek (301, 302, 304)</td></tr>
 <tr><td>4xx</td><td>istekte sorun: 401 kimlik doğrulanmadı, 403 yetki yok, 404 bulunamadı, 429 çok fazla istek</td></tr>
 <tr><td>5xx</td><td>sunucu tarafında sorun: 500 beklenmeyen hata, 502 aradaki vekil geçersiz yanıt aldı, 503 şu an hizmet verilemiyor, 504 vekil yanıtı beklerken süre doldu</td></tr></table>
+<p>HTTP hata kodu curl için başarıdır (çıkış 0). Betikte <code>curl -f</code> kullan; 4xx/5xx’te 22 döner.</p>
 <figure class="fig"><svg viewBox="0 0 720 124" role="img" aria-label="İstemci, ters vekil, uygulama: 502, 504 ve 500 kodlarının doğduğu yer">
 <defs><marker id="t3b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
 <rect class="f-box" x="8" y="14" width="130" height="52" rx="8"/>
@@ -65,9 +66,9 @@
 <text class="f-bad" x="640" y="92" text-anchor="middle">500: içeride hata</text>
 </svg><figcaption>502 ve 504 kodunu vekil üretir; 500 çoğunlukla uygulamadan gelir.</figcaption></figure>
 <h3>Örnek: yavaşlık nerede?</h3>
-<p><code>curl -w</code> süreleri baştan itibaren birikimlidir; aşama süresi iki değerin farkıdır. DNS = <code>time_namelookup</code>, TCP = <code>time_connect − time_namelookup</code>, TLS = <code>time_appconnect − time_connect</code>. <code>time_starttransfer − time_appconnect</code> ilk yanıt baytını bekleme süresidir; bu büyükse ağdan önce uygulamaya bak.</p>
+<p><code>curl -w</code> süreleri baştan itibaren birikimlidir; aşama süresi iki değerin farkıdır. DNS = <code>time_namelookup</code>, TCP = <code>time_connect − time_namelookup</code>, TLS = <code>time_appconnect − time_connect</code>. <code>time_starttransfer − time_appconnect</code> ilk yanıt baytını bekleme süresidir; bu büyükse ağdan önce uygulamaya bak. Temsili değerler (saniye): <code>dns 0.02, tcp 0.06, tls 0.14, ilk-bayt 1.90</code>. Buradan DNS 20 ms, TCP 40 ms, TLS 80 ms, bekleme 1760 ms çıkar: süre uygulamada.</p>
 <h3>Sık arıza: “bende açılıyor, onda açılmıyor”</h3>
-<p>İki makinede <code>getent hosts AD</code> ve <code>curl -v</code> çıktısını karşılaştır. Farklı IP, eski DNS önbelleğini ya da farklı bir DNS sunucusunu; aynı IP’ye karşı zaman aşımı ise aradaki ağı veya güvenlik duvarını gösterir.</p></section>
+<p>İki makinede <code>getent hosts AD</code> ve <code>curl -v</code> çıktısını karşılaştır. Farklı IP, eski DNS önbelleğini ya da farklı bir DNS sunucusunu; aynı IP’ye karşı zaman aşımı ise aradaki ağı veya güvenlik duvarını gösterir. Belirli bir sunucuyu DNS’i atlayarak dene: <code>curl -v --resolve example.com:443:IP https://example.com</code>. <code>HTTPS_PROXY</code> tanımlıysa istek vekilden gider; iki makinede <code>env | grep -i proxy</code> çıktısını karşılaştır.</p></section>
 <section id="lab"><h2>Dene</h2><p>Bir arıza seç ve zincirin nerede koptuğuna bak. Süreler sadeleştirilmiştir: gerçekte DNS yanıtı önbellekten gelebilir ya da birden fazla tur sürebilir.</p><div class="algo" data-algo="temel_request"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <pre><code>getent hosts example.com                  # ad -> IP
@@ -75,7 +76,7 @@ curl -I https://example.com               # yalnız yanıt başlıkları
 curl -v https://example.com -o /dev/null  # bağlantı ve TLS adımlarını gösterir
 
 # süreler isteğin başından itibaren birikimlidir
-curl -s -o /dev/null -w 'dns %{time_namelookup}\ntcp %{time_connect}\ntls %{time_appconnect}\ntoplam %{time_total}\n' https://example.com
+curl -s -o /dev/null -w 'dns %{time_namelookup}\ntcp %{time_connect}\ntls %{time_appconnect}\nilk-bayt %{time_starttransfer}\ntoplam %{time_total}\n' https://example.com
 
 # sertifika kimin, ne zaman bitiyor
 openssl s_client -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null \

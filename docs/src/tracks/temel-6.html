@@ -8,6 +8,7 @@
 <tr><td>4. Disk</td><td>Yer ya da inode bitti mi?</td><td><code>df -h</code>, <code>df -i</code>, <code>du -sh</code></td></tr>
 <tr><td>5. Bellek</td><td>Süreç bellek yüzünden mi öldürüldü?</td><td><code>free -h</code>, <code>docker stats</code>, OOMKilled, <code>journalctl -k</code> (yetki gerekebilir)</td></tr></table>
 <p>Sıra bir yasa değil alışkanlıktır: log “disk dolu” diyorsa doğrudan diske git. Ayrıca şunu her zaman sor: <b>en son ne değişti?</b> Teşhisten sonra tek bir şeyi değiştir ve aynı kontrolle düzeldiğini doğrula.</p>
+<p>Port yayınlı ve süreç ayakta ama bağlantı sıfırlanıyorsa programın container içinde hangi adresi dinlediğine bak (açılış logu). <code>127.0.0.1</code> ise dışarıdan ulaşılamaz; <code>0.0.0.0</code> olmalı.</p>
 <figure class="fig"><svg viewBox="0 0 720 184" role="img" aria-label="Container durumuna göre ilk bakılacak yer">
 <defs><marker id="t6a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
 <rect class="f-hi" x="230" y="8" width="260" height="40" rx="8"/>
@@ -34,9 +35,13 @@
 <text class="f-acc" x="633" y="114" text-anchor="middle">Exited (137)</text>
 <text class="f-txt" x="633" y="140" text-anchor="middle">OOMKilled</text>
 <text class="f-txt" x="633" y="160" text-anchor="middle">alanı</text>
-</svg><figcaption>İlk kontrolün sonucu ikinciyi belirler. 137’de OOMKilled false ise SIGKILL başka yerden gelmiştir.</figcaption></figure>
+</svg><figcaption>İlk kontrolün sonucu ikinciyi belirler. 137’de OOMKilled false ise SIGKILL başka yerden gelmiştir. <code>Restarting</code>: süreç açılıp çöküyor, loga bak. <code>Created</code>: hiç başlamamış, <code>docker start</code> hatasını oku.</figcaption></figure>
 <h3>Örnek: ters vekil 502 veriyor</h3>
 <p>502, vekilin ayakta olduğunu ve arkadan geçerli yanıt alamadığını söyler. <code>docker ps -a</code> uygulamayı “Up” gösteriyorsa çökme olasılığı zayıflar. Uygulama logunda hangi portu dinlediğini okur, vekil ayarındaki hedef adres ve portla karşılaştırırsın. İkisi farklıysa hedefi düzeltir, aynı isteği yeniden gönderip 200 aldığını doğrularsın.</p>
+<pre><code># names and port 8000 are examples
+docker logs --tail 20 app               # which port does the app listen on?
+docker compose config | grep -n 8000    # or the upstream line in the proxy config
+curl -i http://localhost/               # expect 200 after the fix</code></pre>
 <h3>Sık teşhis hataları</h3>
 <p><code>docker rm</code> container’ın loglarını da siler; önce <code>docker logs</code> çıktısını al. Birden fazla ayarı aynı anda değiştirirsen hangisinin düzelttiğini bilemezsin. Yanlış makineye ya da eski container’a bakmamak için ad, oluşturulma zamanı ve imajı kontrol et.</p></section>
 <section id="lab"><h2>Dene</h2><p>Beş olay, hepsinde aynı şikâyet. Kontrol düğmeleriyle kanıt topla, sonra teşhisini seç. Çıktılar kısaltılmış örneklerdir.</p><div class="algo" data-algo="temel_debug"></div></section>

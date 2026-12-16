@@ -28,6 +28,7 @@
 <figure class="fig"><svg viewBox="0 0 720 215" role="img" aria-label="Gateway her istekte routes.json dosyasını okur ve isteği stable, canary ya da yedek modele yollar"><defs><marker id="g10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-box" x="10" y="85" width="90" height="46" rx="8"/><text class="f-txt" x="55" y="112.5" text-anchor="middle">yuk.py</text><rect class="f-hi" x="170" y="85" width="140" height="46" rx="8"/><text class="f-txt" x="240" y="104.5" text-anchor="middle">Gateway</text><text class="f-mut" x="240" y="120.5" text-anchor="middle">:8090</text><rect class="f-box" x="170" y="5" width="140" height="40" rx="8"/><text class="f-txt" x="240" y="29.5" text-anchor="middle">routes.json</text><rect class="f-box" x="470" y="5" width="240" height="50" rx="8"/><text class="f-txt" x="590" y="26.5" text-anchor="middle">stable</text><text class="f-mut" x="590" y="42.5" text-anchor="middle">model-a · smollm2:135m</text><rect class="f-box" x="470" y="83" width="240" height="50" rx="8"/><text class="f-txt" x="590" y="104.5" text-anchor="middle">canary</text><text class="f-mut" x="590" y="120.5" text-anchor="middle">model-b · qwen2.5:0.5b</text><rect class="f-box" x="470" y="161" width="240" height="50" rx="8"/><text class="f-txt" x="590" y="182.5" text-anchor="middle">fallback</text><text class="f-mut" x="590" y="198.5" text-anchor="middle">model-b · smollm2:135m</text><path class="f-line" d="M100 108H168" marker-end="url(#g10a)"/><path class="f-line" d="M240 45V83" marker-end="url(#g10a)"/><text class="f-mut" x="250" y="69" text-anchor="start">her istekte okunur</text><path class="f-line" d="M310 95L468 32" marker-end="url(#g10a)"/><text class="f-mut" x="365" y="50" text-anchor="middle">%(100 − p)</text><path class="f-line" d="M310 108H468" marker-end="url(#g10a)"/><text class="f-mut" x="390" y="101" text-anchor="middle">%p</text><path class="f-line" d="M310 121L468 184" stroke-dasharray="5 4" marker-end="url(#g10a)"/><text class="f-mut" x="360" y="172" text-anchor="middle">hata olursa</text></svg><figcaption>p = canary_percent. Seçim her istekte rastgele yapılır; aynı kullanıcı iki istekte iki farklı model görebilir.</figcaption></figure></section>
 <section id="akis"><h2>Bir yayın nasıl ilerler</h2>
 <figure class="fig"><svg viewBox="0 0 720 170" role="img" aria-label="Yayın akışı: kalite kapısı, canary, izleme, promote; kapı kalırsa yayın yok, izleme bozulursa rollback"><defs><marker id="g10b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-hi" x="10" y="20" width="140" height="50" rx="8"/><text class="f-txt" x="80" y="41.5" text-anchor="middle">kalite kapısı</text><text class="f-mut" x="80" y="57.5" text-anchor="middle">kapi.py</text><rect class="f-box" x="200" y="20" width="140" height="50" rx="8"/><text class="f-txt" x="270" y="41.5" text-anchor="middle">canary</text><text class="f-mut" x="270" y="57.5" text-anchor="middle">%20</text><rect class="f-box" x="390" y="20" width="140" height="50" rx="8"/><text class="f-txt" x="460" y="41.5" text-anchor="middle">izle</text><text class="f-mut" x="460" y="57.5" text-anchor="middle">hata, gecikme</text><rect class="f-box" x="580" y="20" width="130" height="50" rx="8"/><text class="f-txt" x="645" y="49.5" text-anchor="middle">promote</text><path class="f-line" d="M150 45H198" marker-end="url(#g10b)"/><path class="f-line" d="M340 45H388" marker-end="url(#g10b)"/><path class="f-line" d="M530 45H578" marker-end="url(#g10b)"/><text class="f-mut" x="174" y="37" text-anchor="middle">PASS</text><path class="f-line" d="M80 70V113" marker-end="url(#g10b)"/><text class="f-bad" x="90" y="96" text-anchor="start">FAIL</text><rect class="f-box" x="10" y="115" width="140" height="40" rx="8"/><text class="f-bad" x="80" y="139.5" text-anchor="middle">yayın yok</text><path class="f-line" d="M460 70V113" marker-end="url(#g10b)"/><text class="f-warn" x="470" y="96" text-anchor="start">bozulursa</text><rect class="f-box" x="390" y="115" width="140" height="40" rx="8"/><text class="f-warn" x="460" y="139.5" text-anchor="middle">rollback</text></svg><figcaption>Kapı beş isteği gateway'den geçmeden doğrudan canary'nin model sunucusuna yollar. Geçme koşulu: hata yok, en yavaş cevap 30 sn altında.</figcaption></figure>
+<p>İzlerken iki sorguya bak (<code>localhost:9095</code>). Hata oranı: <code>sum by (route) (rate(llm_requests_total{status="error"}[5m])) / sum by (route) (rate(llm_requests_total[5m]))</code>; hiç hata görmemiş rota sonuçta yer almaz. p95 gecikme: <code>histogram_quantile(0.95, sum by (route, le) (rate(llm_latency_seconds_bucket[5m])))</code>. Eşiği yayından önce yaz; örneğin canary'de hata görülürse ya da p95 stable'ın iki katını geçerse rollback.</p>
 <div class="callout warn"><code>yayin.py</code> kapıyı kendisi çalıştırmaz. Sıra zorunlu olsun istiyorsan <code>proof.sh</code> gibi zincirle: <code>./kapi.py &amp;&amp; ./yayin.py canary 20</code>. Gerçek sistemde bu zincir CI hattında kurulur.</div></section>
 <section id="istek"><h2>İstek nasıl gidip geliyor</h2>
 <p>Bir durum seç, “Oynat”a bas ya da adım adım ilerle. Kırmızı ok: başarısız çağrı.</p>
@@ -47,12 +48,12 @@ cd day10-llmops</code></pre>
 <pre><code>cd ../day09-observability &amp;&amp; ./proof.sh &amp;&amp; cd ../day10-llmops</code></pre></section>
 <section id="a1"><h2>1. Aç ve doğrula</h2>
 <pre><code>./proof.sh</code></pre>
-<p>Bizim çalıştırmada (yönlendirme rastgele olduğu için sayılar değişir):</p>
+<p>Bizim çalıştırmadan seçilmiş satırlar (yönlendirme rastgele olduğu için sayılar değişir):</p>
 <pre class="out">model=qwen2.5:0.5b failed=0/5 slowest=6.1s gate=PASS
 canary=14 stable=46
 model=yok:1b failed=5/5 slowest=1.0s gate=FAIL
 fallback=12 stable=18</pre>
-<p>60 istekte %20 canary için beklenen değer 12'dir; 14 normal sapmadır. Küçük örnekte oranı tam yüzde bekleme.</p></section>
+<p>60 istekte %20 canary için beklenen değer 12'dir; 14 normal sapmadır. Küçük örnekte oranı tam yüzde bekleme. <code>proof.sh</code> sonunda <code>routes.json</code>'ı eski haline getirir.</p></section>
 <section id="a2"><h2>2. Elle yayınla</h2>
 <pre><code>./yayin.py status
 ./kapi.py
@@ -60,6 +61,7 @@ fallback=12 stable=18</pre>
 ../day09-observability/yuk.py 50
 ./yayin.py promote
 ./yayin.py status</code></pre>
+<p><code>status</code> ve değişiklik komutları tek satır yazar: <code>stable=… canary=… canary_percent=…</code>. <code>canary 20</code>'den sonra <code>yuk.py</code> çıktısında canary yaklaşık 10, stable yaklaşık 40 olur. <code>promote</code>'tan sonra <code>stable=qwen2.5:0.5b</code> ve <code>canary_percent=0</code> görürsün.</p>
 </section>
 <section id="a3"><h2>3. Geri al</h2>
 <pre><code>./yayin.py rollback</code></pre>
@@ -70,8 +72,10 @@ fallback=12 stable=18</pre>
 ./kapi.py
 ../day09-observability/yuk.py 30
 ./yayin.py rollback</code></pre>
-<p><code>break</code>, olmayan bir modeli kapıyı atlayarak trafiğin %50'sine açar. Kapı FAIL verir; canary'ye düşen istekler yedeğe gider ve <code>canary</code> rotasında hata sayacı artar. <code>ModelErrors</code> uyarısını Prometheus'tan izle. Bitince:</p>
-<pre><code>cd ../day09-observability &amp;&amp; docker compose down -v</code></pre></section>
+<p><code>break</code>, olmayan bir modeli kapıyı atlayarak trafiğin %50'sine açar. Kapı FAIL verir; canary'ye düşen istekler yedeğe gider ve <code>canary</code> rotasında hata sayacı artar. <code>localhost:9095/alerts</code> adresinde <code>ModelErrors</code> (route=canary) önce Pending, sonra Firing olur; hata 1 dakikalık pencerede kaldığı için rollback'ten sonra da bir süre görünür. Görünmezse <code>break</code>'ten sonra <code>yuk.py</code>'yi 10 saniye arayla iki kez daha çalıştır. Panoyu <code>localhost:3005/d/llm</code> adresinde aç.</p>
+<p>Bitince <code>routes.json</code> dosyasını ilk haline getir; 2. ve 3. adımlar onu değiştirir, 12. gün ise özgün yapılandırmayla başlar.</p>
+<pre><code>git checkout -- ../day09-observability/gateway/conf/routes.json
+cd ../day09-observability &amp;&amp; docker compose down -v</code></pre></section>
 <section id="sorun"><h2>Sorun çıkarsa</h2>
 <table><tr><th>Belirti</th><th>Neden ve kontrol</th></tr>
 <tr><td><code>Connection refused</code></td><td>9. günün sistemi kapalı.</td></tr>

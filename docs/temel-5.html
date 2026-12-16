@@ -13,7 +13,7 @@
 <main>
 <section id="ozet"><div class="crumb"><a href="index.html#temel">Linux, ağ ve Docker</a><span>Ders 5 / 6</span></div><h1>Compose ile çok servisli sistem</h1><p class="lead">Birkaç servisi tek dosyada ayağa kaldırabilecek, servisler arası adresi doğru yazabilecek ve hazır olma sırasını tanımlayabileceksin. “Yerelde bağlanamıyor” arızalarının büyük kısmı bu üç ayrıntıdadır.</p><button type="button" class="done ghost" data-done="temel-5" aria-pressed="false">Bu dersi tamamladım</button></section>
 <section id="kavram"><h2>Kavram</h2>
-<p><b>Docker Compose</b>, birden fazla container’ı bir <code>compose.yaml</code> dosyasından birlikte yönetir. Her <b>servis</b> için imaj, port, volume ve ortam değişkenleri yazılır.</p>
+<p><b>Docker Compose</b>, birden fazla container’ı bir <code>compose.yaml</code> dosyasından birlikte yönetir. Her <b>servis</b> için imaj, port, volume ve ortam değişkenleri yazılır. Aynı dizindeki <code>.env</code> dosyası <code>compose.yaml</code> içindeki <code>${DB_PASSWORD}</code> gibi değişkenleri doldurur; değerin container’a geçmesi için <code>environment</code> altında ayrıca yazılmalıdır.</p>
 <p>Compose projeye bir <b>ağ</b> açar ve servisleri ona bağlar. Bu ağda servisler birbirini <b>servis adıyla</b> bulur: uygulama veritabanına <code>db:5432</code> diye bağlanır. Container içinde <code>localhost</code> o container’ın kendisidir. Servisler arası trafik için port yayınlamak gerekmez. Ayrı ağlar tanımlarsan yalnız ortak ağı olan servisler konuşabilir.</p>
 <figure class="fig"><svg viewBox="0 0 720 200" role="img" aria-label="Compose ağında app db adıyla 5432 portuna, ana makine 15432 üzerinden bağlanır">
 <defs><marker id="t5a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
@@ -55,11 +55,12 @@
 <p><code>docker compose ps -a</code> hangi servisin ayakta ve sağlıklı olduğunu, <code>docker compose logs app db</code> ilk hatayı, <code>docker compose config</code> değişkenler yerine konduktan sonraki gerçek ayarı gösterir. Adı çözülemiyorsa ağlara, bağlantı reddediliyorsa adrese, porta ve db’nin hazır olup olmadığına bak.</p></section>
 <section id="lab"><h2>Dene</h2><p>web, api ve db’den oluşan bir sistem. Ayarları boz, hangi servisin neden düştüğüne bak. Zamanlama sadeleştirilmiştir; api’nin 180 MB bellek kullandığı varsayılır.</p><div class="algo" data-algo="temel_compose"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
-<p>Boş bir klasörde <code>compose.yaml</code> oluştur. Veritabanı yerine küçük bir Redis, uygulama yerine ona bir kez <code>ping</code> atan bir container kullanıyoruz.</p>
+<p>Boş bir klasörde <code>compose.yaml</code> oluştur. Veritabanı yerine küçük bir Redis, uygulama yerine ona bir kez <code>ping</code> atan bir container kullanıyoruz. Redis, hazır olması zaman alan bir veritabanını taklit etmek için 5 saniye geç başlar. Önce kısa <code>depends_on</code> ile çalıştırıp hatayı gör, sonra düzelt.</p>
 <pre><code>cat &gt; compose.yaml &lt;&lt;'EOF'
 services:
   db:
     image: redis:7-alpine
+    command: ["sh", "-c", "sleep 5; exec redis-server"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s
@@ -68,10 +69,16 @@ services:
   app:
     image: redis:7-alpine
     command: ["redis-cli", "-h", "db", "ping"]
-    depends_on:
-      db:
-        condition: service_healthy
+    depends_on: [db]
 EOF
+docker compose up -d
+sleep 2
+docker compose ps -a                          # app Exited (1)
+docker compose logs app                       # Could not connect ... Connection refused
+docker compose down -v
+
+# fix: wait until db is healthy
+sed -i 's/depends_on: \[db\]/depends_on: {db: {condition: service_healthy}}/' compose.yaml
 docker compose up -d
 sleep 2
 docker compose ps -a                          # db healthy, app Exited (0)

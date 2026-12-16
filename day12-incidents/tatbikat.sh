@@ -14,7 +14,7 @@ case "${1:-}" in
     case "$n" in
       1) dc stop model-a >/dev/null 2>&1 ;;
       2) dc stop model-b >/dev/null 2>&1 ;;
-      3) sed -i 's/"stable": {"server": "model-a", "model": "smollm2:135m"}/"stable": {"server": "model-a", "model": "smollm2:999m"}/' "$routes" ;;
+      3) python3 -c 'import re,sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(re.sub(r"(\"stable\":\s*\{[^}]*\"model\":\s*\")[^\"]*", r"\g<1>smollm2:999m", s))' "$routes" ;;
       4) dc stop gateway >/dev/null 2>&1 ;;
       *) echo "1-4" >&2; exit 2 ;;
     esac

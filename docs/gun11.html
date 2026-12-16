@@ -22,6 +22,8 @@
 <tr><td>Deployment</td><td>İstenen sayıda pod'u ReplicaSet üzerinden ayakta tutar, sürüm geçişini yönetir.</td></tr>
 <tr><td>Service</td><td>Pod'lar değişse de sabit kalan ad ve adres; yalnız hazır pod'lara trafik yollar.</td></tr>
 <tr><td>Readiness probe</td><td>Pod'un trafik almaya hazır olup olmadığını denetler.</td></tr>
+<tr><td>Liveness probe</td><td>Başarısız olursa container yeniden başlatılır. Bu lab'da tanımlı değil.</td></tr>
+<tr><td>requests / limits</td><td>requests: düğüm seçerken ayrılan kaynak. limits: üst sınır; bellek aşılırsa container OOMKilled olur, CPU aşılırsa yavaşlatılır.</td></tr>
 <tr><td>Secret</td><td>Registry parolası gibi bilgiler. Varsayılan olarak yalnız base64 kodludur; erişimi RBAC ile sınırla.</td></tr></table>
 <h3>OpenShift farkları (okuma)</h3>
 <table><tr><th>Konu</th><th>OpenShift</th></tr>
@@ -30,7 +32,27 @@
 <tr><td>SCC</td><td>Container'ın neye izinli olduğunu belirler. Varsayılan <code>restricted-v2</code>, container'ı projeye ayrılan aralıktan bir UID ile çalıştırır; root yetkisi bekleyen imaj çalışırken izin hatası verir.</td></tr>
 <tr><td>oc</td><td>kubectl komutlarını da içeren komut satırı aracı.</td></tr></table></section>
 <section id="sistem"><h2>Kurduğumuz sistem</h2>
-<figure class="fig"><svg viewBox="0 0 720 235" role="img" aria-label="İmaj geliştirme makinesinden Nexus'a gönderilir, K3s Nexus'tan çeker ve iki pod çalıştırır"><defs><marker id="g11a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-box" x="10" y="20" width="150" height="55" rx="8"/><text class="f-txt" x="85" y="44" text-anchor="middle">senin makinen</text><text class="f-mut" x="85" y="60" text-anchor="middle">docker build</text><rect class="f-hi" x="350" y="20" width="180" height="55" rx="8"/><text class="f-txt" x="440" y="44" text-anchor="middle">Nexus</text><text class="f-mut" x="440" y="60" text-anchor="middle">lab-docker</text><path class="f-line" d="M160 47H348" marker-end="url(#g11a)"/><text class="f-mut" x="255" y="39" text-anchor="middle">push localhost:8085</text><rect class="f-box" x="250" y="125" width="460" height="100" rx="10"/><text class="f-txt" x="266" y="147" text-anchor="start">K3s</text><path class="f-line" d="M440 125V77" marker-end="url(#g11a)"/><text class="f-mut" x="450" y="105" text-anchor="start">pull nexus:8082 (secret ile)</text><rect class="f-box" x="270" y="160" width="150" height="46" rx="8"/><text class="f-txt" x="345" y="179.5" text-anchor="middle">Service</text><text class="f-mut" x="345" y="195.5" text-anchor="middle">api:80</text><rect class="f-box" x="550" y="134" width="145" height="38" rx="8"/><text class="f-txt" x="622.5" y="157.5" text-anchor="middle">pod :8000</text><rect class="f-box" x="550" y="180" width="145" height="38" rx="8"/><text class="f-txt" x="622.5" y="203.5" text-anchor="middle">pod :8000</text><path class="f-line" d="M420 175L548 153" marker-end="url(#g11a)"/><path class="f-line" d="M420 190L548 199" marker-end="url(#g11a)"/></svg><figcaption>Aynı depo iki adla görünür: makinenden localhost:8085, K3s'in içinden nexus:8082.</figcaption></figure></section>
+<figure class="fig"><svg viewBox="0 0 720 235" role="img" aria-label="İmaj geliştirme makinesinden Nexus'a gönderilir, K3s Nexus'tan çeker ve iki pod çalıştırır"><defs><marker id="g11a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs><rect class="f-box" x="10" y="20" width="150" height="55" rx="8"/><text class="f-txt" x="85" y="44" text-anchor="middle">senin makinen</text><text class="f-mut" x="85" y="60" text-anchor="middle">docker build</text><rect class="f-hi" x="350" y="20" width="180" height="55" rx="8"/><text class="f-txt" x="440" y="44" text-anchor="middle">Nexus</text><text class="f-mut" x="440" y="60" text-anchor="middle">lab-docker</text><path class="f-line" d="M160 47H348" marker-end="url(#g11a)"/><text class="f-mut" x="255" y="39" text-anchor="middle">push localhost:8085</text><rect class="f-box" x="250" y="125" width="460" height="100" rx="10"/><text class="f-txt" x="266" y="147" text-anchor="start">K3s</text><path class="f-line" d="M440 125V77" marker-end="url(#g11a)"/><text class="f-mut" x="450" y="105" text-anchor="start">pull nexus:8082 (secret ile)</text><rect class="f-box" x="270" y="160" width="150" height="46" rx="8"/><text class="f-txt" x="345" y="179.5" text-anchor="middle">Service</text><text class="f-mut" x="345" y="195.5" text-anchor="middle">api:80</text><rect class="f-box" x="550" y="134" width="145" height="38" rx="8"/><text class="f-txt" x="622.5" y="157.5" text-anchor="middle">pod :8000</text><rect class="f-box" x="550" y="180" width="145" height="38" rx="8"/><text class="f-txt" x="622.5" y="203.5" text-anchor="middle">pod :8000</text><path class="f-line" d="M420 175L548 153" marker-end="url(#g11a)"/><path class="f-line" d="M420 190L548 199" marker-end="url(#g11a)"/></svg><figcaption>Aynı depo iki adla görünür: makinenden localhost:8085, K3s'in içinden nexus:8082.</figcaption></figure>
+<p>Uygulanan manifest (<code>k8s/app.yaml</code>, kısaltılmış):</p>
+<pre><code># Deployment
+spec:
+  replicas: 2
+  strategy: {rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  template:
+    spec:
+      imagePullSecrets: [{name: nexus}]
+      containers:
+        - name: api
+          image: nexus:8082/lab/api:v1
+          readinessProbe: {httpGet: {path: /, port: 8000}, periodSeconds: 2}
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 64Mi}
+---
+# Service
+spec:
+  selector: {app: api}
+  ports: [{port: 80, targetPort: 8000}]</code></pre></section>
 <section id="akis"><h2>Bir sürüm nasıl yayınlanır</h2>
 <ol><li><code>docker build</code> ile imaj üretilir.</li>
 <li>İmaj Nexus'taki <code>lab-docker</code> deposuna gönderilir.</li>
@@ -41,7 +63,7 @@
 <p>Bir durum seç, “Oynat”a bas ya da adım adım ilerle. Kırmızı ok: başarısız çağrı.</p>
 <div class="flow" data-flow="[{&quot;name&quot;: &quot;Deploy&quot;, &quot;actors&quot;: [&quot;kubectl&quot;, &quot;K3s API&quot;, &quot;Node&quot;, &quot;Nexus&quot;], &quot;steps&quot;: [[&quot;kubectl&gt;K3s API&quot;, &quot;apply deployment&quot;, &quot;İstenen durum yazılır: 2 kopya.&quot;], [&quot;K3s API&gt;Node&quot;, &quot;pod&#x27;ları aç&quot;, &quot;Scheduler yer seçer.&quot;], [&quot;Node&gt;Nexus&quot;, &quot;imajı çek&quot;, &quot;Özel registry.&quot;], [&quot;Nexus&gt;Node&quot;, &quot;imaj&quot;, &quot;&quot;], [&quot;Node&gt;K3s API&quot;, &quot;Ready&quot;, &quot;Servis trafiği yalnız hazır pod&#x27;lara gider.&quot;]], &quot;symptom&quot;: &quot;&quot;, &quot;cause&quot;: &quot;&quot;, &quot;fix&quot;: &quot;&quot;, &quot;cmd&quot;: &quot;&quot;}, {&quot;name&quot;: &quot;ImagePullBackOff&quot;, &quot;actors&quot;: [&quot;kubectl&quot;, &quot;K3s API&quot;, &quot;Node&quot;, &quot;Nexus&quot;], &quot;steps&quot;: [[&quot;kubectl&gt;K3s API&quot;, &quot;yeni sürüm&quot;, &quot;&quot;], [&quot;K3s API&gt;Node&quot;, &quot;yeni pod&quot;, &quot;&quot;], [&quot;Node&gt;Nexus&quot;, &quot;!olmayan etiket&quot;, &quot;&quot;], [&quot;Nexus&gt;Node&quot;, &quot;!not found&quot;, &quot;Artan aralıklarla yeniden dener.&quot;], [&quot;Node&gt;K3s API&quot;, &quot;eski pod&#x27;lar çalışıyor&quot;, &quot;Rolling update sayesinde kesinti yok.&quot;]], &quot;symptom&quot;: &quot;Pod durumu ImagePullBackOff.&quot;, &quot;cause&quot;: &quot;Etiket yanlış, registry kapalı ya da yetki yok.&quot;, &quot;fix&quot;: &quot;describe ile mesajı oku, geri al.&quot;, &quot;cmd&quot;: &quot;docker compose exec k3s kubectl describe pod | tail -20\ndocker compose exec k3s kubectl rollout undo deployment/api&quot;}, {&quot;name&quot;: &quot;Eski sürüm cevap veriyor&quot;, &quot;actors&quot;: [&quot;İstemci&quot;, &quot;Servis&quot;, &quot;Eski pod&quot;, &quot;Yeni pod&quot;], &quot;steps&quot;: [[&quot;İstemci&gt;Servis&quot;, &quot;istek&quot;, &quot;rollout henüz bitti.&quot;], [&quot;Servis&gt;Eski pod&quot;, &quot;hâlâ kapanıyor&quot;, &quot;&quot;], [&quot;Eski pod&gt;İstemci&quot;, &quot;v1&quot;, &quot;&quot;], [&quot;Servis&gt;Yeni pod&quot;, &quot;birkaç saniye sonra&quot;, &quot;&quot;], [&quot;Yeni pod&gt;İstemci&quot;, &quot;v2&quot;, &quot;&quot;]], &quot;symptom&quot;: &quot;Güncellemeden hemen sonra eski cevap.&quot;, &quot;cause&quot;: &quot;Kapanmakta olan pod birkaç saniye daha trafik alabiliyor. Testte gördük.&quot;, &quot;fix&quot;: &quot;Biraz bekle; üretimde readiness ve preStop ayarla.&quot;, &quot;cmd&quot;: &quot;&quot;}]"></div></section>
 <section id="ekran"><h2>Arayüzler</h2>
-<h3>Nexus deposu</h3><p>Gönderilen imajlar <code>v2/lab</code> altında.</p><img src="img/nexus.png" width="1300" height="800" loading="lazy" decoding="async" alt="Nexus deposu">
+<h3>Nexus deposu</h3><p><code>localhost:8091</code> (admin / lab-parolasi). Gönderilen imajlar <code>v2/lab</code> altında.</p><img src="img/nexus.png" width="1300" height="800" loading="lazy" decoding="async" alt="Nexus deposu">
 </section>
 <section id="sim"><h2>Arıza simülatörü</h2>
 <p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
@@ -67,19 +89,19 @@ v2 from api-...</pre>
 <pre><code>docker compose exec k3s kubectl set image deploy/api api=nexus:8082/lab/api:v3
 docker compose exec k3s kubectl get pods
 docker compose exec k3s kubectl describe pods -l app=api | grep -A5 Events</code></pre>
-<p>v3 diye bir imaj yok. <code>maxUnavailable: 0</code> olduğu için eski pod'lar hizmet vermeye devam eder.</p>
+<p>v3 diye bir imaj yok. <code>get pods</code> çıktısında yeni pod <code>0/1 ErrImagePull</code>, ardından <code>ImagePullBackOff</code> olur; <code>maxUnavailable: 0</code> olduğu için eski iki pod <code>1/1 Running</code> kalır ve hizmet verir. Events bölümünde çekilemeyen imajın adını (<code>…/lab/api:v3</code>) ara. Mesajın sonunda <code>server gave HTTP response to HTTPS client</code> yazabilir: etiket HTTP adresinde bulunamayınca HTTPS de denenir. v1 ve v2 çekilebildiğine göre önce etiketi kontrol et.</p>
 <pre><code>docker compose exec k3s kubectl rollout history deploy/api
 docker compose exec k3s kubectl rollout undo deploy/api</code></pre>
 </section>
 <section id="a3"><h2>3. Pod sil, ölçekle</h2>
-<pre><code>docker compose exec k3s kubectl delete pod -l app=api
+<pre><code>docker compose exec k3s kubectl delete pod -l app=api --wait=false
 docker compose exec k3s kubectl get pods -w</code></pre>
 <p>Deployment eksik pod'ları yeniden açar. Çıkmak için Ctrl+C.</p>
-<div class="callout warn">Bu komut bütün pod'ları aynı anda siler; kısa bir kesinti olabilir. <code>maxUnavailable</code> yalnız rolling update'i sınırlar, elle silmeyi değil. Komutun yaklaşık 30 saniye beklemesi de beklenir: <code>app.py</code> container'da PID 1'dir ve SIGTERM'i işlemez, süre dolunca SIGKILL gelir.</div>
+<div class="callout warn">Bu komut bütün pod'ları aynı anda siler; kısa bir kesinti olabilir. <code>maxUnavailable</code> yalnız rolling update'i sınırlar, elle silmeyi değil. <code>--wait=false</code> komutu hemen döndürür; <code>-w</code> ile eski pod'ları Terminating, yenilerini Running görürsün. Eski pod'lar yaklaşık 30 saniye Terminating kalır: <code>app.py</code> container'da PID 1'dir ve SIGTERM'i işlemez, süre dolunca SIGKILL gelir.</div>
 <pre><code>docker compose exec k3s kubectl scale deploy/api --replicas=4
 docker compose exec k3s kubectl get pods</code></pre></section>
 <section id="a4"><h2>4. Geçiş anında eski sürüm</h2>
-<p>İlk denememizde güncelleme "tamamlandı" dedikten hemen sonraki istek hâlâ v1'den cevap aldı. Kapanan pod'un Service'ten çıkarılması her düğüme anında yansımaz; süreç de henüz çalışıyorsa kısa süre trafik alabilir. Üretimde <code>preStop</code> beklemesi ve düzgün kapanış bunun için kullanılır.</p>
+<p>Güncelleme "tamamlandı" dedikten hemen sonraki istek hâlâ v1'den cevap alabilir: kapanan pod'un Service'ten çıkarılması her düğüme anında yansımaz. Çözüm: container tanımına <code>lifecycle: {preStop: {exec: {command: ["sleep", "5"]}}}</code> ekle; pod Service'ten çıkarılırken süreç isteklere cevap vermeyi sürdürür. Uygulama ayrıca SIGTERM'i yakalayıp açık istekleri bitirmeli.</p>
 <pre><code>docker compose down -v</code></pre></section>
 <section id="sorun"><h2>Sorun çıkarsa</h2>
 <table><tr><th>Belirti</th><th>Neden ve kontrol</th></tr>

@@ -24,23 +24,31 @@
 <text class="f-txt" x="610.0" y="76" text-anchor="middle">diğerleri</text>
 <text class="f-mut" x="610.0" y="100" text-anchor="middle">0</text>
 </svg><figcaption><code>ls -l</code> çıktısındaki <code>-rw-r-----</code> dizesi ve <code>640</code> karşılığı.</figcaption></figure>
+<p>Yeni dosyanın izni <code>umask</code> ile belirlenir; umask 022 ile dosyalar 644, klasörler 755 açılır.</p>
 <h3>Örnek: servis ayar dosyasını okuyacak</h3>
 <p><code>app</code> kullanıcısıyla çalışan bir servis <code>/etc/app/config.env</code> dosyasını okumalı, ama değiştirmemeli. Dosyada parola olduğu için diğer kullanıcılar okuyamamalı. Sahip <code>root</code>, grup <code>app</code>, izin <code>640</code> bu üç koşulu sağlar:</p>
 <pre><code>sudo chown root:app /etc/app/config.env
 sudo chmod 640 /etc/app/config.env</code></pre>
 <h3>Sık arıza: dosya izni doğru, hata sürüyor</h3>
-<p>Yolun üzerindeki her klasörde <code>x</code> izni gerekir. Sırayla bak: süreç hangi kullanıcıyla çalışıyor (<code>ps -o user= -p PID</code>), o kullanıcı hangi gruplarda (<code>id app</code>), yolun her parçasında izinler ne (<code>namei -l /etc/app/config.env</code>). Kullanıcıyı yeni bir gruba eklediysen çalışan süreç bunu görmez; servisi yeniden başlat ya da oturumu yeniden aç.</p></section>
+<p>Yolun üzerindeki her klasörde <code>x</code> izni gerekir. Sırayla bak: süreç hangi kullanıcıyla çalışıyor (<code>ps -o user= -p PID</code>), o kullanıcı hangi gruplarda (<code>id app</code>), yolun her parçasında izinler ne (<code>namei -l /etc/app/config.env</code>). Kullanıcıyı gruba <code>sudo usermod -aG app KULLANICI</code> ile eklersin; <code>-a</code> olmadan <code>-G</code> diğer ek grupları siler. Yeni gruba eklediysen çalışan süreç bunu görmez; servisi yeniden başlat ya da oturumu yeniden aç.</p></section>
 <section id="lab"><h2>Dene</h2><div class="algo" data-algo="chmod"></div></section>
 <section id="dene"><h2>Kendi bilgisayarında</h2>
 <pre><code>mkdir deneme && cd deneme
-echo 'echo merhaba' > betik.sh
+printf '#!/bin/sh\necho merhaba\n' > betik.sh
 ./betik.sh            # Permission denied
 ls -l betik.sh
 chmod u+x betik.sh
 ./betik.sh            # merhaba
 chmod 000 betik.sh
 cat betik.sh          # okunamaz
-chmod 644 betik.sh</code></pre>
+chmod 644 betik.sh
+
+mkdir d; echo x > d/f; chmod u-x d
+ls d                      # ad görünür
+cat d/f                   # Permission denied
+namei -l "$PWD/d/f"       # hangi parçada x yok
+chmod u+x d</code></pre>
+<p>Betiğin ilk satırı (<code>#!/bin/sh</code>) onu hangi programın çalıştıracağını söyler.</p>
 <p>Windows’ta bu komutları WSL içinde, kendi ana klasöründe çalıştır.</p></section>
 <section id="soru"><h2>Kendini sına</h2>
 <details><summary>Bir klasörde r var ama x yoksa ne olur?</summary><p>Adları görebilirsin ama dosyaları açamaz, ayrıntılarını okuyamazsın.</p></details>

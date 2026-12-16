@@ -21,6 +21,20 @@
 <tr><td>SIGKILL (9)</td><td><code>kill -9</code>, “hemen öl”</td><td>hiçbir şey; çekirdek süreci sonlandırır (kesintisiz G/Ç bekleyen süreç, bekleme bitince ölür)</td></tr></table>
 <p>Bu yüzden önce SIGTERM gönderilir, süre tanınır, ancak sonra SIGKILL kullanılır. Bir süreç sinyalle ölürse kabuk çıkış kodunu <code>128 + sinyal numarası</code> olarak gösterir: 143 SIGTERM, 137 SIGKILL.</p>
 <p>Sunucuda programları terminalden değil bir <b>servis yöneticisinden</b> çalıştırırsın. Çoğu Linux dağıtımında bu <code>systemd</code>’dir: programı başlatır (etkinleştirildiyse açılışta), çıktısını kaydeder, <code>Restart=</code> ayarına göre yeniden başlatır. <code>on-failure</code> yalnız hatalı bitişte, <code>always</code> her bitişte yeniden başlatır; <code>systemctl stop</code> ile durdurduğunda ikisi de karışmaz. systemd SIGTERM ile ölmeyi temiz bitiş sayar.</p>
+<p>Örnek: <code>/etc/systemd/system/uygulama.service</code></p>
+<pre><code>[Unit]
+Description=uygulama
+
+[Service]
+User=app
+ExecStart=/opt/app/run
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+<p>Dosyayı yazdıktan sonra: <code>sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now uygulama</code></p>
 <p>Docker’ın restart policy’si benzer ama aynı değildir: <code>on-failure</code> sıfır olmayan her çıkış koduna bakar. <code>docker stop</code> ise SIGTERM gönderir ve süreç kapanmazsa varsayılan olarak 10 saniye sonra SIGKILL uygular. Dikkat: container içinde PID 1 olan program SIGTERM için kod yazmamışsa sinyal yok sayılır; <code>docker stop</code> süreyi bekleyip onu zorla kapatır (<code>docker run --init</code> araya küçük bir init süreci koyar).</p>
 <figure class="fig"><svg viewBox="0 0 720 164" role="img" aria-label="docker stop zaman çizelgesi: SIGTERM, bekleme süresi, ardından SIGKILL">
 <defs><marker id="t2a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
@@ -56,6 +70,11 @@ python3 -c 'import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); t
 sleep 1; kill $!
 sleep 1; ps -p $!         # hâlâ çalışıyor
 kill -9 $!</code></pre>
+<p>Aynı durumu container içinde PID 1 ile gör:</p>
+<pre><code>docker run -d --name t2 alpine sleep 300
+time docker stop t2                          # yaklaşık 10 sn
+docker inspect -f '{{.State.ExitCode}}' t2   # 137
+docker rm t2</code></pre>
 <p>systemd çalışan bir Linux’ta (WSL’de açıksa) yönetici yetkisi olmadan geçici bir servis kurabilirsin:</p>
 <pre><code>systemd-run --user --unit=deneme -p Restart=on-failure sleep 300
 systemctl --user show deneme -p MainPID

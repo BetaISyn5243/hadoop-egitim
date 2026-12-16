@@ -136,7 +136,7 @@
         if (mine !== run) return;
         const ms = (performance.now() - start) / 2;
         out.replaceChildren(...results.map((res, i) => box(`Kullanıcı ${i + 1} (aynı parola)`, [hex(res).slice(0, 32) + '…'], salted.checked ? 'acc' : '')));
-        say.textContent = (salted.checked ? 'Salt ile iki kayıt farklı görünür. ' : 'Salt yok: iki kayıt aynı, biri kırılırsa diğeri de kırılır. ') + `Bir özet bu cihazda yaklaşık ${ms.toFixed(ms < 10 ? 2 : 0)} ms sürdü; deneme yapan saldırgan da her aday için bu işi yapmak zorunda.`;
+        say.textContent = (salted.checked ? 'Salt ile iki kayıt farklı görünür. ' : 'Salt yok: iki kayıt aynı, biri kırılırsa diğeri de kırılır. ') + `Bir özet bu cihazda ${ms < 1 ? '1 ms’den kısa' : `yaklaşık ${ms.toFixed(ms < 10 ? 2 : 0)} ms`} sürdü; deneme yapan saldırgan da her aday için bu işi yapmak zorunda.`;
       }
       input.oninput = salted.onchange = rounds.onchange = () => draw();
       draw();

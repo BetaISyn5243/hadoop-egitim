@@ -3,7 +3,7 @@
 <div class="card">Bu gün HDFS kullanmaz; kendi başına çalışır.</div></section>
 <section id="kavram"><h2>Kim ne yapar</h2>
 <p>Kafka, sona ekleme yapılan bir log'dur: producer mesaj ekler, consumer kendi hızında okur. Okunan mesaj silinmez; saklama süresi dolana kadar kalır.</p>
-<table><tr><th>Kavram</th><th>Anlamı</th></tr><tr><td>Topic</td><td>Mesajların adlandırılmış akışı.</td></tr><tr><td>Partition</td><td>Topic'in sıralı parçası. Sıra yalnız partition içinde korunur.</td></tr><tr><td>Offset</td><td>Mesajın partition içindeki sıra numarası. Consumer group kaldığı yeri offset olarak kaydeder.</td></tr><tr><td>Broker</td><td>Partition'ları tutan sunucu.</td></tr><tr><td>Consumer group</td><td>Partition'ları aralarında paylaşan consumer'lar.</td></tr><tr><td>ISR</td><td>Liderle senkron olan kopyalar (lider dahil).</td></tr></table></section>
+<table><tr><th>Kavram</th><th>Anlamı</th></tr><tr><td>Topic</td><td>Mesajların adlandırılmış akışı.</td></tr><tr><td>Partition</td><td>Topic'in sıralı parçası. Sıra yalnız partition içinde korunur.</td></tr><tr><td>Offset</td><td>Mesajın partition içindeki sıra numarası. Consumer group kaldığı yeri offset olarak kaydeder.</td></tr><tr><td>Broker</td><td>Partition'ları tutan sunucu.</td></tr><tr><td>Consumer group</td><td>Partition'ları aralarında paylaşan consumer'lar.</td></tr><tr><td>ISR</td><td>Liderle senkron olan kopyalar (lider dahil).</td></tr><tr><td>Lider</td><td>Partition'ın yazma ve okumayı karşılayan kopyası.</td></tr><tr><td><code>acks=all</code></td><td>Lider, ISR'deki tüm kopyalar yazmadan producer'a onay vermez.</td></tr><tr><td><code>min.insync.replicas</code></td><td><code>acks=all</code> yazmasının kabulü için ISR'de gereken en az kopya sayısı.</td></tr><tr><td>Controller</td><td>Küme metadata'sını (lider, ISR) yöneten düğüm; KRaft'ta çoğunluk oyu gerekir.</td></tr></table></section>
 <section id="sistem"><h2>Kurduğumuz sistem</h2>
 <p>Üç broker KRaft modunda çalışır (ZooKeeper yok); her biri aynı zamanda controller'dır. <code>app</code> container'ında Python producer ve consumer vardır, Kafka UI <code>localhost:8082</code> adresindedir.</p>
 <figure class="fig"><svg viewBox="0 0 720 130" role="img" aria-label="Üç partition'ın liderleri ve kopyaları üç broker'a dağılır">
@@ -49,6 +49,11 @@ cd day04-kafka</code></pre>
 docker compose exec app python producer.py 6000
 docker compose exec kafka-1 /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka-1:9092 --describe --group faturalama</code></pre>
 <p>LAG sütununun toplamı 6000 olur: üretilen ile işlenen arasındaki fark.</p>
+<pre class="out">PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
+0          1000            3000            2000
+1          1500            4500            3000
+2          500             1500            1000</pre>
+<p>Sütunların bir kısmı gösteriliyor. Dağılım eşit değil: 6 şehir anahtarı 3 partition'a hash ile dağılır; partition 1'e üç şehir, partition 2'ye bir şehir düşer.</p>
 <figure class="fig"><svg viewBox="0 0 720 140" role="img" aria-label="Lag, partition sonu ile grubun kaydettiği offset arasındaki farktır"><defs><marker id="g4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-mut" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect class="f-box" x="80" y="50" width="44" height="34" rx="4"/>
 <rect class="f-box" x="128" y="50" width="44" height="34" rx="4"/>
@@ -74,15 +79,15 @@ docker compose exec kafka-1 /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-
 docker compose exec -d --index 1 app sh -c "python consumer.py &gt; /tmp/c.log"
 docker compose exec -d --index 2 app sh -c "python consumer.py &gt; /tmp/c.log"
 sleep 12
-docker compose exec --index 1 app grep partitions /tmp/c.log
-docker compose exec --index 2 app grep partitions /tmp/c.log</code></pre>
-<p>Partition'lar iki consumer arasında paylaşılır. Her yeniden atamada yeni bir satır yazılır; güncel atama son satırdır.</p>
+docker compose exec --index 1 app sh -c "grep partitions /tmp/c.log | tail -n 1"
+docker compose exec --index 2 app sh -c "grep partitions /tmp/c.log | tail -n 1"</code></pre>
+<p>Partition'lar iki consumer arasında paylaşılır. Her yeniden atamada yeni bir satır yazılır; <code>tail -n 1</code> güncel atamayı gösterir. Satırın başında container kimliği de yazar; aşağıda yalnız atama kısmı var.</p>
 <pre class="out">partitions=[2]
 partitions=[0, 1]</pre>
 <p>Sonra birini durdur:</p>
 <pre><code>docker stop day04-kafka-app-2
 sleep 10
-docker compose exec --index 1 app grep partitions /tmp/c.log</code></pre>
+docker compose exec --index 1 app sh -c "grep partitions /tmp/c.log | tail -n 1"</code></pre>
 <pre class="out">partitions=[0, 1, 2]</pre>
 <p>Bir partition grupta aynı anda tek consumer'a atanır; 3 partition'lı topic'te üçten fazla consumer boşta bekler.</p>
 </section>

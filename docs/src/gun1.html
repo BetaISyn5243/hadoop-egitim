@@ -1,5 +1,5 @@
 <section id="ozet"><h1>Hadoop eğitimi: 1. gün</h1>
-<div class="lead"><p>Docker ile küçük bir Hadoop kümesi kurar, dosya yazıp iş çalıştırır, bir düğümü düşürüp kümenin tepkisini okursun.</p><p>İşte karşına çıkan soru nettir: bir sunucu kaybolduğunda veri güvende mi, iş neden durdu? Cevabı <code>dfsadmin</code>, <code>fsck</code> ve YARN loglarında aranır.</p></div>
+<div class="lead"><p>Docker ile küçük bir Hadoop kümesi kurar, dosya yazıp iş çalıştırır, bir düğümü düşürüp kümenin tepkisini okursun.</p><p>İş ortamında soru nettir: bir sunucu kaybolduğunda veri güvende mi, iş neden durdu? Cevabı <code>dfsadmin</code>, <code>fsck</code> ve YARN loglarında aranır.</p></div>
 <div class="card">Gerekenler: Docker (Compose v2), yaklaşık 6 GB boş bellek, temel terminal bilgisi.</div></section>
 <section id="kavram"><h2>Hadoop: depolama ve kaynak yönetimi</h2>
 <p>Hadoop, tek makineye sığmayan veriyi birçok makineye böler ve hesaplamayı mümkün olduğunca verinin bulunduğu makinede çalıştırır. İki temel parçası vardır: <b>HDFS</b> (dağıtık dosya sistemi) ve <b>YARN</b> (CPU ve bellek yöneticisi).</p>
@@ -44,6 +44,7 @@
 <text class="f-mut" x="235" y="188" text-anchor="middle">5: onay</text>
 <text class="f-mut" x="505" y="188" text-anchor="middle">5: onay</text></svg><figcaption>Veri NameNode'dan geçmez; istemci ilk DataNode'a yazar, o da sıradakine aktarır.</figcaption></figure>
 <p>Ardından YARN üzerinde <b>wordcount</b> çalışır:</p>
+<p><code>yarn jar</code> işi ResourceManager'a gönderir. RM önce işe özel bir ApplicationMaster container'ı açar; AM, map ve reduce görevleri için RM'den container ister, NodeManager bunları başlatır, AM takibi yapar ve başarısız görevi yeniden dener.</p>
 <div class="grid"><div class="card"><h3>Map</h3>Her kelime için <code>kedi → 1</code> gibi bir çift üretir.</div><div class="card"><h3>Shuffle</h3>Aynı kelimeye ait çiftleri aynı reducer'da toplar.</div><div class="card"><h3>Reduce</h3>Her kelimenin sayılarını toplar.</div></div>
 <pre class="out">kedi	3
 kuş	1
@@ -74,7 +75,8 @@ hdfs dfs -mkdir -p /ders/giris
 hdfs dfs -put -f /tmp/hayvan.txt /ders/giris/
 hdfs dfs -ls /ders/giris
 hdfs fsck /ders/giris/hayvan.txt -files -blocks -locations</code></pre>
-<p><code>fsck</code> çıktısında <code>Live_repl=2</code> ve <code>Status: HEALTHY</code> görmelisin. Listelenen iki IP, bloğun iki kopyasının yeridir.</p></section>
+<p><code>fsck</code> çıktısında <code>Live_repl=2</code> ve <code>Status: HEALTHY</code> görmelisin. Listelenen iki IP, bloğun iki kopyasının yeridir.</p>
+<p>Aynı çıktıda <code>Total blocks</code> 1, <code>Under-replicated blocks</code> 0 olmalı. Dosya adıyla başlayan satır dosyanın kaç bayt ve kaç blok olduğunu, altındaki blok satırı ise kopyaların adreslerini verir.</p></section>
 <section id="a3"><h2>3. İş çalıştır</h2>
 <pre><code>hdfs dfs -rm -r -f /ders/cikti
 yarn jar /opt/hadoop/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.3.6.jar wordcount /ders/giris /ders/cikti
@@ -94,7 +96,7 @@ docker compose exec namenode hdfs dfs -cat /ders/giris/hayvan.txt</code></pre>
 Live datanodes (1):
 Dead datanodes (1):
 kedi köpek kedi kuş kedi köpek</pre>
-<p>Düğüm ölü sayıldı ama dosya ikinci kopyadan okunuyor. Blok sayısı sende farklı olabilir. NameNode'un bir düğümden vazgeçme süresi lab için <code>config.env</code> içinde kısaltıldı.</p>
+<p>Düğüm ölü sayıldı ama dosya ikinci kopyadan okunuyor. Eksik bloklar yalnız senin dosyana ait değil: iş çıktıları, iş geçmişi ve toplanan YARN logları gibi HDFS'e yazılanlar da 2 kopyalıdır. Sayı sende farklı olabilir. NameNode'un bir düğümden vazgeçme süresi lab için <code>config.env</code> içinde kısaltıldı.</p>
 <figure class="fig"><svg viewBox="0 0 720 120" role="img" aria-label="DataNode'un ölü sayılma süresi: lab 50 saniye, varsayılan 630 saniye">
 <text class="f-txt" x="90" y="35" text-anchor="end">Lab</text>
 <rect class="f-acc" x="100" y="22" width="45" height="18"/>
@@ -116,6 +118,7 @@ Live datanodes (2):</pre>
 <tr><td><code>docker: command not found</code></td><td>WSL'de Docker Desktop > Settings > Resources > WSL integration açık mı?</td></tr>
 <tr><td><code>port is already allocated</code></td><td>9870 ya da 8088'i başka bir program kullanıyor; bul ve kapat.</td></tr>
 <tr><td>Live datanodes 2 olmuyor</td><td>DataNode loguna bak: <code>docker compose logs datanode | tail -30</code></td></tr>
+<tr><td>İş <code>ACCEPTED</code> durumunda bekliyor</td><td>AM için container açılamıyor: <code>docker compose exec namenode yarn node -list</code> ile NodeManager'ın <code>RUNNING</code> olduğuna, <code>localhost:8088</code> üzerinde boş belleğe bak.</td></tr>
 <tr><td>"Name node is in safe mode"</td><td>NameNode açılışta blok raporlarını bekler ve bu sırada yazmayı reddeder. Kısa süre sonra kendisi çıkar.</td></tr>
 <tr><td>Durum belirsiz, temiz başlangıç gerekiyor</td><td><code>docker compose down -v && ./proof.sh</code> (lab verisi silinir)</td></tr></table></section>
 <section id="soru"><h2>Kendini sına</h2><p>Cevabı açmadan önce kendin yanıtla.</p>

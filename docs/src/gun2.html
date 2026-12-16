@@ -1,5 +1,5 @@
 <section id="ozet"><h1>2. gün: Hive ve Trino</h1>
-<div class="lead"><p>HDFS'teki dosyalara tablo tanımı verip aynı veriyi iki ayrı SQL motoruyla sorgularsın.</p><p>İşte bir tabloyu düşürürken dosyaların silinip silinmeyeceğini ve bir sorgu takıldığında hangi bileşene bakacağını bilmen gerekir.</p></div></section>
+<div class="lead"><p>HDFS'teki dosyalara tablo tanımı verip aynı veriyi iki ayrı SQL motoruyla sorgularsın.</p><p>Üretimde bir tabloyu düşürürken dosyaların silinip silinmeyeceğini ve bir sorgu takıldığında hangi bileşene bakacağını bilmen gerekir.</p></div></section>
 <section id="kavram"><h2>Kim ne yapar</h2>
 <p>Tablo, HDFS'teki bir klasör ile o klasörün nasıl okunacağını anlatan bir tanımdan oluşur. Tanım metastore'da, veri dosyalarda durur.</p>
 <table><tr><th>Bileşen</th><th>Sorumluluğu</th></tr><tr><td>HDFS</td><td>Veri dosyalarını tutar.</td></tr><tr><td>Hive Metastore</td><td>Tablo tanımlarını tutar: kolonlar, format, dosyaların yeri, partition listesi.</td></tr><tr><td>HiveServer2</td><td>SQL kabul eder ve Hive'ın yürütme motoruyla (Tez) çalıştırır. Toplu işlere uygundur.</td></tr><tr><td>Trino</td><td>Bağımsız bir sorgu motoru. Aynı metastore'u okur; etkileşimli sorgulara uygundur.</td></tr></table>
@@ -19,6 +19,7 @@
 <p>Üretimde metastore tanımları harici bir veritabanında (PostgreSQL, MySQL) tutulur ve yedeklenir: bu veritabanı kaybolursa dosyalar durur, tablolar kaybolur.</p></section>
 <section id="akis"><h2>Satış dosyasına ne olur</h2>
 <div class="grid"><div class="card"><h3>1. Yükle</h3>CSV dosyası HDFS'te <code>/veri/satislar</code> altına yazılır.</div><div class="card"><h3>2. Tanımla</h3>External tablo oluşturulur: metastore yalnız yeri ve kolonları kaydeder.</div><div class="card"><h3>3. Dönüştür</h3>Aynı veri, şehre göre bölümlenmiş ORC tabloya yazılır.</div><div class="card"><h3>4. Sorgula</h3>Hive ve Trino aynı tanımdan aynı dosyaları okur.</div></div>
+<p>Sorgu sırasında motor önce metastore'dan tablonun şemasını, konumunu ve partition listesini alır, filtreye uymayan partition'ları eler, sonra kalan dosyaları HDFS'ten okur. Metastore yoksa planlama, DataNode yoksa okuma adımı durur.</p>
 </section>
 <section id="ekran"><h2>Arayüzler</h2>
 <h3>HiveServer2</h3><p>Son sorgular, kullanılan motor (tez) ve süreleri.</p><img src="img/hive.png" alt="HiveServer2">
@@ -33,8 +34,7 @@
 cd day02-hive-trino</code></pre>
 <p>İlk açılışta yaklaşık 2-3 GB imaj iner.</p></section>
 <section id="a1"><h2>1. Aç ve doğrula</h2>
-<p>1. gün kümesi açıksa önce kapat (portlar çakışır).</p><pre><code>cd day02-hive-trino
-./proof.sh</code></pre>
+<pre><code>./proof.sh</code></pre>
 <p>Beklenen, iki motorda da aynı:</p><pre class="out">Istanbul  190000
 Ankara    104000
 Izmir      79000</pre>
@@ -68,7 +68,9 @@ select urun, sum(adet) from satislar group by urun;</code></pre>
 <path class="f-line" d="M300 48L150 103" marker-end="url(#g2b)"/>
 <text class="f-acc" x="170" y="75" text-anchor="end">okunur</text>
 <text class="f-mut" x="360" y="95" text-anchor="middle">okunmaz</text>
-<text class="f-mut" x="585" y="95" text-anchor="middle">okunmaz</text></svg><figcaption>Partition pruning: filtre partition kolonundaysa motor diğer klasörleri hiç açmaz.</figcaption></figure><pre><code>docker compose down -v</code></pre>
+<text class="f-mut" x="585" y="95" text-anchor="middle">okunmaz</text></svg><figcaption>Partition pruning: filtre partition kolonundaysa motor diğer klasörleri hiç açmaz.</figcaption></figure>
+<p>Trino kabuğunda doğrula:</p><pre><code>explain analyze select sum(adet) from satislar_orc where sehir='Ankara';</code></pre><p>Tablo tarama adımı (<code>ScanProject</code>) 6 satır değil, yalnız Ankara'nın 2 satırını okur: <code>Input: 2 rows</code>.</p>
+<pre><code>docker compose down -v</code></pre>
 </section>
 <section id="a6"><h2>6. Arıza çıkar</h2>
 <p><code>./proof.sh</code> ile sistemi tekrar aç. İlk denemede HiveServer2'yi durdurup Trino'dan sorgula:</p>
@@ -78,12 +80,13 @@ docker compose exec trino trino --execute 'select sum(adet) from hive.default.sa
 <p>Sorgu sonuç döner: Trino yalnız metastore ve HDFS'e bağımlıdır. İkinci denemede metastore'u durdur:</p>
 <pre><code>docker compose stop metastore
 timeout 60 docker compose exec trino trino --execute 'select sum(adet) from hive.default.satislar_orc'
+echo $?
 docker compose start metastore hiveserver2</code></pre>
-<p>60 saniyede sonuç dönmez: tablo tanımı olmadan sorgu planlanamaz. Metastore geri gelince sorgu yine <code>21</code> döndürür.</p>
+<p>Sorgu yaklaşık yarım dakika bekler, sonra <code>Failed connecting to Hive metastore</code> hatasıyla düşer ve çıkış kodu <code>1</code> olur (<code>124</code> görürsen <code>timeout</code> 60 saniyede kesmiştir). Tablo tanımı olmadan sorgu planlanamaz. Metastore geri gelince sorgu yine <code>21</code> döndürür.</p>
 <pre><code>docker compose down -v</code></pre>
 </section>
 <section id="sorun"><h2>Sorun çıkarsa</h2>
-<table><tr><th>Belirti</th><th>Teşhis ve çözüm</th></tr><tr><td><code>Connection refused ... 10000</code></td><td>HiveServer2 henüz açılıyor ya da HDFS dizinleri yok. Kök nedeni logda ara: <code>docker compose exec hiveserver2 grep Caused /tmp/hive/hive.log</code></td></tr><tr><td><code>Permission denied: user=hive</code></td><td>HiveServer2, dizinler hazır olmadan açılmış. <code>proof.sh</code> doğru sırayı uygular.</td></tr><tr><td>Bellek yetmiyor</td><td>Başka container'ları kapat.</td></tr></table></section>
+<table><tr><th>Belirti</th><th>Teşhis ve çözüm</th></tr><tr><td><code>Connection refused ... 10000</code></td><td>HiveServer2 henüz açılıyor ya da HDFS dizinleri yok. Kök nedeni logda ara: <code>docker compose exec hiveserver2 grep Caused /tmp/hive/hive.log</code></td></tr><tr><td><code>Permission denied: user=hive</code></td><td>HiveServer2, dizinler hazır olmadan açılmış. <code>proof.sh</code> doğru sırayı uygular.</td></tr><tr><td>Sorgu takılıyor</td><td>Sırayla: <code>docker compose ps</code> ile metastore ayakta mı; <code>docker compose exec namenode hdfs dfsadmin -report</code> ile DataNode'lar canlı mı; <code>localhost:8080</code> (Trino) sorgu sayfasında sorgu planlamada mı, çalışmada mı.</td></tr><tr><td>Bellek yetmiyor</td><td>Başka container'ları kapat.</td></tr></table></section>
 <section id="soru"><h2>Kendini sına</h2>
 <p>Cevabı açmadan önce kendin yanıtla.</p>
 <details><summary>Metastore ne tutar, ne tutmaz?</summary>Tablo şeması, format, konum, partition listesi. Verinin kendisini tutmaz.</details><details><summary>External tablo DROP edilirse?</summary>Tanım silinir, dosyalar kalır (purge ayarlı değilse).</details><details><summary>Trino neden ayrı bir motor?</summary>Sorguyu kendi worker'larında bellekte yürütür; Hive metastore'unu yalnız tablo tanımı için kullanır.</details><details><summary>Partition ne kazandırır, fazlası ne zarar verir?</summary>Filtre partition kolonundaysa okunan veriyi azaltır. Çok sayıda küçük partition ise NameNode ve metastore yükünü artırır.</details></section>

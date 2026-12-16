@@ -46,8 +46,7 @@
 cd day03-spark</code></pre>
 <p>İlk açılışta yaklaşık 1 GB imaj iner.</p></section>
 <section id="a1"><h2>1. Aç ve doğrula</h2>
-<p>Önceki günlerin kümesi açıksa önce kapat.</p><pre><code>cd day03-spark
-./proof.sh</code></pre>
+<pre><code>./proof.sh</code></pre>
 <p>Beklenen:</p><pre class="out">|    city| orders|  revenue|
 |Istanbul|4000000|198000000|
 |   Konya| 250000| 15000000|
@@ -56,7 +55,9 @@ cd day03-spark</code></pre>
 |  Ankara| 250000| 12250000|</pre>
 <p>Arayüzler: küme <code>localhost:8081</code>, biten işler <code>localhost:18080</code>, çalışan iş <code>localhost:4040</code> (yalnız iş sürerken).</p></section>
 <section id="a2"><h2>2. Planı oku</h2>
-<p><code>jobs/satis.py</code> aynı birleştirmeyi iki şekilde planlar:</p><table><tr><th>Planda yazan</th><th>Ne oluyor</th></tr><tr><td><code>BroadcastHashJoin</code></td><td>Küçük tablo her executor'a kopyalanır, büyük tablo yerinde kalır.</td></tr><tr><td><code>SortMergeJoin</code> + <code>Exchange</code></td><td>İki taraf da anahtara göre shuffle edilir.</td></tr></table><p>Planda <code>Exchange hashpartitioning</code> satırları shuffle'dır. <code>BroadcastExchange</code> shuffle değildir; küçük tablonun executor'lara gönderilmesidir.</p></section>
+<p><code>jobs/satis.py</code> aynı birleştirmeyi iki şekilde planlar:</p><table><tr><th>Planda yazan</th><th>Ne oluyor</th></tr><tr><td><code>BroadcastHashJoin</code></td><td>Küçük tablo her executor'a kopyalanır, büyük tablo yerinde kalır.</td></tr><tr><td><code>SortMergeJoin</code> + <code>Exchange</code></td><td>İki taraf da anahtara göre shuffle edilir.</td></tr></table><p>Planda <code>Exchange hashpartitioning</code> satırları shuffle'dır. <code>BroadcastExchange</code> shuffle değildir; küçük tablonun executor'lara gönderilmesidir.</p>
+<pre><code>docker compose exec spark-master /opt/spark/bin/spark-submit /jobs/satis.py 2>/dev/null | grep -E "^---|Join|Exchange"</code></pre>
+<p>İlk planda <code>BroadcastHashJoin</code>, <code>BroadcastExchange</code> ve <code>groupBy</code>'ın tek <code>Exchange hashpartitioning</code> satırını; ikinci planda <code>SortMergeJoin</code> ve <code>city_id</code> üzerinde iki <code>Exchange hashpartitioning</code> görürsün.</p></section>
 <section id="a3"><h2>3. Dengesizlik (skew)</h2>
 <p>Satırların %80'i tek şehirde. Veri <code>city_id</code> ile 8 partition'a bölününce:</p><pre class="out">|partition|  count|
 |        0| 250000|
@@ -85,7 +86,8 @@ cd day03-spark</code></pre>
 <text class="f-mut" x="570" y="188" text-anchor="middle">p6</text>
 <text class="f-mut" x="655" y="164" text-anchor="middle">0</text>
 <text class="f-mut" x="655" y="188" text-anchor="middle">p7</text></svg><figcaption>8 partition'a <code>city_id</code> ile bölünen 5.000.000 satır (yukarıdaki çıktı; listelenmeyen partition'lar boş).</figcaption></figure>
-<p>5 numaralı partition'daki 4.250.000 satır, İstanbul ile aynı hash değerine düşen bir küçük şehri de içerir. Bu görev diğerlerinin 17 katı satır işler ve aşama en yavaş görev bitmeden kapanmaz.</p>
+<p>5 numaralı partition'da İstanbul'la birlikte bir küçük şehir de vardır: farklı anahtarlar <code>hash mod 8</code> sonrasında aynı partition'a düşebilir. Bu görev diğerlerinin 17 katı satır işler ve aşama en yavaş görev bitmeden kapanmaz.</p>
+<p>Aynı işteki <code>groupBy</code> bu dengesizlikten etkilenmez: Spark shuffle'dan önce her görevde kısmi toplama yapar ve ağa görev başına yalnız 5 şehir satırı gider. Skew asıl join ve satırların tamamını taşıyan repartition adımlarında sorun olur.</p>
 <p>Join kaynaklı skew için seçenekler: küçük tarafı broadcast etmek, AQE skew join (Spark 3.5'te varsayılan olarak açık; bir partition'ı ancak varsayılan 256 MB eşiğini de aşarsa böler) ve anahtara rastgele ek koymak (salting).</p></section>
 <section id="a4"><h2>4. Bir worker'ı düşür</h2>
 <p>Birinci terminal:</p><pre><code>docker compose exec spark-master /opt/spark/bin/spark-submit /jobs/yavas.py</code></pre>
@@ -94,7 +96,7 @@ cd day03-spark</code></pre>
 <pre><code>docker start day03-spark-spark-worker-2</code></pre>
 </section>
 <section id="a5"><h2>5. History Server</h2>
-<p><code>localhost:18080</code> adresinde <code>satis</code> işini aç. <b>Stages</b> sekmesinde bir aşamaya gir; görev süreleri ve "Shuffle Read" sütunlarını karşılaştır. Süresi ve okuduğu veri medyanın çok üstünde olan görev skew işaretidir.</p><pre><code>docker compose down -v</code></pre>
+<p><code>localhost:18080</code> adresinde <code>satis</code> işini aç. <b>Stages</b> sekmesinde 8 görevli ve Shuffle Read kayıt sayısı 5.000.000 olan aşamaya gir. Görev tablosunda <b>Shuffle Read Records</b> sütununa bak: bir görev 4.250.000, diğerleri 250.000 ya da 0 kayıt okur. Bu lab'da görevler bir saniyenin altında bittiği için süre farkı küçüktür; gerçek işlerde aynı dengesizlik süreye de yansır.</p><pre><code>docker compose down -v</code></pre>
 </section>
 <section id="sorun"><h2>Sorun çıkarsa</h2>
 <table><tr><th>Belirti</th><th>Teşhis ve çözüm</th></tr><tr><td><code>Initial job has not accepted any resources</code></td><td>Kayıtlı worker yok ya da istenen bellek karşılanamıyor. <code>localhost:8081</code> üzerinde worker'lara ve boş kaynağa bak.</td></tr><tr><td>History Server açılmıyor</td><td>HDFS'te <code>/spark-logs</code> yok. <code>proof.sh</code> doğru sırayı uygular.</td></tr><tr><td>Executor OOM</td><td>Önce skew ve partition sayısına bak, sonra <code>spark.executor.memory</code> değerini artır.</td></tr></table></section>

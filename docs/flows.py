@@ -67,8 +67,8 @@ FLOWS = {
         case("Metastore kapalı", HIVE, [
             "İstemci>Trino|SELECT ...|",
             "Trino>Metastore|!tablo nerede?|Cevap yok.",
-            "Trino>İstemci|!uzun bekleme|Testte 60 saniyede sonuç gelmedi.",
-        ], "Sorgu takılıyor, hemen hata da vermiyor.", "Katalog olmadan motor dosyanın nerede olduğunu bilemez.",
+            "Trino>İstemci|!metastore hatası|Testte yarım dakika kadar sonra hata döndü.",
+        ], "Sorgu bir süre bekliyor, sonra metastore bağlantı hatasıyla düşüyor.", "Katalog olmadan motor dosyanın nerede olduğunu bilemez.",
             "Metastore'u aç, logunu kontrol et.", "docker compose up -d metastore\ndocker compose logs metastore | tail -20"),
         case("Permission denied", HIVE, [
             "İstemci>HiveServer2|bağlan|",
@@ -219,8 +219,8 @@ FLOWS = {
         case("KV cache yeri yok", VLLM, [
             "vLLM API>GPU|modeli yükle|",
             "GPU>vLLM API|!No available memory for the cache blocks|Model sığdı ama cache'e yer kalmadı.",
-        ], "Sunucu açılışta kapanıyor.", "gpu-memory-utilization çok düşük ya da max-model-len çok büyük.",
-            "Oranı artır ya da uzunluğu düşür.", "GPU_FRACTION=0.4 MAX_LEN=2048 docker compose up -d"),
+        ], "Sunucu açılışta kapanıyor.", "gpu-memory-utilization çok düşük: ağırlıklardan sonra KV cache'e yer kalmıyor.",
+            "Oranı artır.", "GPU_FRACTION=0.4 docker compose up -d"),
         case("GPU başka süreçlerde", VLLM, [
             "vLLM API>GPU|bellek iste|",
             "GPU>vLLM API|!CUDA out of memory|Kart boş değil.",

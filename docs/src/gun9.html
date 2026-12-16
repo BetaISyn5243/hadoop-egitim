@@ -1,6 +1,5 @@
 <section id="ozet"><h1>9. gün: Prometheus ve Grafana</h1>
-<div class="lead"><p>Bir LLM servisinin gecikme, hata ve token metriklerini toplayacak, bir model sunucusu düştüğünde uyarı üreteceksin.</p></div>
-<p>Yedek modeli olan bir serviste arıza kullanıcıya yansımaz; onu ancak ölçüm gösterir. Modeller küçüktür, CPU'da çalışır.</p></section>
+<div class="lead"><p>Bir LLM servisinin gecikme, hata ve token metriklerini toplayacak, bir model sunucusu düştüğünde uyarı üreteceksin.</p><p>Yedek modeli olan bir serviste arıza kullanıcıya yansımaz; onu ancak ölçüm gösterir. Modeller küçüktür, CPU'da çalışır.</p></div></section>
 <section id="kavram"><h2>Kavramlar</h2>
 <table><tr><th>Kavram</th><th>Ne yapar</th><th>Bu lab'da</th></tr>
 <tr><td>Metrik</td><td>Zaman içinde ölçülen sayı; etiketlerle (route, model, status) ayrılır.</td><td><code>llm_requests_total</code></td></tr>
@@ -23,7 +22,7 @@
 <h3>Prometheus uyarıları</h3><p>Kurallar ve durumları.</p><img src="img/prometheus.png" alt="Prometheus uyarıları">
 </section>
 <section id="sim"><h2>Arıza simülatörü</h2>
-<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<p>Kutuya tıklayarak bileşeni kapatıp açabilirsin. Bu bir modeldir; gerçek davranışı adımlarda gözlersin.</p>
 <div data-sim="gateway"></div></section>
 <section id="hazirlik"><h2>Hazırlık</h2>
 <p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
@@ -54,10 +53,18 @@ histogram_quantile(0.95, sum by (le, route) (rate(llm_latency_seconds_bucket[1m]
 docker compose stop model-a
 sleep 40
 docker compose start model-a</code></pre>
-<p>Kullanıcı cevap almaya devam eder; arızayı yalnız metrikler ve uyarı gösterir. Panoda stable hata eğrisinin yükselmesini ve yedek cevapların başlamasını bekle.</p></section>
+<p>Kullanıcı cevap almaya devam eder; arızayı yalnız metrikler ve uyarı gösterir. Panoda stable hata eğrisinin yükselmesini ve yedek cevapların başlamasını bekle.</p>
+<p>Arıza sürerken <code>localhost:9095/alerts</code> sayfasında <code>ModelErrors</code> önce pending, sonra firing olur (<code>route="stable"</code>). Son hatadan yaklaşık 1 dakika sonra <code>rate(...[1m])</code> sıfıra iner ve uyarı kapanır.</p></section>
 <section id="a4"><h2>4. Uyarı kuralı ekle</h2>
-<p><code>alerts.yml</code> içine yedeğe düşme oranı için bir kural ekle (<code>rate(llm_fallbacks_total[1m]) &gt; 0</code>), sonra:</p>
-<pre><code>docker compose restart prometheus</code></pre>
+<p><code>alerts.yml</code> içine yedeğe düşme oranı için bir kural ekle (<code>rate(llm_fallbacks_total[1m]) &gt; 0</code>):</p>
+<pre><code>      - alert: FallbackServing
+        expr: rate(llm_fallbacks_total[1m]) &gt; 0
+        for: 10s
+        labels: {severity: warning}</code></pre>
+<p>Sonra Prometheus'u yeniden başlat ve dosyayı doğrula:</p>
+<pre><code>docker compose restart prometheus
+docker compose exec prometheus promtool check rules /etc/prometheus/alerts.yml</code></pre>
+<p><code>model-a</code>'yı durdurup yük üret; kural <code>/alerts</code> sayfasında firing olmalı. İkinci deneme: <code>docker compose stop gateway</code>; yaklaşık 20-30 saniye içinde <code>GatewayDown</code> firing olur. <code>docker compose start gateway</code> ile geri al.</p>
 <p>10. güne geçeceksen sistemi açık bırak; yoksa:</p>
 <pre><code>docker compose down -v</code></pre>
 </section>

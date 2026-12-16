@@ -12,8 +12,7 @@
 <nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><a href="algoritmalar.html">Algoritma laboratuvarı</a><div class="toc"><b>Anla</b><a href="#kavram">Kavramlar</a><a href="#sistem">Kurduğumuz sistem</a><a href="#akis">Bir isteğe ne olur</a><a href="#istek">İstek akışı</a><a href="#ekran">Arayüzler</a><a href="#sim">Arıza simülatörü</a><b>Yap</b><a href="#hazirlik">Hazırlık</a><a href="#a1">1. Aç ve doğrula</a><a href="#a2">2. Metrikleri oku</a><a href="#a3">3. Arıza çıkar ve izle</a><a href="#a4">4. Uyarı kuralı ekle</a><a href="#sorun">Sorun çıkarsa</a><b>Sına</b><a href="#vaka">Vakalar ve çözümler</a><a href="#soru">Kendini sına</a></div><b>Veri platformu</b><a href="gun1.html" data-done-mark="gun1">1. HDFS ve YARN</a><a href="gun2.html" data-done-mark="gun2">2. Hive ve Trino</a><a href="gun3.html" data-done-mark="gun3">3. Spark</a><b>Akan veri ve orkestrasyon</b><a href="gun4.html" data-done-mark="gun4">4. Kafka</a><a href="gun5.html" data-done-mark="gun5">5. Streaming ve NiFi</a><a href="gun6.html" data-done-mark="gun6">6. Airflow</a><b>Yapay zekâ altyapısı</b><a href="gun7.html" data-done-mark="gun7">7. Milvus</a><a href="gun8.html" data-done-mark="gun8">8. GPU ve model sunumu</a><b>LLMOps</b><a href="gun9.html" data-done-mark="gun9" class='here'>9. Prometheus ve Grafana</a><a href="gun10.html" data-done-mark="gun10">10. LLMOps</a><b>Kubernetes ve operasyon</b><a href="gun11.html" data-done-mark="gun11">11. Kubernetes ve Nexus</a><a href="gun12.html" data-done-mark="gun12">12. Olay yönetimi</a></nav>
 <main>
 <section id="ozet"><div class="crumb"><a href="index.html#llmops">LLMOps</a><span>Gün 9 / 12</span></div><h1>9. gün: Prometheus ve Grafana</h1>
-<div class="lead"><p>Bir LLM servisinin gecikme, hata ve token metriklerini toplayacak, bir model sunucusu düştüğünde uyarı üreteceksin.</p></div>
-<p>Yedek modeli olan bir serviste arıza kullanıcıya yansımaz; onu ancak ölçüm gösterir. Modeller küçüktür, CPU'da çalışır.</p><div class="chips"><a class="chip" href="algoritmalar.html#bucket">Algoritma: Token bucket ile hız sınırı</a><a class="chip" href="algoritmalar.html#breaker">Algoritma: Circuit breaker ve fallback</a><a class="chip" href="#istek">İstek akışı</a><a class="chip" href="#vaka">Vakalar</a><a class="chip" href="https://github.com/BetaISyn5243/hadoop-egitim/tree/main/day09-observability">Lab dosyaları</a><a class="chip" href="https://lab.batuhanturgut.com">Lab durumu</a></div><button type="button" class="done ghost" data-done="gun9" aria-pressed="false">Bu günü tamamladım</button></section>
+<div class="lead"><p>Bir LLM servisinin gecikme, hata ve token metriklerini toplayacak, bir model sunucusu düştüğünde uyarı üreteceksin.</p><p>Yedek modeli olan bir serviste arıza kullanıcıya yansımaz; onu ancak ölçüm gösterir. Modeller küçüktür, CPU'da çalışır.</p></div><div class="chips"><a class="chip" href="algoritmalar.html#bucket">Algoritma: Token bucket ile hız sınırı</a><a class="chip" href="algoritmalar.html#breaker">Algoritma: Circuit breaker ve fallback</a><a class="chip" href="#istek">İstek akışı</a><a class="chip" href="#vaka">Vakalar</a><a class="chip" href="https://github.com/BetaISyn5243/hadoop-egitim/tree/main/day09-observability">Lab dosyaları</a><a class="chip" href="https://lab.batuhanturgut.com">Lab durumu</a></div><button type="button" class="done ghost" data-done="gun9" aria-pressed="false">Bu günü tamamladım</button></section>
 <section id="kavram"><h2>Kavramlar</h2>
 <table><tr><th>Kavram</th><th>Ne yapar</th><th>Bu lab'da</th></tr>
 <tr><td>Metrik</td><td>Zaman içinde ölçülen sayı; etiketlerle (route, model, status) ayrılır.</td><td><code>llm_requests_total</code></td></tr>
@@ -39,7 +38,7 @@
 <h3>Prometheus uyarıları</h3><p>Kurallar ve durumları.</p><img src="img/prometheus.png" width="1300" height="800" loading="lazy" decoding="async" alt="Prometheus uyarıları">
 </section>
 <section id="sim"><h2>Arıza simülatörü</h2>
-<p>Bir kutuya tıkla: kapanır ya da açılır. Bu bir çizim; gerçeğini adımlarda yaparsın.</p>
+<p>Kutuya tıklayarak bileşeni kapatıp açabilirsin. Bu bir modeldir; gerçek davranışı adımlarda gözlersin.</p>
 <div data-sim="gateway"></div></section>
 <section id="hazirlik"><h2>Hazırlık</h2>
 <p>Docker açık olmalı. Başka bir günün kümesi açıksa önce <code>docker compose down -v</code> ile kapat.</p>
@@ -70,10 +69,18 @@ histogram_quantile(0.95, sum by (le, route) (rate(llm_latency_seconds_bucket[1m]
 docker compose stop model-a
 sleep 40
 docker compose start model-a</code></pre>
-<p>Kullanıcı cevap almaya devam eder; arızayı yalnız metrikler ve uyarı gösterir. Panoda stable hata eğrisinin yükselmesini ve yedek cevapların başlamasını bekle.</p></section>
+<p>Kullanıcı cevap almaya devam eder; arızayı yalnız metrikler ve uyarı gösterir. Panoda stable hata eğrisinin yükselmesini ve yedek cevapların başlamasını bekle.</p>
+<p>Arıza sürerken <code>localhost:9095/alerts</code> sayfasında <code>ModelErrors</code> önce pending, sonra firing olur (<code>route="stable"</code>). Son hatadan yaklaşık 1 dakika sonra <code>rate(...[1m])</code> sıfıra iner ve uyarı kapanır.</p></section>
 <section id="a4"><h2>4. Uyarı kuralı ekle</h2>
-<p><code>alerts.yml</code> içine yedeğe düşme oranı için bir kural ekle (<code>rate(llm_fallbacks_total[1m]) &gt; 0</code>), sonra:</p>
-<pre><code>docker compose restart prometheus</code></pre>
+<p><code>alerts.yml</code> içine yedeğe düşme oranı için bir kural ekle (<code>rate(llm_fallbacks_total[1m]) &gt; 0</code>):</p>
+<pre><code>      - alert: FallbackServing
+        expr: rate(llm_fallbacks_total[1m]) &gt; 0
+        for: 10s
+        labels: {severity: warning}</code></pre>
+<p>Sonra Prometheus'u yeniden başlat ve dosyayı doğrula:</p>
+<pre><code>docker compose restart prometheus
+docker compose exec prometheus promtool check rules /etc/prometheus/alerts.yml</code></pre>
+<p><code>model-a</code>'yı durdurup yük üret; kural <code>/alerts</code> sayfasında firing olmalı. İkinci deneme: <code>docker compose stop gateway</code>; yaklaşık 20-30 saniye içinde <code>GatewayDown</code> firing olur. <code>docker compose start gateway</code> ile geri al.</p>
 <p>10. güne geçeceksen sistemi açık bırak; yoksa:</p>
 <pre><code>docker compose down -v</code></pre>
 </section>

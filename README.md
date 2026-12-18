@@ -69,7 +69,7 @@ Tarayıcıda dene: [Rolling update](https://egitim.batuhanturgut.com/algoritmala
 
 ## Diğer yollar
 
-Her biri bağımsız, deneyleri tarayıcıda çalışır. Plan: `docs/tracks.py`, dersler: `docs/src/tracks/`, deneyler: `docs/lab-<yol>.js`. Bir dersi denemek: `python3 tools/check_lesson.py temel-2`.
+Deneyleri tarayıcıda çalışır; SRE yolu dışındakiler birbirinden bağımsızdır. Plan: `docs/tracks.py`, dersler: `docs/src/tracks/`, deneyler: `docs/lab-<yol>.js`. Bir dersi denemek: `python3 tools/check_lesson.py temel-2`.
 
 ### Linux, ağ ve Docker
 
@@ -125,6 +125,17 @@ Kendi yazdığın sistemi korumak.
 4. [XSS ve CSRF](https://egitim.batuhanturgut.com/guvenlik-4.html): Tarayıcıda kimin kodu çalışıyor.
 5. [Gizli bilgiler](https://egitim.batuhanturgut.com/guvenlik-5.html): Anahtarı koddan ve imajdan uzak tutmak.
 6. [Sunucuyu sıkılaştırmak](https://egitim.batuhanturgut.com/guvenlik-6.html): SSH, güvenlik duvarı, güncelleme.
+
+### SRE, DevOps ve sistem tasarımı
+
+Servisi ölçmek, yayınlamak, ayakta tutmak ve tasarımını savunmak. Tüm plan: [SRE-PATH.md](SRE-PATH.md).
+
+1. [SLI ve SLO](https://egitim.batuhanturgut.com/sre-1.html): Güvenilirliği kullanıcı gözünden sayıya çevirmek.
+2. [Metrikler ve yüzdelikler](https://egitim.batuhanturgut.com/sre-2.html): Dört altın sinyal, histogram, ortalamanın sakladığı.
+3. [Hata bütçesi ve burn rate uyarıları](https://egitim.batuhanturgut.com/sre-3.html): Yalnız önemli olduğunda uyandıran uyarı.
+4. [Yapılandırılmış log ve dağıtık izleme](https://egitim.batuhanturgut.com/sre-4.html): Bir isteği servisler boyunca takip etmek.
+5. [Olay yönetimi ve postmortem](https://egitim.batuhanturgut.com/sre-5.html): Roller, iletişim, suçlamasız inceleme.
+6. [Timeout, retry ve yeniden deneme fırtınası](https://egitim.batuhanturgut.com/sre-6.html): Yardım eden denemeyi zarar verenden ayırmak.
 
 ```bash
 git clone https://github.com/BetaISyn5243/hadoop-egitim.git

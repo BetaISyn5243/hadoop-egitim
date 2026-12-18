@@ -1,7 +1,7 @@
 """Learning tracks beside the data platform roadmap.
 
 A lesson is (title, goal). It is written when src/tracks/<track id>-<number>.html exists,
-otherwise it is shown as planned. So a new lesson needs only that file (and a lab in algo.js).
+otherwise it is shown as planned. So a new lesson needs only that file (and a lab in lab-<track id>.js).
 """
 
 TRACKS = [
@@ -40,4 +40,23 @@ TRACKS = [
                  ("XSS ve CSRF", "Tarayıcıda kimin kodu çalışıyor."),
                  ("Gizli bilgiler", "Anahtarı koddan ve imajdan uzak tutmak."),
                  ("Sunucuyu sıkılaştırmak", "SSH, güvenlik duvarı, güncelleme.")]},
+    {"id": "sre", "title": "SRE, DevOps ve sistem tasarımı", "goal": "Servisi ölçmek, yayınlamak, ayakta tutmak ve tasarımını savunmak. Önce A ve D yolları önerilir.",
+     "lessons": [("SLI ve SLO", "Güvenilirliği kullanıcı gözünden sayıya çevirmek."),
+                 ("Metrikler ve yüzdelikler", "Dört altın sinyal, histogram, ortalamanın sakladığı."),
+                 ("Hata bütçesi ve burn rate uyarıları", "Yalnız önemli olduğunda uyandıran uyarı."),
+                 ("Yapılandırılmış log ve dağıtık izleme", "Bir isteği servisler boyunca takip etmek."),
+                 ("Olay yönetimi ve postmortem", "Roller, iletişim, suçlamasız inceleme."),
+                 ("Timeout, retry ve yeniden deneme fırtınası", "Yardım eden denemeyi zarar verenden ayırmak."),
+                 ("Aşırı yük ve zincirleme arıza", "Yük atma, circuit breaker, geri basınç."),
+                 ("Kapasite hesabı ve yük testi", "Little yasası, boş pay, ilk darboğaz."),
+                 ("CI/CD hattı", "Bir kez derle, aynı paketi ilerlet, geri dönebil."),
+                 ("Güvenli yayın", "Canary, özellik bayrağı, kesintisiz şema değişikliği."),
+                 ("Terraform ile altyapı kodu", "State, plan, sürüklenme."),
+                 ("Kubernetes’te güvenilirlik", "Probe, kaynak sınırı, ölçekleme, kesinti bütçesi."),
+                 ("GitOps ve iç platform", "Kümenin durumunu depodan yönetmek."),
+                 ("Yedek ve felaket kurtarma", "RPO, RTO ve geri yükleme tatbikatı."),
+                 ("Tutarlılık, çoğunluk ve lider seçimi", "Ağ bölününce ne çalışır, neden."),
+                 ("Toil ve otomasyon", "Tekrarlayan işi ölçmek ve azaltmak."),
+                 ("Bulut temelleri ve maliyet", "Ağ, kimlik, yönetilen servisler, fatura."),
+                 ("Sistem tasarımı mülakatı", "Gereksinim, hesap, arıza senaryosu, SLO.")]},
 ]

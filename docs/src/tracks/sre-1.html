@@ -1,0 +1,63 @@
+<section id="ozet"><h1>SLI ve SLO</h1><p class="lead">Bu dersin sonunda bir servisin “iyi çalışıyor” halini ölçülebilir bir hedefe çevirebileceksin: neyi sayacağını, nerede ölçeceğini ve ne kadar hataya izin vereceğini yazacaksın. SRE’nin geri kalanı (uyarı, yayın kararı, olay önceliği) bu cümlenin üstüne kurulur.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>SLI</b> (service level indicator) hizmetin bir yönünün sayısal ölçüsüdür. <b>SLO</b> (objective) o ölçü için hedeftir. <b>SLA</b> (agreement) müşteriye verilen ve tutmazsa sonucu (para iadesi gibi) olan sözdür; sonucu yoksa o bir SLO’dur.</p>
+<p>Pratik biçim: <b>SLI = iyi olay / geçerli olay</b>. Her iki kelimeyi de yazman gerekir. “Geçerli”: hangi istekler sayılır (sağlık kontrolleri ve bot trafiği genellikle sayılmaz). “İyi”: hangisi başarılıdır (5xx kötüdür; kullanıcının yanlış adres yazdığı 404 çoğu zaman değildir; çok yavaş cevap da kötü sayılabilir).</p>
+<table><tr><th>SLI türü</th><th>Örnek cümle</th></tr>
+<tr><td>Erişilebilirlik</td><td>Ödeme isteklerinin %99,9’u 5xx olmadan biter (28 gün).</td></tr>
+<tr><td>Gecikme</td><td>Ödeme isteklerinin %99’u 300 ms altında başarıyla biter.</td></tr>
+<tr><td>Tazelik</td><td>Rapor tablosunun %99’luk ölçümde yaşı 10 dakikadan küçüktür.</td></tr>
+<tr><td>Doğruluk</td><td>İşlenen kayıtların %99,99’u doğru sonuçla çıkar.</td></tr></table>
+<p><b>Nerede ölçtüğün sonucu değiştirir.</b> Uygulama logu, uygulamaya hiç ulaşmayan istekleri görmez. Yük dengeleyici kullanıcıya daha yakındır. Dışarıdan yoklama ağ arızasını yakalar ama her kullanıcıyı temsil etmez. İstemci ölçümü en gerçekçisidir, ama kurması en pahalısıdır.</p>
+<figure class="fig"><svg viewBox="0 0 720 130" role="img" aria-label="İstek istemciden yük dengeleyiciye, oradan uygulamaya gider. Ölçüm noktası kullanıcıya yaklaştıkça daha çok arıza görünür.">
+<defs><marker id="s1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-mut"/></marker></defs>
+<rect x="10" y="20" width="160" height="56" rx="8" class="f-hi"/><text x="90" y="45" text-anchor="middle" class="f-txt">İstemci</text><text x="90" y="65" text-anchor="middle" class="f-mut">gerçek deneyim</text>
+<rect x="280" y="20" width="160" height="56" rx="8" class="f-box"/><text x="360" y="45" text-anchor="middle" class="f-txt">Yük dengeleyici</text><text x="360" y="65" text-anchor="middle" class="f-mut">iyi bir başlangıç</text>
+<rect x="550" y="20" width="160" height="56" rx="8" class="f-box"/><text x="630" y="45" text-anchor="middle" class="f-txt">Uygulama</text><text x="630" y="65" text-anchor="middle" class="f-mut">logu en kolay</text>
+<line x1="170" y1="48" x2="278" y2="48" class="f-line" marker-end="url(#s1a)"/><line x1="440" y1="48" x2="548" y2="48" class="f-line" marker-end="url(#s1a)"/>
+<text x="360" y="112" text-anchor="middle" class="f-mut">uygulama kapalıyken: uygulama logunda hiç hata yok, dengeleyicide 502</text>
+</svg><figcaption>Kullanıcıya yakın ölçüm, aradaki parçaların arızasını da sayar.</figcaption></figure>
+<h3>Hedef seçmek</h3>
+<p>%100 hedefi yanlıştır: hem pahalıdır hem de hiçbir değişiklik yapamazsın. Kullanıcının fark edeceği düzeyi seç, gevşek başla ve sonra sıkılaştır. Hedeften kalan pay <b>hata bütçesidir</b>: %99,9 hedefte geçerli olayların %0,1’i kötü olabilir.</p>
+<table><tr><th>Hedef</th><th>28 günde tam kesinti payı</th></tr>
+<tr><td>%99</td><td>6 saat 43 dakika</td></tr><tr><td>%99,9</td><td>40 dakika</td></tr><tr><td>%99,99</td><td>4 dakika</td></tr></table>
+<p>28 günlük kayan pencere her dönemde aynı sayıda hafta sonu içerir. Bağımlılıklar da sayılır: servisin sırayla iki zorunlu parçaya (her biri %99,9) bağlıysa ve arızaları bağımsızsa birleşik erişilebilirlik yaklaşık %99,8 olur; hedefin bundan yüksek olamaz.</p>
+<h3>Sık hata</h3>
+<p>Ölçmesi kolay olanı SLO yapmak (CPU yüzdesi gibi). CPU %90 iken kullanıcı memnun olabilir, %20 iken ödeme bozuk olabilir. CPU teşhis için bir sinyaldir, hedef değil.</p></section>
+<section id="lab"><h2>Dene</h2><p>Hedefi, trafiği ve arızayı değiştir. Aynı kesinti, hedefe bir 9 eklenince bütçenin kaç katını yer?</p><div class="algo" data-algo="sre_slo"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>slo.py</code> adıyla kaydedip <code>python3 slo.py</code> ile çalıştır. 28 günlük (küçültülmüş) bir istek kaydı üretir ve üç SLI hesaplar.</p>
+<pre><code>import random
+
+random.seed(7)
+log = []                                   # (path, status, milliseconds): 28 days, scaled down
+for i in range(100_000):
+    path = "/health" if i % 10 == 0 else "/checkout"
+    status, ms = 200, random.lognormvariate(4.8, 0.5)
+    if path == "/checkout":
+        r = random.random()
+        if r &lt; 0.0008:
+            status = 500
+        elif r &lt; 0.0100:
+            status = 404                   # the user asked for something that does not exist
+    log.append((path, status, ms))
+
+def report(name, target, events, good):
+    total = len(events)
+    bad = total - sum(1 for e in events if good(e))
+    budget = total * (1 - target)
+    print(f"{name:28} SLI {100 * (total - bad) / total:.3f} %  target {100 * target} %  "
+          f"bad {bad}  budget {budget:.0f}  used {100 * bad / budget:.0f} %")
+
+users = [e for e in log if e[0] == "/checkout"]
+report("availability, every request", 0.999, log, lambda e: e[1] &lt; 500)
+report("availability, user requests", 0.999, users, lambda e: e[1] &lt; 500)
+report("latency under 300 ms", 0.99, users, lambda e: e[1] &lt; 500 and e[2] &lt;= 300)</code></pre>
+<pre class="out">availability, every request  SLI 99.929 %  target 99.9 %  bad 71  budget 100  used 71 %
+availability, user requests  SLI 99.921 %  target 99.9 %  bad 71  budget 90  used 79 %
+latency under 300 ms         SLI 96.420 %  target 99.0 %  bad 3222  budget 900  used 358 %</pre>
+<p>Birinci satır sağlık kontrollerini de “geçerli” sayıyor: hata oranı seyrelip bütçe daha az kullanılmış görünüyor (%71 yerine gerçek %79). Üçüncü satırda erişilebilirlik iyiyken gecikme hedefi bütçesinin yaklaşık 3,6 katını harcamış.</p>
+<p><b>Artık yapabilirsin:</b> kendi bir servisin için tek sayfalık SLO yazısı: geçerli olay, iyi olay, hedef, pencere, ölçüm noktası ve bütçe bitince ne yapılacağı.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Ayda 2 milyon geçerli istek ve %99,9 hedefte kaç kötü isteğe izin var?</summary><p>2 000 000 × 0,001 = 2000 istek.</p></details>
+<details><summary>Servisin hep %99,999 çalışıyorsa SLO’yu da %99,999 mu yapmalısın?</summary><p>Hayır. Hedefi bugünkü performanstan değil kullanıcının ihtiyacından çıkar; yoksa sürdüremeyeceğin bir sözü kalıcı hale getirirsin.</p></details>
+<details><summary>Hata dönen istekler gecikme ortalamasını neden bozabilir?</summary><p>Hızlı dönen 500’ler gecikmeyi iyi gösterir. Gecikme SLI’sında yalnız başarılı ve hızlı olanı “iyi” say; hataların süresini ayrıca izle.</p></details></section>

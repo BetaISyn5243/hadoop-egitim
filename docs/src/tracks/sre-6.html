@@ -1,0 +1,76 @@
+<section id="ozet"><h1>Timeout, retry ve yeniden deneme fırtınası</h1><p class="lead">Bu dersin sonunda bir çağrı zincirine süre sınırı ve yeniden deneme kuralı yazabilecek, en kötü durumda yükün kaç kata çıkacağını hesaplayabileceksin. Yeniden denemenin güvenli olup olmadığı (idempotency) <a href="tasarim-4.html">tasarım 4</a> ve <a href="tasarim-5.html">tasarım 5</a> derslerindeydi; burada yük tarafı var.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Her ağ çağrısının süre sınırı olmalı.</b> Sınırsız beklemede yavaş bir bağımlılık senin iş parçacıklarını ve bağlantılarını tutar; arıza yukarı yayılır. Sınırı bağımlılığın gecikme yüzdeliğine bakarak seç: çok kısa olursa sağlıklı istekleri keser ve yeniden denemeyle yükü artırır.</p>
+<p><b>Son tarih (deadline) aktarımı</b>: en üstte bir süre belirlenir, alta kalan süre geçirilir. 3 saniyelik istekte 2 saniye geçtiyse alt çağrıya 1 saniye kalır. Kullanıcı vazgeçtikten sonra iş yapılmaz.</p>
+<p><b>Yeniden deneme</b> geçici hatayı kurtarır, aşırı yükü büyütür. Google SRE kitabındaki kurallar:</p>
+<ul><li>Rastgele eklenmiş (<b>jitter</b>) üstel bekleme: istemciler aynı anda geri gelmesin.</li>
+<li>İstek başına sınır (ör. en fazla 3 deneme).</li>
+<li>İstemci başına <b>deneme bütçesi</b> (ör. trafiğin %10’u): hata yaygınsa denemeyi bırak.</li>
+<li>Yalnız reddeden katmanın hemen üstünde dene; kalıcı hataları (bozuk istek) hiç deneme.</li></ul>
+<figure class="fig"><svg viewBox="0 0 720 150" role="img" aria-label="Üç katmanın her biri dört kez denerse tek kullanıcı işlemi veritabanında altmış dört denemeye çıkar.">
+<defs><marker id="s6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-mut"/></marker></defs>
+<rect x="10" y="40" width="130" height="56" rx="8" class="f-box"/><text x="75" y="73" text-anchor="middle" class="f-txt">tarayıcı</text>
+<rect x="200" y="40" width="130" height="56" rx="8" class="f-box"/><text x="265" y="73" text-anchor="middle" class="f-txt">ön yüz API</text>
+<rect x="390" y="40" width="130" height="56" rx="8" class="f-box"/><text x="455" y="73" text-anchor="middle" class="f-txt">arka servis</text>
+<rect x="580" y="40" width="130" height="56" rx="8" class="f-hi"/><text x="645" y="73" text-anchor="middle" class="f-txt">veritabanı</text>
+<line x1="140" y1="68" x2="198" y2="68" class="f-line" marker-end="url(#s6a)"/><line x1="330" y1="68" x2="388" y2="68" class="f-line" marker-end="url(#s6a)"/><line x1="520" y1="68" x2="578" y2="68" class="f-line" marker-end="url(#s6a)"/>
+<text x="170" y="120" text-anchor="middle" class="f-warn">×4</text><text x="360" y="120" text-anchor="middle" class="f-warn">×4</text><text x="550" y="120" text-anchor="middle" class="f-warn">×4</text><text x="645" y="120" text-anchor="middle" class="f-bad">64 deneme</text>
+</svg><figcaption>Katman sayısı üs olarak girer: 3 yeniden deneme = 4 deneme, 4 × 4 × 4 = 64.</figcaption></figure>
+<h3>Arıza bitti, sistem düzelmedi</h3>
+<p>Bağımlılık geri geldiğinde birikmiş denemeler kapasiteyi aşar; aşırı yüklü sunucu reddetmeye de emek harcadığı için daha az iş bitirir ve yeni hatalar yeni denemeler doğurur. Belirti: ilk neden ortadan kalktığı halde istek sayısı normalin üstünde. Çare yükü kesmek: deneme bütçesi, sunucuda yük atma (ders 7) ve gerekirse trafiği kademeli açmak. Art arda hatada çağrıyı bir süre kesen kalıp <a href="algoritmalar.html#breaker">circuit breaker</a>’dır.</p></section>
+<section id="lab"><h2>Dene</h2><p>Hata olasılığını, katman sayısını ve deneme sayısını değiştir; en alttaki sisteme giden yükü izle. Sonra bütçeyi aç.</p><div class="algo" data-algo="sre_retry"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>retry.py</code> adıyla kaydedip çalıştır. Saniyede 100 yeni istek, 120 kapasite ve 20–30. saniyeler arasında tam kesinti olan bir model.</p>
+<pre><code>import random
+
+CAPACITY = 120          # requests the server can finish per second
+NEW = 100               # new user requests per second
+
+def run(name, retries=0, backoff=False, budget=None):
+    random.seed(3)
+    waiting = {}                                    # second -&gt; retry attempt numbers
+    sent = ok = failed = 0
+    last_bad = None
+    recent = [(0, 0)] * 10                          # (first tries, retries) of the last 10 s
+    for t in range(120):
+        capacity = 0 if 20 &lt;= t &lt; 30 else CAPACITY  # 10 seconds of outage
+        attempts = [0] * NEW + waiting.pop(t, [])
+        random.shuffle(attempts)
+        sent += len(attempts)
+        served = min(capacity, len(attempts))
+        # An overloaded server also spends time on the requests it rejects.
+        if len(attempts) &gt; capacity &gt; 0:
+            served = max(0, capacity - (len(attempts) - capacity) // 5)
+        ok += served
+        if served &lt; len(attempts):
+            last_bad = t
+        retried = 0
+        first = sum(f for f, _ in recent) + NEW
+        done = sum(r for _, r in recent)
+        for n in attempts[served:]:
+            if n &gt;= retries or (budget and done + retried &gt;= budget * first):
+                failed += 1
+                continue
+            delay = 1
+            if backoff:                             # exponential backoff with full jitter
+                delay = 1 + int(random.uniform(0, min(32, 2 ** (n + 1))))
+            waiting.setdefault(t + delay, []).append(n + 1)
+            retried += 1
+        recent = recent[1:] + [(NEW, retried)]
+    healthy = "never" if last_bad == 119 else f"{last_bad + 1} s"
+    print(f"{name:26} attempts {sent:6}  succeeded {ok:5}  gave up {failed:5}  healthy again at {healthy}")
+
+run("no retry")
+run("3 retries, immediately", retries=3)
+run("3 retries, backoff+jitter", retries=3, backoff=True)
+run("3 retries, 10 % budget", retries=3, backoff=True, budget=0.1)</code></pre>
+<pre class="out">no retry                   attempts  12000  succeeded 11000  gave up  1000  healthy again at 30 s
+3 retries, immediately     attempts  16431  succeeded 10978  gave up  1022  healthy again at 45 s
+3 retries, backoff+jitter  attempts  18471  succeeded 10920  gave up  1080  healthy again at 65 s
+3 retries, 10 % budget     attempts  12110  succeeded 11000  gave up  1000  healthy again at 30 s</pre>
+<p>Denemesiz sistem kesinti biter bitmez, 30. saniyede düzelir. Sınırlı ama bütçesiz denemeler hataları 15 ila 35 saniye daha sürdürür: bu modelde bekleme ve jitter denemeleri ileriye yayar, sayılarını azaltmaz. %10 bütçe fazladan yükü yaklaşık %1’de tutar. Bu bir model: sayıları değil davranışı al. Kapasiteyi 120’den 200’e çıkarıp farkın nasıl değiştiğine bak.</p>
+<p><b>Artık yapabilirsin:</b> bir çağrı zinciri için hangi katmanın deneyeceğini, süre sınırlarını, deneme bütçesini ve en kötü yük çarpanını yazan bir tasarım notu.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>İki katman, her biri 2 yeniden deneme yapıyor. En kötü durumda en alta kaç deneme gider?</summary><p>3 × 3 = 9.</p></details>
+<details><summary>400 dönen isteği yeniden denemeli misin?</summary><p>Hayır: aynı istek aynı hatayı alır. 429 ve 503 ise bekleyip (varsa <code>Retry-After</code> kadar) denenebilir.</p></details>
+<details><summary>Ödeme isteği zaman aşımına uğradı. Güvenle tekrar gönderebilir misin?</summary><p>Yalnız idempotency anahtarı varsa. Zaman aşımı işin yapılmadığını göstermez.</p></details></section>

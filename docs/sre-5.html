@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Olay yönetimi ve postmortem | Açık eğitim</title>
+<meta name="description" content="Roller, iletişim, suçlamasız inceleme. SRE, DevOps ve sistem tasarımı yolu, ders 5.">
+<link rel="canonical" href="https://egitim.batuhanturgut.com/sre-5.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
+<meta property="og:title" content="Olay yönetimi ve postmortem | Açık eğitim">
+<meta property="og:description" content="Roller, iletişim, suçlamasız inceleme. SRE, DevOps ve sistem tasarımı yolu, ders 5.">
+<meta property="og:url" content="https://egitim.batuhanturgut.com/sre-5.html"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Olay yönetimi ve postmortem", "description": "Roller, iletişim, suçlamasız inceleme. SRE, DevOps ve sistem tasarımı yolu, ders 5.", "url": "https://egitim.batuhanturgut.com/sre-5.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>SRE, DevOps ve sistem tasarımı</b><a href="sre-1.html" data-done-mark="sre-1">1. SLI ve SLO</a><a href="sre-2.html" data-done-mark="sre-2">2. Metrikler ve yüzdelikler</a><a href="sre-3.html" data-done-mark="sre-3">3. Hata bütçesi ve burn rate uyarıları</a><a href="sre-4.html" data-done-mark="sre-4">4. Yapılandırılmış log ve dağıtık izleme</a><a href="sre-5.html" class="here" data-done-mark="sre-5">5. Olay yönetimi ve postmortem</a><a href="sre-6.html" data-done-mark="sre-6">6. Timeout, retry ve yeniden deneme fırtınası</a><span class="soon">7. Aşırı yük ve zincirleme arıza</span><span class="soon">8. Kapasite hesabı ve yük testi</span><span class="soon">9. CI/CD hattı</span><span class="soon">10. Güvenli yayın</span><span class="soon">11. Terraform ile altyapı kodu</span><span class="soon">12. Kubernetes’te güvenilirlik</span><span class="soon">13. GitOps ve iç platform</span><span class="soon">14. Yedek ve felaket kurtarma</span><span class="soon">15. Tutarlılık, çoğunluk ve lider seçimi</span><span class="soon">16. Toil ve otomasyon</span><span class="soon">17. Bulut temelleri ve maliyet</span><span class="soon">18. Sistem tasarımı mülakatı</span></nav>
+<main>
+<section id="ozet"><div class="crumb"><a href="index.html#sre">SRE, DevOps ve sistem tasarımı</a><span>Ders 5 / 18</span></div><h1>Olay yönetimi ve postmortem</h1><p class="lead">Bu dersin sonunda bir arızada rolleri dağıtıp düzenli durum mesajı verebilecek ve aynı olayın tekrarını zorlaştıran bir rapor yazabileceksin. <a href="gun12.html">12. günün</a> tatbikatı teşhisi öğretti; burada ekip halinde yönetmek var.</p><button type="button" class="done ghost" data-done="sre-5" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Ne zaman olay ilan edilir?</b> Google’ın ölçütleri: ikinci bir ekip gerekiyorsa, müşteri görebiliyorsa ya da bir saatlik yoğun incelemeden sonra hâlâ çözülmediyse. Erken ilan edip kapatmak, geç toparlanmaktan ucuzdur.</p>
+<table><tr><th>Rol</th><th>Ne yapar</th></tr>
+<tr><td>Olay komutanı</td><td>Genel durumu tutar, görev dağıtır, engelleri kaldırır. Devretmediği her rol ondadır.</td></tr>
+<tr><td>Operasyon</td><td>Sisteme dokunan tek gruptur.</td></tr>
+<tr><td>İletişim</td><td>Belirli aralıklarla ekibe ve paydaşlara durum yazar.</td></tr>
+<tr><td>Planlama</td><td>Kayıt açar, devir teslimi ve sistemde yapılan geçici değişiklikleri izler.</td></tr></table>
+<p>Küçük ekipte bir kişi birden fazla rol alır, ama kimin komutan olduğu her an bellidir. Devirde açıkça söylenir ve onay beklenir.</p>
+<p><b>Önce etkiyi durdur, sonra nedeni bul.</b> Son yayını geri almak, trafiği başka yere çevirmek ya da bir özelliği kapatmak çoğu zaman kök neden bilinmeden yapılabilir. Yeniden başlatmadan önce log ve ölçümleri sakla.</p>
+<figure class="fig"><svg viewBox="0 0 720 120" role="img" aria-label="Olay zaman çizgisi: başlangıç, tespit, müdahale, etkinin durması, kalıcı çözüm.">
+<line x1="40" y1="60" x2="680" y2="60" class="f-line"/>
+<circle cx="60" cy="60" r="6" class="f-bad"/><circle cx="200" cy="60" r="6" class="f-warn"/><circle cx="300" cy="60" r="6" class="f-mut"/><circle cx="470" cy="60" r="6" class="f-acc"/><circle cx="650" cy="60" r="6" class="f-mut"/>
+<text x="60" y="40" text-anchor="middle" class="f-txt">başladı</text><text x="200" y="40" text-anchor="middle" class="f-txt">tespit</text><text x="300" y="40" text-anchor="middle" class="f-txt">ilan</text><text x="470" y="40" text-anchor="middle" class="f-txt">etki durdu</text><text x="650" y="40" text-anchor="middle" class="f-txt">kalıcı çözüm</text>
+<text x="130" y="90" text-anchor="middle" class="f-mut">uyarı ne kadar iyi?</text><text x="335" y="90" text-anchor="middle" class="f-mut">geri alma ne kadar hazır?</text>
+</svg><figcaption>Her aralık ayrı bir iyileştirme sorusudur; tek bir “ortalama çözüm süresi” bunları gizler.</figcaption></figure>
+<h3>Durum mesajı</h3>
+<pre><code>[14:20] Severity: 1. Commander: A. Ops: B.
+Impact: about 30 % of checkout requests fail since 14:02.
+Known: errors started after the 14:00 release. Unknown: why.
+Doing now: rolling back that release.
+Next update: 14:35.</code></pre>
+<p>Etki, bilinen ve bilinmeyen, şu an yapılan, sonraki mesajın saati. Tahmin yazacaksan tahmin olduğunu belirt.</p>
+<h3>Suçlamasız postmortem</h3>
+<p>Herkesin o anda elindeki bilgiyle makul davrandığı varsayılır. “Ali yanlış komut çalıştırdı” yerine “komut üretim ve test ortamında aynı görünüyordu ve onay istemiyordu”. Ne zaman yazılacağı önceden belirlenir: kullanıcıya görünen kesinti, veri kaybı, elle müdahale, eşiği aşan çözüm süresi ya da izlemenin kaçırdığı olay.</p>
+<p>Aksiyonların her biri bir sorumlu, bir tarih ve doğrulanabilir bir sonuç taşır. “Daha dikkatli olacağız” aksiyon değildir.</p></section>
+<section id="lab"><h2>Dene</h2><p>Yayından sonra ödeme hataları başladı. Her adımda bir karar ver; süre ve etkilenen istek sayacı kararlarına göre artar. Süreler oyun için seçilmiş sayılardır.</p><div class="algo" data-algo="sre_incident"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>9. günün sistemi açıkken kör tatbikatı <b>saat tutarak</b> tekrar et. Başlamadan önce boş bir olay dosyası aç:</p>
+<pre><code># Incident: (short name)
+Severity:        Commander:        Ops:        Comms:
+Impact now:
+Timeline (time - what we saw or did):
+Temporary changes to revert:
+Next update at:</code></pre>
+<pre><code># from the day12-incidents folder
+./tatbikat.sh basla     # random fault
+# ... work: write a line in the incident file for every finding and every change
+./tatbikat.sh cevap
+./tatbikat.sh bitir</code></pre>
+<p>Yanında biri varsa rolleri bölüşün: biri komut çalıştırır, diğeri yazar ve 10 dakikada bir durum okur. Sonra <code>rapor-sablonu.md</code> dosyasını doldur ve şu üç soruyu ekle: tespit kaç dakika sürdü, hangi uyarı bunu daha erken söylerdi, hangi adım otomatik olabilirdi.</p>
+<p><b>Artık yapabilirsin:</b> görüşmede anlatabileceğin, zaman çizelgesi ve sorumlusu olan gerçek bir tatbikat raporu.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Komutan da hata ayıklamaya dalarsa ne kaybolur?</summary><p>Genel durum: kimse öncelik vermez, paydaşlar haber almaz, iki kişi aynı şeyi değiştirir.</p></details>
+<details><summary>Kök neden bilinmiyor ama geri alma hazır. Geri alır mısın?</summary><p>Yayınla zamanlaması uyuşuyorsa ve geri alma güvenliyse evet: önce etki durur. Şema ya da veri değişikliği varsa geri almanın güvenli olduğunu önce doğrula.</p></details>
+<details><summary>“İnsan hatası” neden zayıf bir kök nedendir?</summary><p>Sistemin o hataya neden izin verdiğini sormadan bitirir; aynı hata başka biriyle tekrarlanır.</p></details></section>
+<div class="pager"><a class="btn ghost" href="sre-4.html"><small>‹ Önceki ders</small>4. Yapılandırılmış log ve dağıtık izleme</a><a class="btn ghost" href="sre-6.html"><small>Sonraki ders ›</small>6. Timeout, retry ve yeniden deneme fırtınası</a></div></main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-sre.js"></script></body></html>

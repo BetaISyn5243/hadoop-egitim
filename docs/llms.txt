@@ -4,7 +4,7 @@
 
 ## Başlangıç
 
-- [Açık eğitim: yol haritası](https://egitim.batuhanturgut.com/): Veri platformu ve LLMOps için sıralı bir yol (1–5) ve bağımsız beş yol (A–E). Algoritma ve yol dersleri tarayıcıda çalışır; sistemleri kendi bilgisayarında…
+- [Açık eğitim: yol haritası](https://egitim.batuhanturgut.com/): Veri platformu ve LLMOps için sıralı bir yol (1–5) ve 6 ek yol (A–F). Algoritma ve yol dersleri tarayıcıda çalışır; sistemleri kendi bilgisayarında Docker ile…
 - [Algoritma laboratuvarı](https://egitim.batuhanturgut.com/algoritmalar.html): Sistemlerin içindeki fikirler, tarayıcında çalışır: kurulum yok, sunucuya hiçbir şey gönderilmez. Sürgüleri oynat, sonucu izle.
 
 ## Veri platformu ve LLMOps
@@ -66,3 +66,12 @@
 - [XSS ve CSRF](https://egitim.batuhanturgut.com/guvenlik-4.html): Tarayıcıda kimin kodu çalışıyor. Uygulama güvenliği yolu, ders 4.
 - [Gizli bilgiler](https://egitim.batuhanturgut.com/guvenlik-5.html): Anahtarı koddan ve imajdan uzak tutmak. Uygulama güvenliği yolu, ders 5.
 - [Sunucuyu sıkılaştırmak](https://egitim.batuhanturgut.com/guvenlik-6.html): SSH, güvenlik duvarı, güncelleme. Uygulama güvenliği yolu, ders 6.
+
+## SRE, DevOps ve sistem tasarımı
+
+- [SLI ve SLO](https://egitim.batuhanturgut.com/sre-1.html): Güvenilirliği kullanıcı gözünden sayıya çevirmek. SRE, DevOps ve sistem tasarımı yolu, ders 1.
+- [Metrikler ve yüzdelikler](https://egitim.batuhanturgut.com/sre-2.html): Dört altın sinyal, histogram, ortalamanın sakladığı. SRE, DevOps ve sistem tasarımı yolu, ders 2.
+- [Hata bütçesi ve burn rate uyarıları](https://egitim.batuhanturgut.com/sre-3.html): Yalnız önemli olduğunda uyandıran uyarı. SRE, DevOps ve sistem tasarımı yolu, ders 3.
+- [Yapılandırılmış log ve dağıtık izleme](https://egitim.batuhanturgut.com/sre-4.html): Bir isteği servisler boyunca takip etmek. SRE, DevOps ve sistem tasarımı yolu, ders 4.
+- [Olay yönetimi ve postmortem](https://egitim.batuhanturgut.com/sre-5.html): Roller, iletişim, suçlamasız inceleme. SRE, DevOps ve sistem tasarımı yolu, ders 5.
+- [Timeout, retry ve yeniden deneme fırtınası](https://egitim.batuhanturgut.com/sre-6.html): Yardım eden denemeyi zarar verenden ayırmak. SRE, DevOps ve sistem tasarımı yolu, ders 6.

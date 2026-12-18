@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Hata bütçesi ve burn rate uyarıları | Açık eğitim</title>
+<meta name="description" content="Yalnız önemli olduğunda uyandıran uyarı. SRE, DevOps ve sistem tasarımı yolu, ders 3.">
+<link rel="canonical" href="https://egitim.batuhanturgut.com/sre-3.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
+<meta property="og:title" content="Hata bütçesi ve burn rate uyarıları | Açık eğitim">
+<meta property="og:description" content="Yalnız önemli olduğunda uyandıran uyarı. SRE, DevOps ve sistem tasarımı yolu, ders 3.">
+<meta property="og:url" content="https://egitim.batuhanturgut.com/sre-3.html"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Hata bütçesi ve burn rate uyarıları", "description": "Yalnız önemli olduğunda uyandıran uyarı. SRE, DevOps ve sistem tasarımı yolu, ders 3.", "url": "https://egitim.batuhanturgut.com/sre-3.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>SRE, DevOps ve sistem tasarımı</b><a href="sre-1.html" data-done-mark="sre-1">1. SLI ve SLO</a><a href="sre-2.html" data-done-mark="sre-2">2. Metrikler ve yüzdelikler</a><a href="sre-3.html" class="here" data-done-mark="sre-3">3. Hata bütçesi ve burn rate uyarıları</a><a href="sre-4.html" data-done-mark="sre-4">4. Yapılandırılmış log ve dağıtık izleme</a><a href="sre-5.html" data-done-mark="sre-5">5. Olay yönetimi ve postmortem</a><a href="sre-6.html" data-done-mark="sre-6">6. Timeout, retry ve yeniden deneme fırtınası</a><span class="soon">7. Aşırı yük ve zincirleme arıza</span><span class="soon">8. Kapasite hesabı ve yük testi</span><span class="soon">9. CI/CD hattı</span><span class="soon">10. Güvenli yayın</span><span class="soon">11. Terraform ile altyapı kodu</span><span class="soon">12. Kubernetes’te güvenilirlik</span><span class="soon">13. GitOps ve iç platform</span><span class="soon">14. Yedek ve felaket kurtarma</span><span class="soon">15. Tutarlılık, çoğunluk ve lider seçimi</span><span class="soon">16. Toil ve otomasyon</span><span class="soon">17. Bulut temelleri ve maliyet</span><span class="soon">18. Sistem tasarımı mülakatı</span></nav>
+<main>
+<section id="ozet"><div class="crumb"><a href="index.html#sre">SRE, DevOps ve sistem tasarımı</a><span>Ders 3 / 18</span></div><h1>Hata bütçesi ve burn rate uyarıları</h1><p class="lead">Bu dersin sonunda gece üçte yalnız gerçekten önemli olduğunda uyandıran bir uyarı kurabilecek ve kaç dakikada tetikleneceğini önceden söyleyebileceksin. Bütçenin ne olduğunu <a href="sre-1.html">1. derste</a> ve <a href="algoritmalar.html#budget">algoritma laboratuvarında</a> gördün; sırada onu harcanma hızıyla izlemek var.</p><button type="button" class="done ghost" data-done="sre-3" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Burn rate</b>, bütçenin hedefe göre ne kadar hızlı harcandığıdır: hata oranı ÷ (1 − SLO). %99,9 hedefte %0,1 hata burn rate 1’dir ve bütçe tam pencere sonunda biter. %1,44 hata burn rate 14,4’tür; 30 günlük bütçe yaklaşık 50 saatte biter.</p>
+<p>“Hata %0,1’i geçti” uyarısı kısa her dalgalanmada çalar; “bir saattir %0,1’in üstünde” uyarısı ise tam kesintide geç kalır. SRE Workbook’un önerisi iki şeyi birlikte sormaktır: <b>ne kadar hızlı</b> (burn rate) ve <b>hâlâ sürüyor mu</b> (kısa pencere).</p>
+<table><tr><th>Seviye</th><th>Uzun pencere</th><th>Kısa pencere</th><th>Burn rate</th><th>Harcanan bütçe</th></tr>
+<tr><td>Uyandır</td><td>1 saat</td><td>5 dakika</td><td>14,4</td><td>%2</td></tr>
+<tr><td>Uyandır</td><td>6 saat</td><td>30 dakika</td><td>6</td><td>%5</td></tr>
+<tr><td>İş kaydı aç</td><td>3 gün</td><td>6 saat</td><td>1</td><td>%10</td></tr></table>
+<p>Uzun pencere “bütçe gerçekten gidiyor” der, kısa pencere hata bitince uyarıyı hızla susturur.</p>
+<pre><code># Prometheus alert expression for the first row (SLO 99.9 %, budget 0.001)
+sum(rate(http_requests_total{code=~"5.."}[1h])) / sum(rate(http_requests_total[1h])) > 14.4 * 0.001
+and
+sum(rate(http_requests_total{code=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 14.4 * 0.001</code></pre>
+<p>Sabit trafikte, sıfırdan başlayan <code>e</code> oranlı bir arızada uzun pencerenin eşiği aşma süresi yaklaşık <code>uzun pencere × eşik / e</code> olur. %5 hata için ilk satır: 60 × 1,44 / 5 ≈ 17 dakikayı geçince.</p>
+<figure class="fig"><svg viewBox="0 0 720 200" role="img" aria-label="Arıza başlayınca beş dakikalık oran hemen yükselir, bir saatlik oran yavaşça yükselir ve eşiği yaklaşık on yedinci dakikada geçer. Uyarı o anda çalar.">
+<line x1="60" y1="170" x2="690" y2="170" class="f-line"/><line x1="60" y1="20" x2="60" y2="170" class="f-line"/>
+<line x1="60" y1="130" x2="690" y2="130" class="f-line" stroke-dasharray="5 4"/><text x="690" y="123" text-anchor="end" class="f-bad">eşik %1,44</text>
+<polyline points="100,170 150,32 450,32 500,170 690,170" class="f-line"/><text x="300" y="25" text-anchor="middle" class="f-mut">5 dakikalık oran (%5)</text>
+<polyline points="100,170 450,70 500,70 690,70" class="f-hi"/><text x="560" y="62" text-anchor="middle" class="f-acc">1 saatlik oran</text>
+<line x1="240" y1="130" x2="240" y2="170" class="f-line"/><text x="240" y="188" text-anchor="middle" class="f-txt">uyarı ≈ 18. dk</text>
+<text x="100" y="188" text-anchor="middle" class="f-mut">arıza</text><text x="470" y="188" text-anchor="middle" class="f-mut">düzeltme</text>
+</svg><figcaption>Şema, ölçekli değil. Düzeltmeden sonra kısa pencere dakikalar içinde düşer, uyarı susar; uzun pencere yüksek kalsa da.</figcaption></figure>
+<h3>Bütçe bitince ne olur?</h3>
+<p>Bu önceden, ekip ve ürün sahibiyle yazılır. Google’ın örnek politikasında: 4 haftalık bütçe aşılırsa acil ve güvenlik düzeltmeleri dışında yayınlar durur; tek bir olay bütçenin %20’sinden fazlasını yerse postmortem zorunludur. Politika yoksa bütçe yalnız bir grafiktir.</p>
+<h3>Sık hata: düşük trafik</h3>
+<p>Saatte 20 istek alan bir serviste tek hata %5’tir ve uyandırır. Asgari istek sayısı koşulu ekle, yapay yoklama trafiği gönder ya da pencereyi uzat.</p></section>
+<section id="lab"><h2>Dene</h2><p>Hata oranını ve süresini değiştir. Hangi arızada hangi uyarı çalıyor, hangisinde hiçbiri?</p><div class="algo" data-algo="sre_burn"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>burn.py</code> adıyla kaydedip çalıştır. Dakika dakika üç kuralı dört arızada dener.</p>
+<pre><code>BUDGET = 0.001                            # SLO 99.9 %
+
+def ratio(errors, minute, window):
+    """Error ratio of the last `window` minutes (traffic is constant)."""
+    part = errors[max(0, minute - window + 1):minute + 1]
+    return sum(part) / window
+
+def run(name, level, length):
+    errors = [0.0] * 600 + [level] * length + [0.0] * 600
+    rules = {"naive: 5 min above 0.1 %": lambda m: ratio(errors, m, 5) &gt; BUDGET,
+             "page: burn 14.4 (1 h and 5 min)": lambda m: min(ratio(errors, m, 60), ratio(errors, m, 5)) &gt; 14.4 * BUDGET,
+             "page: burn 6 (6 h and 30 min)": lambda m: min(ratio(errors, m, 360), ratio(errors, m, 30)) &gt; 6 * BUDGET}
+    spent = level * length / (BUDGET * 30 * 24 * 60)
+    print(f"\n{name}: error ratio {100 * level:g} % for {length} min, uses {100 * spent:.1f} % of the 30 day budget")
+    for label, firing in rules.items():
+        minutes = [m for m in range(len(errors)) if firing(m)]
+        if minutes:
+            print(f"  {label:34} fires after {minutes[0] - 600 + 1:3} min, quiet {minutes[-1] - 600 - length + 1:3} min after the end")
+        else:
+            print(f"  {label:34} silent")
+
+run("short blip", 0.02, 3)
+run("full outage", 1.0, 10)
+run("bad release", 0.05, 60)
+run("slow leak", 0.008, 300)</code></pre>
+<pre class="out">short blip: error ratio 2 % for 3 min, uses 0.1 % of the 30 day budget
+  naive: 5 min above 0.1 %           fires after   1 min, quiet   4 min after the end
+  page: burn 14.4 (1 h and 5 min)    silent
+  page: burn 6 (6 h and 30 min)      silent
+
+full outage: error ratio 100 % for 10 min, uses 23.1 % of the 30 day budget
+  naive: 5 min above 0.1 %           fires after   1 min, quiet   4 min after the end
+  page: burn 14.4 (1 h and 5 min)    fires after   1 min, quiet   4 min after the end
+  page: burn 6 (6 h and 30 min)      fires after   3 min, quiet  29 min after the end
+
+bad release: error ratio 5 % for 60 min, uses 6.9 % of the 30 day budget
+  naive: 5 min above 0.1 %           fires after   1 min, quiet   4 min after the end
+  page: burn 14.4 (1 h and 5 min)    fires after  18 min, quiet   3 min after the end
+  page: burn 6 (6 h and 30 min)      fires after  44 min, quiet  26 min after the end
+
+slow leak: error ratio 0.8 % for 300 min, uses 5.6 % of the 30 day budget
+  naive: 5 min above 0.1 %           fires after   1 min, quiet   4 min after the end
+  page: burn 14.4 (1 h and 5 min)    silent
+  page: burn 6 (6 h and 30 min)      fires after 271 min, quiet   7 min after the end</pre>
+<p>Basit kural kısa dalgalanmada da uyandırıyor. Burn rate kuralları onu görmezden geliyor; yavaş sızıntıyı ise yalnız 6 saatlik satır, dört buçuk saat sonra yakalıyor. O satırın eşiğine yakın arızalar için üçüncü seviye (iş kaydı) vardır.</p>
+<p><b>Artık yapabilirsin:</b> SLO’na iki uyandırma kuralı yazıp her biri için “%X hatada Y dakikada haber veririm” diyebilirsin.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>%99,9 SLO’da %0,6 hata oranının burn rate’i kaçtır ve 30 günlük bütçe ne zaman biter?</summary><p>0,6 / 0,1 = 6. 30 / 6 = 5 gün.</p></details>
+<details><summary>Kısa pencere olmasa ne olurdu?</summary><p>Arıza bittikten sonra uzun pencere bir süre eşiğin üstünde kalır ve uyarı boşuna açık durur; yeni bir arızayı da ayırt edemezsin.</p></details>
+<details><summary>Uyarı geldi ama yapılacak bir şey yok. Bu uyarıya ne yapılır?</summary><p>Uyandıran uyarı acil, eyleme dönük ve kullanıcıyı etkiliyor olmalı. Değilse iş kaydına indirilir, otomatikleştirilir ya da silinir.</p></details></section>
+<div class="pager"><a class="btn ghost" href="sre-2.html"><small>‹ Önceki ders</small>2. Metrikler ve yüzdelikler</a><a class="btn ghost" href="sre-4.html"><small>Sonraki ders ›</small>4. Yapılandırılmış log ve dağıtık izleme</a></div></main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-sre.js"></script></body></html>

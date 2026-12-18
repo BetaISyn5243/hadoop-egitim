@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Log okumak | Açık eğitim</title>
+<meta name="description" content="Ham satırdan alanlara, tek saat dilimine. Savunma güvenliği (mavi takım) yolu, ders 1.">
+<link rel="canonical" href="https://egitim.batuhanturgut.com/mavi-1.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
+<meta property="og:title" content="Log okumak | Açık eğitim">
+<meta property="og:description" content="Ham satırdan alanlara, tek saat dilimine. Savunma güvenliği (mavi takım) yolu, ders 1.">
+<meta property="og:url" content="https://egitim.batuhanturgut.com/mavi-1.html"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Log okumak", "description": "Ham satırdan alanlara, tek saat dilimine. Savunma güvenliği (mavi takım) yolu, ders 1.", "url": "https://egitim.batuhanturgut.com/mavi-1.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>Savunma güvenliği (mavi takım)</b><a href="mavi-1.html" class="here" data-done-mark="mavi-1">1. Log okumak</a><a href="mavi-2.html" data-done-mark="mavi-2">2. Toplama ve arama</a><a href="mavi-3.html" data-done-mark="mavi-3">3. Saldırıyı adlandırmak: MITRE ATT&CK</a><a href="mavi-4.html" data-done-mark="mavi-4">4. Tespit kuralı yazmak: Sigma</a><a href="mavi-5.html" data-done-mark="mavi-5">5. Alarm ayıklama (triyaj)</a><a href="mavi-6.html" data-done-mark="mavi-6">6. Olay müdahalesi</a><span class="soon">7. Linux sunucuda iz sürmek</span><span class="soon">8. Ağ trafiğini izlemek</span><span class="soon">9. Web saldırılarını loglarda görmek</span><span class="soon">10. Kimlik saldırıları</span><span class="soon">11. Zafiyet yönetimi</span><span class="soon">12. Boru hattını korumak</span><span class="soon">13. Container ve Kubernetes güvenliği</span><span class="soon">14. Bulut güvenliği</span><span class="soon">15. Tespit mühendisliği</span><span class="soon">16. Bitirme tatbikatı</span></nav>
+<main>
+<section id="ozet"><div class="crumb"><a href="index.html#mavi">Savunma güvenliği (mavi takım)</a><span>Ders 1 / 16</span></div><h1>Log okumak</h1><p class="lead">Ham bir log satırını alanlarına ayırabilecek ve farklı kaynaklardaki olayları tek bir zaman çizgisinde birleştirebileceksin. Savunma tarafında gördüğün her şey bir kayıttan gelir; kaydı yanlış okursan ya da hiç okuyamazsan saldırı görünmez kalır.</p><button type="button" class="done ghost" data-done="mavi-1" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Bu yol <a href="guvenlik-1.html">Uygulama güvenliği</a> yolunun devamıdır. Orada açığı kapattın; burada biri denediğinde ya da içeri girdiğinde bunu fark etmeyi öğreneceksin.</p>
+<table><tr><th>Kaynak</th><th>Nerede (Ubuntu)</th><th>Hangi soruyu yanıtlar</th></tr>
+<tr><td>Kimlik doğrulama</td><td><code>/var/log/auth.log</code> ya da <code>journalctl -u ssh</code></td><td>Kim, nereden, hangi yöntemle girdi ya da giremedi</td></tr>
+<tr><td>Web erişimi</td><td><code>/var/log/nginx/access.log</code></td><td>Hangi adres hangi yolu istedi, ne yanıt aldı</td></tr>
+<tr><td>Uygulama</td><td>uygulamanın kendi çıktısı</td><td>Hangi kullanıcı hangi işlemi yaptı</td></tr>
+<tr><td>Denetim</td><td><code>auditd</code></td><td>Hangi süreç hangi dosyaya dokundu, hangi komut çalıştı</td></tr></table>
+<p>Ayrıştırma, satırı <b>alanlara</b> (zaman, kaynak adres, kullanıcı, olay, sonuç) çevirmektir. Normalizasyon, farklı kaynaklarda aynı anlamdaki alana aynı adı vermektir. İkisi olmadan “bu adres web’de ne yaptı, SSH’de ne yaptı?” sorusu sorulamaz.</p>
+<ul><li><b>Saat</b>: her kaynağı UTC’ye çevir ve sunucuların saatini NTP ile eşitle.</li>
+<li><b>Güven</b>: logdaki metnin bir kısmını saldırgan yazar (kullanıcı adı, user agent, yol). Onu veri olarak işle; komut ya da HTML gibi çalıştırma.</li>
+<li><b>Bütünlük</b>: sunucuyu ele geçiren yerel logu silebilir. Kayıtları üretildiği anda başka bir makineye gönder.</li>
+<li><b>Hassas veri</b>: parola, token ve kart numarası loga yazılmaz.</li></ul>
+<figure class="fig"><svg viewBox="0 0 720 190" role="img" aria-label="SSH ve web logları farklı biçimlerde gelir; ayrıştırıcı ikisini aynı alan adlarına ve UTC saate çevirir; uymayan satırlar atlananlar olarak sayılır">
+<defs><marker id="m1a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-box" x="8" y="16" width="190" height="52" rx="8"/><text class="f-txt" x="103" y="38" text-anchor="middle">auth.log</text><text class="f-mut" x="103" y="56" text-anchor="middle">yerel saat, serbest metin</text>
+<rect class="f-box" x="8" y="96" width="190" height="52" rx="8"/><text class="f-txt" x="103" y="118" text-anchor="middle">access.log</text><text class="f-mut" x="103" y="136" text-anchor="middle">başka tarih biçimi</text>
+<line class="f-line" x1="198" y1="42" x2="270" y2="72" marker-end="url(#m1a)"/>
+<line class="f-line" x1="198" y1="122" x2="270" y2="94" marker-end="url(#m1a)"/>
+<rect class="f-hi" x="274" y="56" width="160" height="56" rx="8"/><text class="f-txt" x="354" y="80" text-anchor="middle">ayrıştırıcı</text><text class="f-mut" x="354" y="98" text-anchor="middle">desen + alan adı</text>
+<line class="f-line" x1="434" y1="84" x2="506" y2="84" marker-end="url(#m1a)"/>
+<rect class="f-box" x="510" y="52" width="202" height="64" rx="8"/><text class="f-txt" x="611" y="78" text-anchor="middle">zaman, olay, ip,</text><text class="f-txt" x="611" y="98" text-anchor="middle">kullanici (UTC)</text>
+<line class="f-line" x1="354" y1="112" x2="354" y2="146" marker-end="url(#m1a)"/>
+<text class="f-warn" x="354" y="166" text-anchor="middle">uymayan satır: say, sessizce atma</text>
+</svg><figcaption>Atlanan satır sayısı ayrıştırıcının sağlık göstergesidir.</figcaption></figure></section>
+<section id="lab"><h2>Dene</h2><p>Satırı seç, alanlarını incele. Sonra “eski desen” kutusunu işaretleyip yeni OpenSSH sürümünün satırına bak: OpenSSH 9.8’den itibaren bağlantıyı işleyen süreç <code>sshd-session</code> adıyla yazar.</p><div class="algo" data-algo="mavi_log"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p>Yalnız Python 3 gerekir. Aşağıdaki betik tamamen <b>sentetik</b> iki log üretir; adresler belgeleme için ayrılmış aralıklardandır. Bu dosyaları yolun sonraki derslerinde de kullanacaksın.</p>
+<pre><code>mkdir -p ~/mavi-lab &amp;&amp; cd ~/mavi-lab</code></pre>
+<p><code>uret.py</code>:</p>
+<pre><code># Sentetik log uretir: auth.log (SSH, sudo) ve access.log (web). Adresler belgeleme araliklarindandir.
+from datetime import datetime, timedelta, timezone
+
+TZ = timezone(timedelta(hours=3))
+T0 = datetime(2026, 3, 10, 9, 0, tzinfo=TZ)
+auth, web = [], []
+
+def an(sn):
+    return (T0 + timedelta(seconds=sn))
+
+def ssh(sn, ileti, pid):
+    auth.append((sn, f"{an(sn).isoformat()} web01 sshd[{pid}]: {ileti}"))
+
+def istek(sn, ip, yol, kod, ajan):
+    web.append((sn, f'{ip} - - [{an(sn):%d/%b/%Y:%H:%M:%S %z}] "GET {yol} HTTP/1.1" {kod} 512 "-" "{ajan}"'))
+
+# 1) Olagan kullanim: iki kisi ve arada bir yanlis parola
+for i, (kim, ip) in enumerate([("ayse", "192.0.2.10"), ("mehmet", "192.0.2.11")] * 4):
+    ssh(i * 420 + 30, f"Accepted publickey for {kim} from {ip} port {40000 + i} ssh2", 1000 + i)
+ssh(700, "Failed password for ayse from 192.0.2.10 port 40100 ssh2", 1100)
+ssh(708, "Accepted password for ayse from 192.0.2.10 port 40100 ssh2", 1100)
+
+# 2) Gurultu: parolasi eskimis bir yedekleme betigi dakikada bir dener
+for i in range(40):
+    ssh(i * 60 + 5, f"Failed password for yedek from 192.0.2.50 port {41000 + i} ssh2", 1200 + i)
+
+# 3) Saldiri: cok kullaniciya parola puskurtme, sonra basarili giris
+adlar = ["admin", "root", "test", "oracle", "git", "ubuntu", "postgres", "deploy"]
+for i, ad in enumerate(adlar):
+    bilinmeyen = "" if ad in ("root", "deploy") else "invalid user "
+    ssh(1500 + i * 7, f"Failed password for {bilinmeyen}{ad} from 203.0.113.45 port {50000 + i} ssh2", 1300 + i)
+ssh(1590, "Accepted password for deploy from 203.0.113.45 port 50100 ssh2", 1400)
+auth.append((1650, f"{an(1650).isoformat()} web01 sudo:   deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/sbin/useradd -m svc-yedek"))
+auth.append((1651, f"{an(1651).isoformat()} web01 useradd[1500]: new user: name=svc-yedek, UID=1003, GID=1003, home=/home/svc-yedek, shell=/bin/sh, from=/dev/pts/0"))
+
+# 4) Web: olagan trafik ve bir tarayici
+for i in range(30):
+    istek(i * 80 + 12, f"192.0.2.{20 + i % 5}", ["/", "/urunler", "/sepet"][i % 3], 200, "Mozilla/5.0")
+for i, yol in enumerate(["/.env", "/.git/config", "/wp-login.php", "/phpmyadmin/", "/admin", "/backup.zip", "/config.php", "/server-status"]):
+    istek(1300 + i, "198.51.100.7", yol, 403 if yol == "/server-status" else 404, "curl/8.5.0")
+
+for ad, satirlar in (("auth.log", auth), ("access.log", web)):
+    with open(ad, "w") as f:
+        f.write("".join(s + "\n" for _, s in sorted(satirlar)))
+    print(ad, len(satirlar), "satir")</code></pre>
+<p><code>ayristir.py</code>:</p>
+<pre><code># Iki farkli bicimi ayni alanlara cevirir: olaylar.jsonl
+import json
+import re
+from datetime import datetime, timezone
+
+SSH = re.compile(r"(?P&lt;zaman&gt;\S+) (?P&lt;host&gt;\S+) sshd(?:-session)?\[\d+\]: (?P&lt;sonuc&gt;Accepted|Failed) (?P&lt;yontem&gt;\S+) "
+                 r"for (?:invalid user )?(?P&lt;kullanici&gt;\S+) from (?P&lt;ip&gt;\S+) port")
+SUDO = re.compile(r"(?P&lt;zaman&gt;\S+) (?P&lt;host&gt;\S+) sudo: +(?P&lt;kullanici&gt;\S+) : .*COMMAND=(?P&lt;komut&gt;.+)")
+YENI = re.compile(r"(?P&lt;zaman&gt;\S+) (?P&lt;host&gt;\S+) useradd\[\d+\]: new user: name=(?P&lt;kullanici&gt;[^,]+),")
+WEB = re.compile(r'(?P&lt;ip&gt;\S+) \S+ \S+ \[(?P&lt;zaman&gt;[^\]]+)\] "(?P&lt;metot&gt;\S+) (?P&lt;yol&gt;\S+) [^"]*" '
+                 r'(?P&lt;kod&gt;\d{3}) \S+ "[^"]*" "(?P&lt;ajan&gt;[^"]*)"')
+
+def utc(metin, bicim=None):
+    t = datetime.strptime(metin, bicim) if bicim else datetime.fromisoformat(metin)
+    return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+def ayristir(satir):
+    if m := SSH.match(satir):
+        d = m.groupdict()
+        d["olay"] = "giris_basarili" if d.pop("sonuc") == "Accepted" else "giris_hatali"
+    elif m := SUDO.match(satir):
+        d = m.groupdict() | {"olay": "sudo"}
+    elif m := YENI.match(satir):
+        d = m.groupdict() | {"olay": "kullanici_olustu"}
+    elif m := WEB.match(satir):
+        d = m.groupdict() | {"olay": "http", "host": "web01", "kod": int(m["kod"])}
+        d["zaman"] = utc(d["zaman"], "%d/%b/%Y:%H:%M:%S %z")
+        return d
+    else:
+        return None
+    d["zaman"] = utc(d["zaman"])
+    return d
+
+olaylar, atlanan = [], 0
+for dosya in ("auth.log", "access.log"):
+    for satir in open(dosya):
+        if d := ayristir(satir):
+            olaylar.append(d)
+        else:
+            atlanan += 1
+olaylar.sort(key=lambda d: d["zaman"])
+with open("olaylar.jsonl", "w") as f:
+    f.write("".join(json.dumps(d) + "\n" for d in olaylar))
+print(len(olaylar), "olay,", atlanan, "atlanan satir")</code></pre>
+<pre><code>python3 uret.py
+python3 ayristir.py
+head -3 auth.log
+grep -c 'Failed password' auth.log
+awk '/Failed password/ {print $(NF-3)}' auth.log | sort | uniq -c | sort -rn</code></pre>
+<p>Beklenen: <code>61</code> ve <code>38</code> satır, ayrıştırıcıdan <code>99 olay, 0 atlanan satir</code>, 49 hatalı giriş; en çok hata <code>192.0.2.50</code> adresinden (40), ardından <code>203.0.113.45</code> (8). En gürültülü adresin saldırgan olup olmadığını henüz bilmiyorsun.</p>
+<p><code>jq</code> kuruluysa aynı sorular alan adıyla sorulur:</p>
+<pre><code>jq -c 'select(.ip=="203.0.113.45" and .olay=="giris_basarili")' olaylar.jsonl</code></pre>
+<p><b>Kanıt:</b> <code>olaylar.jsonl</code> ve şu üç sorunun yazılı yanıtı: hangi adres, hangi hesaba, saat kaçta (UTC) giriş yaptı?</p>
+<h3>Sık arıza: olay var ama aramada çıkmıyor</h3>
+<ul><li>Ham dosyada <code>grep</code> ile ara. Orada varsa sorun toplama ya da ayrıştırmadadır.</li>
+<li>Atlanan satır sayısına ve sürüm yükseltmesinden sonra değişen biçimlere bak.</li>
+<li>Saat dilimini kontrol et: üç saat kayma, olayı aradığın aralığın dışına iter.</li></ul></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Loglar neden sunucudan dışarı gönderilmeli?</summary><p>Sunucuda yetki alan kişi yerel kayıtları değiştirebilir ya da silebilir. Başka makineye anında giden kopya elinde kalır. Akışın kesilmesi de ayrı bir alarm olmalıdır.</p></details>
+<details><summary>Web logunda user agent alanı <code>Mozilla</code> yazıyorsa istek tarayıcıdan mı gelmiştir?</summary><p>Bilemezsin. Bu alanı istemci yazar ve istediği değeri koyabilir. İpucu olarak kullan, kanıt olarak değil.</p></details>
+<details><summary>Ayrıştırıcı bir gün önce 0 satır atlarken bugün %30 atlıyor. Ne yaparsın?</summary><p>Atlanan satırlardan örnek alıp biçim değişikliğini bulursun (yazılım güncellemesi, yeni kaynak). Deseni düzeltip o aralığı yeniden işlersin; bu sürede alarmların kör kaldığını not edersin.</p></details></section>
+<div class="pager"><a class="btn ghost" href="index.html#mavi"><small>‹ Yol haritası</small>Savunma güvenliği (mavi takım)</a><a class="btn ghost" href="mavi-2.html"><small>Sonraki ders ›</small>2. Toplama ve arama</a></div></main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-mavi.js"></script></body></html>

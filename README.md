@@ -126,6 +126,27 @@ Kendi yazdığın sistemi korumak.
 5. [Gizli bilgiler](https://egitim.batuhanturgut.com/guvenlik-5.html): Anahtarı koddan ve imajdan uzak tutmak.
 6. [Sunucuyu sıkılaştırmak](https://egitim.batuhanturgut.com/guvenlik-6.html): SSH, güvenlik duvarı, güncelleme.
 
+### Savunma güvenliği (mavi takım)
+
+Saldırıyı loglardan fark etmek, durdurmak ve tekrarını önlemek. Plan: [BLUE-PATH.md](BLUE-PATH.md).
+
+1. [Log okumak](https://egitim.batuhanturgut.com/mavi-1.html): Ham satırdan alanlara, tek saat dilimine.
+2. [Toplama ve arama](https://egitim.batuhanturgut.com/mavi-2.html): SIEM hattı, süzme, gruplama.
+3. [Saldırıyı adlandırmak: MITRE ATT&CK](https://egitim.batuhanturgut.com/mavi-3.html): Taktik, teknik ve kanıt.
+4. [Tespit kuralı yazmak: Sigma](https://egitim.batuhanturgut.com/mavi-4.html): Kural, sorguya çevirme, sınama.
+5. [Alarm ayıklama (triyaj)](https://egitim.batuhanturgut.com/mavi-5.html): Doğru ve yanlış alarm, eşik, öncelik.
+6. [Olay müdahalesi](https://egitim.batuhanturgut.com/mavi-6.html): Kanıt, sınırlandırma, zaman çizelgesi, rapor.
+7. Linux sunucuda iz sürmek (planlanıyor): auditd, süreçler, kalıcılık noktaları.
+8. Ağ trafiğini izlemek (planlanıyor): DNS, akış kayıtları, pcap, Suricata.
+9. Web saldırılarını loglarda görmek (planlanıyor): Tarama, injection denemesi, web shell, WAF.
+10. Kimlik saldırıları (planlanıyor): SSO, MFA, token hırsızlığı ve oturum kayıtları.
+11. Zafiyet yönetimi (planlanıyor): CVE, CVSS, EPSS, KEV ve yama önceliği.
+12. Boru hattını korumak (planlanıyor): Sır, bağımlılık ve imaj taraması, SBOM, CI yetkileri.
+13. Container ve Kubernetes güvenliği (planlanıyor): En az yetki, RBAC, ağ kuralları, çalışma anı tespiti.
+14. Bulut güvenliği (planlanıyor): IAM, açık depolama, denetim kayıtları.
+15. Tespit mühendisliği (planlanıyor): Kural testleri, CI, kapsama ve ayar döngüsü.
+16. Bitirme tatbikatı (planlanıyor): Bilinmeyen bir veriden olay raporuna.
+
 ```bash
 git clone https://github.com/BetaISyn5243/hadoop-egitim.git
 cd hadoop-egitim/day01-hadoop && ./proof.sh

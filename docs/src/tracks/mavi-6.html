@@ -1,0 +1,75 @@
+<section id="ozet"><h1>Olay müdahalesi</h1><p class="lead">Doğrulanmış bir olayda kanıtı koruyup saldırganı sınırlandırabilecek, zaman çizelgesi ve kısa bir olay raporu yazabileceksin. Telaşla yapılan yanlış sıralı bir adım hem kanıtı yok eder hem saldırgana kapı bırakır.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>NIST’in olay müdahalesi rehberi <a href="https://csrc.nist.gov/pubs/sp/800/61/r3/final">SP 800-61 Rev. 3</a> (Nisan 2025) müdahaleyi CSF 2.0 işlevleriyle anlatır: hazırlık <b>Govern, Identify, Protect</b>; olayın kendisi <b>Detect, Respond, Recover</b>; öğrenilenler hepsine geri döner. Birçok ekipte eski adlar da kullanılır: hazırlık, tespit ve analiz, sınırlandırma, temizleme, kurtarma, olay sonrası.</p>
+<figure class="fig"><svg viewBox="0 0 720 200" role="img" aria-label="Govern, Identify ve Protect hazırlık tabanıdır; Detect, Respond ve Recover olay sırasında çalışır; iyileştirme çıktıları hepsine geri döner">
+<defs><marker id="m6a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-hi" x="40" y="20" width="180" height="54" rx="8"/><text class="f-txt" x="130" y="42" text-anchor="middle">Detect</text><text class="f-mut" x="130" y="60" text-anchor="middle">bul, doğrula</text>
+<line class="f-line" x1="220" y1="47" x2="266" y2="47" marker-end="url(#m6a)"/>
+<rect class="f-hi" x="270" y="20" width="180" height="54" rx="8"/><text class="f-txt" x="360" y="42" text-anchor="middle">Respond</text><text class="f-mut" x="360" y="60" text-anchor="middle">analiz, sınırla, bildir</text>
+<line class="f-line" x1="450" y1="47" x2="496" y2="47" marker-end="url(#m6a)"/>
+<rect class="f-hi" x="500" y="20" width="180" height="54" rx="8"/><text class="f-txt" x="590" y="42" text-anchor="middle">Recover</text><text class="f-mut" x="590" y="60" text-anchor="middle">güvenle geri dön</text>
+<rect class="f-box" x="40" y="116" width="640" height="54" rx="8"/><text class="f-txt" x="360" y="138" text-anchor="middle">Govern · Identify · Protect</text><text class="f-mut" x="360" y="156" text-anchor="middle">roller, iletişim listesi, envanter, yedek, log</text>
+<line class="f-line" x1="360" y1="116" x2="360" y2="78" marker-end="url(#m6a)"/>
+<text class="f-mut" x="360" y="192" text-anchor="middle">dersler iyileştirmeye yazılır ve bütün işlevlere döner</text>
+</svg><figcaption>Müdahale sırasında eksik çıkan log ya da yetki, hazırlığın iş listesidir.</figcaption></figure>
+<ul><li><b>Önce kayıt</b>: ne gördün, ne yaptın, saat kaçta (UTC).</li>
+<li><b>Uçucu kanıt önce</b>: açık oturumlar, süreçler ve bağlantılar kapatınca kaybolur.</li>
+<li><b>Sınırlandır</b>: hesabı devre dışı bırak, oturumu sonlandır, gerekiyorsa makineyi ağdan ayır.</li>
+<li><b>Temizle ve kurtar</b>: root yetkisine ulaşıldıysa güvenilir yol yeniden kurulumdur; sırları değiştir.</li>
+<li><b>Bildirim</b>: kişisel veri etkilendiyse yasal süreler olabilir (KVKK, GDPR). Karar teknik ekibin tek başına vereceği bir şey değildir; hukuk ve yönetime haber ver.</li></ul></section>
+<section id="lab"><h2>Dene</h2><p>Tatbikat olayında adımları sırayla seç. Önce yanlış sıralar dene (hemen kapat, yalnız IP engelle), sonra sıfırlayıp düzgün bir sıra kur.</p><div class="algo" data-algo="mavi_olay"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>~/mavi-lab</code> klasöründe <code>cizelge.py</code>:</p>
+<pre><code># Bir gostergeden (IP) baslayip olayin zaman cizelgesini cikarir.
+import json
+import sys
+
+ip = sys.argv[1]
+olaylar = [json.loads(s) for s in open("olaylar.jsonl")]
+# Bu adresten basariyla girilen hesaplar ve ilk giris zamani
+ele_gecen = {}
+for d in olaylar:
+    if d.get("ip") == ip and d["olay"] == "giris_basarili":
+        ele_gecen.setdefault(d["kullanici"], d["zaman"])
+yeni = set()
+for d in olaylar:
+    kim = d.get("kullanici")
+    sonrasi = kim in ele_gecen and d["zaman"] &gt;= ele_gecen[kim] and d["olay"] == "sudo"
+    if sonrasi and "useradd" in d["komut"]:
+        yeni.add(d["komut"].split()[-1])
+    if d.get("ip") == ip or sonrasi or (d["olay"] == "kullanici_olustu" and kim in yeni):
+        ayrinti = d.get("komut") or d.get("yol") or d.get("yontem", "")
+        print(d["zaman"], f"{d['olay']:17}", f"{kim or '':10}", ayrinti)
+print("ele gecen hesaplar:", ", ".join(ele_gecen) or "yok")
+print("saldirida acilan hesaplar:", ", ".join(yeni) or "yok")</code></pre>
+<pre><code>python3 cizelge.py 203.0.113.45
+sha256sum auth.log access.log olaylar.jsonl &gt; deliller.sha256
+sha256sum -c deliller.sha256</code></pre>
+<p>Çizelge 06:25:00’da başlayan sekiz denemeyi, 06:26:30’da <code>deploy</code> girişini, 06:27:30’da <code>useradd</code> komutunu ve <code>svc-yedek</code> hesabını göstermeli. Özet değeri, dosyanın sonradan değişmediğini gösterir; bu yüzden özeti ayrı bir yerde sakla.</p>
+<p>Sınırlandırma komutlarını yalnız <b>sana ait bir sanal makinede</b>, tatbikat için açtığın <code>deploy</code> hesabında dene:</p>
+<pre><code># once kanit: oturumlar, surecler, baglantilar, anahtarlar
+who; last -n 20
+ps -eo pid,user,lstart,cmd --sort=start_time
+sudo ss -tnp
+sudo cat /home/deploy/.ssh/authorized_keys
+# sonra sinirlandir
+sudo usermod --expiredate 1 deploy     # parola ve anahtarla girisi kapatir
+sudo pkill -KILL -u deploy             # acik surec ve oturumlari sonlandirir
+sudo ufw insert 1 deny from 203.0.113.45
+# geri almak icin: sudo usermod --expiredate '' deploy</code></pre>
+<p>Yalnız <code>passwd -l</code> yetmez: parolayı kilitler, SSH anahtarıyla giriş sürebilir. <code>svc-yedek</code> hesabının dosyalarını, <code>cron</code> kayıtlarını ve anahtarlarını kopyalamadan silme.</p>
+<p><b>Kanıt:</b> bir sayfalık olay raporu:</p>
+<pre><code>Ozet:            (iki cumle: ne oldu, etkisi ne)
+Zaman cizelgesi: (UTC, kanit kaynagi ile)
+Etkilenen:       (sunucu, hesap, veri)
+ATT&amp;CK:          (teknik numaralari)
+Yapilanlar:      (sinirlandirma, temizlik, kurtarma)
+Bilinmeyenler:   (bakilamayan ya da logu olmayan)
+Kok neden:       (orn. parola ile SSH acikti)
+Aksiyonlar:      (kim, ne, ne zamana)</code></pre>
+<h3>Sık hata: kök nedeni kapatmadan geri dönmek</h3>
+<p>Hesabı temizleyip parola ile SSH’yi açık bırakırsan aynı yol durur. Bu tatbikatta kalıcı düzeltme anahtarla giriş ve parolayı kapatmaktır (<a href="guvenlik-6.html">sunucuyu sıkılaştırmak</a>).</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Ele geçirilen sunucuyu hemen kapatmak neden her zaman doğru değil?</summary><p>Bellekteki süreçler ve bağlantılar kaybolur. Çoğu zaman ağdan ayırmak hem yayılmayı keser hem kanıtı korur. Aktif veri sızıntısı gibi durumlarda hız kanıttan önce gelebilir.</p></details>
+<details><summary>Saldırgan <code>sudo</code> kullandı. Açtığı hesabı silmek yeterli mi?</summary><p>Hayır. Root ile her şeyi değiştirmiş olabilir: başka hesaplar, anahtarlar, servisler, değiştirilmiş dosyalar. Güvenilir imajdan yeniden kur ve erişebildiği tüm sırları değiştir.</p></details>
+<details><summary>Olay sonrası toplantıda “kim hata yaptı” neden kötü bir sorudur?</summary><p>İnsanlar saklar ve sistemdeki neden bulunmaz. “Hangi koşul bunu mümkün kıldı ve neden geç fark ettik” diye sor.</p></details></section>

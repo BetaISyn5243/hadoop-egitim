@@ -1,0 +1,65 @@
+<section id="ozet"><h1>Toplama ve arama</h1><p class="lead">Logların bir SIEM’e nasıl ulaştığını anlatabilecek, süzme ve gruplama sorgularıyla bir şüpheli davranışı bulabileceksin. Analistin gününün büyük kısmı doğru soruyu sorguya çevirmekle geçer.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>SIEM</b>, logları merkezde toplayan, arayan ve kurallarla alarm üreten sistemdir. Splunk, Microsoft Sentinel, Elastic ve Wazuh yaygın örneklerdir. Sözdizimleri farklıdır, düşünme biçimi aynıdır: <b>süz, grupla, say, sırala</b>. <a href="sql-1.html">SQL yolunu</a> bitirdiysen büyük kısmını biliyorsun.</p>
+<figure class="fig"><svg viewBox="0 0 720 150" role="img" aria-label="Log hattı: kaynaktaki ajan toplar, ayrıştırıcı alanlara çevirir, depo saklar ve indeksler, arama ve alarm kuralları depodan okur">
+<defs><marker id="m2a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-box" x="8" y="40" width="150" height="56" rx="8"/><text class="f-txt" x="83" y="64" text-anchor="middle">ajan</text><text class="f-mut" x="83" y="82" text-anchor="middle">kaynakta okur</text>
+<line class="f-line" x1="158" y1="68" x2="192" y2="68" marker-end="url(#m2a)"/>
+<rect class="f-box" x="196" y="40" width="150" height="56" rx="8"/><text class="f-txt" x="271" y="64" text-anchor="middle">ayrıştırma</text><text class="f-mut" x="271" y="82" text-anchor="middle">ortak alanlar</text>
+<line class="f-line" x1="346" y1="68" x2="380" y2="68" marker-end="url(#m2a)"/>
+<rect class="f-hi" x="384" y="40" width="150" height="56" rx="8"/><text class="f-txt" x="459" y="64" text-anchor="middle">depo ve indeks</text><text class="f-mut" x="459" y="82" text-anchor="middle">saklama süresi</text>
+<line class="f-line" x1="534" y1="68" x2="568" y2="68" marker-end="url(#m2a)"/>
+<rect class="f-box" x="572" y="40" width="140" height="56" rx="8"/><text class="f-txt" x="642" y="64" text-anchor="middle">arama, alarm</text><text class="f-mut" x="642" y="82" text-anchor="middle">pano</text>
+<text class="f-warn" x="360" y="130" text-anchor="middle">hattın herhangi bir halkası durursa alarm sessiz kalır</text>
+</svg><figcaption>“Alarm yok” ile “veri yok” ayrı şeylerdir; veri akışını da izle.</figcaption></figure>
+<p>Aynı soru üç dilde (“hangi adres kaç farklı hesapta hata aldı?”). SPL ve KQL satırlarındaki tablo adları örnektir:</p>
+<table><tr><th>Dil</th><th>Sorgu</th></tr>
+<tr><td>SQL</td><td><code>SELECT ip, count(DISTINCT kullanici) FROM logs WHERE olay='giris_hatali' GROUP BY ip</code></td></tr>
+<tr><td>SPL (Splunk)</td><td><code>index=auth olay=giris_hatali | stats dc(kullanici) by ip</code></td></tr>
+<tr><td>KQL (Sentinel)</td><td><code>Logs_CL | where olay == "giris_hatali" | summarize dcount(kullanici) by ip</code></td></tr></table>
+<p>Her sorguda önce <b>zaman aralığını</b> daralt: hem hızlanır hem eski olaylar karışmaz. <code>dcount</code> gibi fonksiyonlar büyük veride yaklaşık sonuç verebilir.</p></section>
+<section id="lab"><h2>Dene</h2><p>Süzgeç ve gruplamayı değiştir. Aynı veride “adet” ile “farklı kullanıcı” sütunlarının farklı adresleri öne çıkardığını gör.</p><div class="algo" data-algo="mavi_arama"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><a href="mavi-1.html">İlk derste</a> ürettiğin <code>~/mavi-lab/olaylar.jsonl</code> dosyasını SQLite’a yükle. <code>sqlite3</code> komutu gerekir (<code>sudo apt install sqlite3</code>).</p>
+<p><code>yukle.py</code>:</p>
+<pre><code># olaylar.jsonl dosyasini SQLite tablosuna yukler
+import json
+import sqlite3
+
+SUTUN = ["zaman", "host", "olay", "kullanici", "ip", "yontem", "komut", "metot", "yol", "kod", "ajan"]
+db = sqlite3.connect("olaylar.db")
+db.execute("DROP TABLE IF EXISTS logs")
+db.execute(f"CREATE TABLE logs ({', '.join(SUTUN)})")
+with open("olaylar.jsonl") as f:
+    db.executemany(f"INSERT INTO logs VALUES ({', '.join('?' * len(SUTUN))})",
+                   [[d.get(s) for s in SUTUN] for d in map(json.loads, f)])
+db.commit()
+print(db.execute("SELECT count(*) FROM logs").fetchone()[0], "satir yuklendi")</code></pre>
+<p><code>sorgu.sql</code>:</p>
+<pre><code>.headers on
+.mode column
+-- 1) Ne tur olaylar var?
+SELECT olay, count(*) AS adet FROM logs GROUP BY olay ORDER BY adet DESC;
+-- 2) En cok hatali giris hangi adresten, kac farkli kullaniciya?
+SELECT ip, count(*) AS hata, count(DISTINCT kullanici) AS kullanici,
+       min(zaman) AS ilk, max(zaman) AS son
+FROM logs WHERE olay = 'giris_hatali' GROUP BY ip ORDER BY hata DESC;
+-- 3) Hata yapan bir adresten sonradan basarili giris var mi?
+SELECT b.zaman, b.ip, b.kullanici, b.yontem FROM logs b
+WHERE b.olay = 'giris_basarili' AND EXISTS (
+  SELECT 1 FROM logs h WHERE h.olay = 'giris_hatali' AND h.ip = b.ip AND h.zaman &lt; b.zaman);
+-- 4) Web: cok sayida bulunamayan yol isteyen adres
+SELECT ip, count(*) AS istek, count(DISTINCT yol) AS yol, ajan
+FROM logs WHERE olay = 'http' AND kod &gt;= 400 GROUP BY ip, ajan ORDER BY istek DESC;</code></pre>
+<pre><code>cd ~/mavi-lab
+python3 yukle.py
+sqlite3 olaylar.db &lt; sorgu.sql</code></pre>
+<p>Üçüncü sorgu iki adres döndürür. <code>192.0.2.10</code> bir kez yanlış yazıp giren kullanıcıdır; <code>203.0.113.45</code> sekiz farklı hesabı denedikten sonra <code>deploy</code> ile girmiştir. Sorgu aday üretir, kararı bağlam verdirir.</p>
+<p>İstersen aynı alanları gerçek bir SIEM’de de dene: Splunk’ın deneme sürümü, Elastic ya da Wazuh kendi bilgisayarında kurulabilir. Bunlar ciddi bellek ister; bu ders için gerekmez.</p>
+<p><b>Kanıt:</b> <code>sorgu.sql</code> dosyana kendi yazdığın bir beşinci sorgu: “başarılı girişten sonraki 10 dakikada aynı kullanıcı <code>sudo</code> çalıştırdı mı?”</p>
+<h3>Sık arıza: sorgu boş dönüyor</h3>
+<p>Koşulları tek tek kaldır. Önce <code>SELECT DISTINCT olay FROM logs</code> ile değerlerin gerçek yazılışına bak. SQLite’ta <code>=</code> büyük/küçük harfe duyarlıdır; SIEM ürünlerinde bu davranış işlece göre değişir.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Bütün logları süresiz saklamak neden iyi bir fikir değil?</summary><p>Maliyet büyür ve kişisel veri gereğinden uzun tutulur. Kaynağın değerine ve yasal yükümlülüğe göre süre belirle; sık aranan veriyi hızlı, eskisini ucuz depoda tut.</p></details>
+<details><summary>Dün her gün binlerce olay gönderen sunucudan bugün hiç olay yok. Bu iyi haber mi?</summary><p>Hayır, önce araştırılır: ajan durmuş, disk dolmuş, ağ kesilmiş ya da biri loglamayı kapatmış olabilir. Kaynak başına “veri gelmiyor” alarmı kur.</p></details>
+<details><summary>Süzmeyi gruplamadan önce yapmak neden önemli?</summary><p><code>WHERE</code> satırları gruplanmadan eler, işlenecek veri küçülür. Gruplar üzerinde koşul <code>HAVING</code> ile verilir; ikisini karıştırmak yanlış sayım üretir.</p></details></section>

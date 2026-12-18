@@ -32,6 +32,8 @@ def page_name(n):
     return f"gun{n}.html"
 
 
+# Letters for the independent tracks, in TRACKS order.
+MARKS = "ABCDEFGHIJ"[:len(TRACKS)]
 SITE = "https://egitim.batuhanturgut.com/"
 SITE_NAME = "Açık eğitim"
 AUTHOR = {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}
@@ -194,7 +196,7 @@ def track_stages():
                           f'<b>{title}</b><small>{goal}</small></a>{done_button(item)}</div>')
             else:
                 tiles += f'<div class="card tile planned"><small>ders {n} · planlanıyor</small><b>{title}</b><small>{goal}</small></div>'
-        stages += (f'<section id="{track["id"]}" class="stage-area" data-area><span class="step">{"ABCDE"[i - 1]}</span><h2>{track["title"]}</h2>'
+        stages += (f'<section id="{track["id"]}" class="stage-area" data-area><span class="step">{MARKS[i - 1]}</span><h2>{track["title"]}</h2>'
                    f'<p>{track["goal"]}</p><div class="progress"><b><i></i></b><span></span></div><div class="grid">{tiles}</div></section>\n')
     return stages
 
@@ -230,9 +232,9 @@ def home(ready):
 
     area_paths = "".join(path(i, a["id"], a["title"], f'{len(a["days"])} gün · {len(a["algos"])} algoritma')
                          for i, a in enumerate(AREAS, 1))
-    track_paths = "".join(path("ABCDE"[i], t["id"], t["title"], f'{len(t["lessons"])} ders') for i, t in enumerate(TRACKS))
+    track_paths = "".join(path(MARKS[i], t["id"], t["title"], f'{len(t["lessons"])} ders') for i, t in enumerate(TRACKS))
     main = ('<section id="ozet" class="hero"><h1>Açık eğitim: yol haritası</h1>\n'
-            '<p>Veri platformu ve LLMOps için sıralı bir yol (1–5) ve bağımsız beş yol (A–E). Algoritma ve yol dersleri tarayıcıda çalışır; '
+            f'<p>Veri platformu ve LLMOps için sıralı bir yol (1–5) ve bağımsız yollar (A–{MARKS[-1]}). Algoritma ve yol dersleri tarayıcıda çalışır; '
             'sistemleri kendi bilgisayarında Docker ile kurar, bozar ve onarırsın. İlerleme yalnız bu tarayıcıda saklanır, üyelik yok.</p>\n'
             '<div class="progress total"><b><i></i></b><span></span></div>\n'
             f'<div class="label">Veri platformu ve LLMOps · sırayla</div><div class="paths">{area_paths}</div>\n'
@@ -242,7 +244,7 @@ def home(ready):
             '<p><small>Gün adımları için Docker ve temel terminal bilgisi yeterli. 8. gün NVIDIA GPU ister.</small></p></section>\n' + stages + track_stages())
     nav = ('<a class="brand" href="index.html">Açık eğitim</a><a href="algoritmalar.html">Algoritma laboratuvarı</a><b>Veri ve LLMOps</b>'
            + "".join(f'<a href="#{a["id"]}">{i}. {a["title"]}</a>' for i, a in enumerate(AREAS, 1))
-           + "<b>Diğer yollar</b>" + "".join(f'<a href="#{t["id"]}">{"ABCDE"[i]}. {t["title"]}</a>' for i, t in enumerate(TRACKS)))
+           + "<b>Diğer yollar</b>" + "".join(f'<a href="#{t["id"]}">{MARKS[i]}. {t["title"]}</a>' for i, t in enumerate(TRACKS)))
     write_page("index.html", "Açık eğitim: yol haritası", first_paragraph(main), nav, main)
 
 

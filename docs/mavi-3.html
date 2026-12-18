@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Saldırıyı adlandırmak: MITRE ATT&CK | Açık eğitim</title>
+<meta name="description" content="Taktik, teknik ve kanıt. Savunma güvenliği (mavi takım) yolu, ders 3.">
+<link rel="canonical" href="https://egitim.batuhanturgut.com/mavi-3.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
+<meta property="og:title" content="Saldırıyı adlandırmak: MITRE ATT&amp;CK | Açık eğitim">
+<meta property="og:description" content="Taktik, teknik ve kanıt. Savunma güvenliği (mavi takım) yolu, ders 3.">
+<meta property="og:url" content="https://egitim.batuhanturgut.com/mavi-3.html"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Saldırıyı adlandırmak: MITRE ATT&CK", "description": "Taktik, teknik ve kanıt. Savunma güvenliği (mavi takım) yolu, ders 3.", "url": "https://egitim.batuhanturgut.com/mavi-3.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>Savunma güvenliği (mavi takım)</b><a href="mavi-1.html" data-done-mark="mavi-1">1. Log okumak</a><a href="mavi-2.html" data-done-mark="mavi-2">2. Toplama ve arama</a><a href="mavi-3.html" class="here" data-done-mark="mavi-3">3. Saldırıyı adlandırmak: MITRE ATT&CK</a><a href="mavi-4.html" data-done-mark="mavi-4">4. Tespit kuralı yazmak: Sigma</a><a href="mavi-5.html" data-done-mark="mavi-5">5. Alarm ayıklama (triyaj)</a><a href="mavi-6.html" data-done-mark="mavi-6">6. Olay müdahalesi</a><span class="soon">7. Linux sunucuda iz sürmek</span><span class="soon">8. Ağ trafiğini izlemek</span><span class="soon">9. Web saldırılarını loglarda görmek</span><span class="soon">10. Kimlik saldırıları</span><span class="soon">11. Zafiyet yönetimi</span><span class="soon">12. Boru hattını korumak</span><span class="soon">13. Container ve Kubernetes güvenliği</span><span class="soon">14. Bulut güvenliği</span><span class="soon">15. Tespit mühendisliği</span><span class="soon">16. Bitirme tatbikatı</span></nav>
+<main>
+<section id="ozet"><div class="crumb"><a href="index.html#mavi">Savunma güvenliği (mavi takım)</a><span>Ders 3 / 16</span></div><h1>Saldırıyı adlandırmak: MITRE ATT&amp;CK</h1><p class="lead">Gördüğün davranışı bir ATT&amp;CK taktiği ve tekniğiyle adlandırabilecek, elindeki tespitlerin nerede boşluk bıraktığını söyleyebileceksin. Ortak adlar, “tuhaf bir şeyler oldu” cümlesini ekip içinde ve raporda aynı anlaşılan bir bulguya çevirir.</p><button type="button" class="done ghost" data-done="mavi-3" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><a href="https://attack.mitre.org/">ATT&amp;CK</a>, gözlenen saldırgan davranışlarının açık bir kataloğudur.</p>
+<ul><li><b>Taktik</b>: saldırganın o adımdaki amacı (neden). Örnek: kimlik bilgisi elde etmek, <code>TA0006</code>.</li>
+<li><b>Teknik</b> ve alt teknik: amaca ulaşma yolu (nasıl). Örnek: <code>T1110</code> Brute Force, <code>T1110.003</code> Password Spraying.</li>
+<li><b>Kanıt</b>: eşlemeyi dayandırdığın kayıt. Kanıtsız teknik numarası yazma.</li></ul>
+<figure class="fig"><svg viewBox="0 0 720 150" role="img" aria-label="Tatbikattaki saldırı dört adımdır: keşif taraması, parola püskürtme ile kimlik bilgisi, geçerli hesapla ilk erişim ve yeni hesapla kalıcılık">
+<defs><marker id="m3a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-box" x="8" y="30" width="160" height="70" rx="8"/><text class="f-acc" x="88" y="54" text-anchor="middle">keşif</text><text class="f-txt" x="88" y="74" text-anchor="middle">yol taraması</text><text class="f-mut" x="88" y="92" text-anchor="middle">T1595.003</text>
+<line class="f-line" x1="168" y1="65" x2="188" y2="65" marker-end="url(#m3a)"/>
+<rect class="f-box" x="192" y="30" width="160" height="70" rx="8"/><text class="f-acc" x="272" y="54" text-anchor="middle">kimlik bilgisi</text><text class="f-txt" x="272" y="74" text-anchor="middle">püskürtme</text><text class="f-mut" x="272" y="92" text-anchor="middle">T1110.003</text>
+<line class="f-line" x1="352" y1="65" x2="372" y2="65" marker-end="url(#m3a)"/>
+<rect class="f-box" x="376" y="30" width="160" height="70" rx="8"/><text class="f-acc" x="456" y="54" text-anchor="middle">ilk erişim</text><text class="f-txt" x="456" y="74" text-anchor="middle">geçerli hesap</text><text class="f-mut" x="456" y="92" text-anchor="middle">T1078.003</text>
+<line class="f-line" x1="536" y1="65" x2="556" y2="65" marker-end="url(#m3a)"/>
+<rect class="f-hi" x="560" y="30" width="152" height="70" rx="8"/><text class="f-acc" x="636" y="54" text-anchor="middle">kalıcılık</text><text class="f-txt" x="636" y="74" text-anchor="middle">yeni hesap</text><text class="f-mut" x="636" y="92" text-anchor="middle">T1136.001</text>
+<text class="f-mut" x="360" y="132" text-anchor="middle">gerçek olaylarda sıra atlanır, tekrarlanır ya da bazı adımlar hiç görünmez</text>
+</svg><figcaption>Tatbikat verisindeki adımlar. Tarayıcı ile saldıran adres farklıdır; ilişkili olduklarını gösteren kanıt yoktur.</figcaption></figure>
+<p>ATT&amp;CK sürümlüdür ve değişir: örneğin eski “Defense Evasion” taktiği güncel sürümde <b>Stealth</b> ve <b>Defense Impairment</b> olarak ayrılmıştır. Raporda kullandığın sürümü belirt. Matristeki her kutuyu yeşile boyamak hedef değildir; bir teknik için tek zayıf kuralın olması o tekniği yakaladığın anlamına gelmez.</p></section>
+<section id="lab"><h2>Dene</h2><p>Her gözlem için taktiği seç. Doğru taktikte teknik açılır.</p><div class="algo" data-algo="mavi_attack"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>~/mavi-lab</code> klasöründe <code>esle.py</code>:</p>
+<pre><code># Gozlenen davranisi ATT&amp;CK teknigine esler ve Navigator katmani yazar (katman.json).
+import json
+
+olaylar = [json.loads(s) for s in open("olaylar.jsonl")]
+bulgu = {}  # teknik -&gt; (ad, kanit listesi)
+
+def ekle(teknik, ad, kanit):
+    bulgu.setdefault(teknik, (ad, []))[1].append(kanit)
+
+for ip in {d["ip"] for d in olaylar if "ip" in d}:
+    hata = [d for d in olaylar if d.get("ip") == ip and d["olay"] == "giris_hatali"]
+    hedef = {d["kullanici"] for d in hata}
+    if len(hedef) &gt;= 5:
+        ekle("T1110.003", "Password Spraying", f"{ip}: {len(hedef)} farkli kullanici")
+        for d in olaylar:
+            if d.get("ip") == ip and d["olay"] == "giris_basarili":
+                ekle("T1078.003", "Valid Accounts: Local Accounts", f"{ip}: {d['kullanici']} ile giris")
+    yollar = {d["yol"] for d in olaylar if d.get("ip") == ip and d["olay"] == "http" and d["kod"] &gt;= 400}
+    if len(yollar) &gt;= 5:
+        ekle("T1595.003", "Active Scanning: Wordlist Scanning", f"{ip}: {len(yollar)} farkli yol")
+for d in olaylar:
+    if d["olay"] == "kullanici_olustu":
+        ekle("T1136.001", "Create Account: Local Account", f"{d['kullanici']} hesabi acildi")
+
+for teknik, (ad, kanit) in sorted(bulgu.items()):
+    print(teknik, ad, "-&gt;", "; ".join(kanit))
+katman = {"name": "tatbikat", "domain": "enterprise-attack", "versions": {"layer": "4.5"},
+          "techniques": [{"techniqueID": t, "score": 1, "comment": "; ".join(k)} for t, (_, k) in bulgu.items()]}
+with open("katman.json", "w") as f:
+    json.dump(katman, f, indent=1)</code></pre>
+<pre><code>python3 esle.py</code></pre>
+<p>Dört satır görmelisin: <code>T1078.003</code>, <code>T1110.003</code>, <code>T1136.001</code> ve <code>T1595.003</code>. Oluşan <code>katman.json</code> dosyasını <a href="https://mitre-attack.github.io/attack-navigator/">ATT&amp;CK Navigator</a> içinde “Open Existing Layer” ile açıp işaretli kutuları görebilirsin; Navigator eski katman sürümü için güncelleme önerebilir.</p>
+<p>Betikteki eşikler (5 farklı kullanıcı, 5 farklı yol) bir karardır. Onları değiştirip neyin kaybolduğunu gör.</p>
+<p><b>Kanıt:</b> dört teknik için birer satırlık tablo (teknik, kanıt satırı, bunu gören log kaynağı) ve göremediğin bir teknik: örneğin <code>deploy</code> oturumunda eklenmiş bir SSH anahtarı (<code>T1098.004</code>) bu loglarda görünmez.</p>
+<h3>Sık hata: araca teknik demek</h3>
+<p><code>curl</code> ya da <code>nmap</code> bir araçtır; teknik, onunla yapılmaya çalışılan şeydir. Aynı araç yönetici tarafından olağan işte de kullanılır.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Taktik ile teknik farkı nedir?</summary><p>Taktik amacı, teknik yöntemi anlatır. Bir teknik birden çok amaca hizmet edebildiği için birden çok taktik altında yer alabilir (örneğin <code>T1078</code>).</p></details>
+<details><summary>Port taraması internete açık her sunucuda görülür. Alarm üretmeli mi?</summary><p>Tek başına çoğunlukla hayır; kaydedilir ve bağlam olarak kullanılır. Tarayan adres sonradan başarılı istek ya da giriş yaparsa öncelik yükselir.</p></details>
+<details><summary>Navigator’da yeşil kutu çok. Güvende misin?</summary><p>Hayır. Kuralın gerekli log gelmeden çalışmaz, tekniğin yalnız bir biçimini yakalayabilir ve hiç sınanmamış olabilir. Kapsamayı test verisiyle doğrula.</p></details></section>
+<div class="pager"><a class="btn ghost" href="mavi-2.html"><small>‹ Önceki ders</small>2. Toplama ve arama</a><a class="btn ghost" href="mavi-4.html"><small>Sonraki ders ›</small>4. Tespit kuralı yazmak: Sigma</a></div></main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-mavi.js"></script></body></html>

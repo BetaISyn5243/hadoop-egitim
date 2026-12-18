@@ -34,6 +34,7 @@ def page_name(n):
     return f"gun{n}.html"
 
 
+# Letters for the independent tracks, in TRACKS order.
 SITE = "https://egitim.batuhanturgut.com/"
 SITE_NAME = "Açık eğitim"
 AUTHOR = {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}

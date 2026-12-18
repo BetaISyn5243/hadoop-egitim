@@ -4,7 +4,7 @@
 
 ## Başlangıç
 
-- [Açık eğitim: yol haritası](https://egitim.batuhanturgut.com/): Veri platformu ve LLMOps için sıralı bir yol (1–5) ve 6 ek yol (A–F). Algoritma ve yol dersleri tarayıcıda çalışır; sistemleri kendi bilgisayarında Docker ile…
+- [Açık eğitim: yol haritası](https://egitim.batuhanturgut.com/): Veri platformu ve LLMOps için sıralı bir yol (1–5) ve 7 ek yol (A–G). Algoritma ve yol dersleri tarayıcıda çalışır; sistemleri kendi bilgisayarında Docker ile…
 - [Algoritma laboratuvarı](https://egitim.batuhanturgut.com/algoritmalar.html): Sistemlerin içindeki fikirler, tarayıcında çalışır: kurulum yok, sunucuya hiçbir şey gönderilmez. Sürgüleri oynat, sonucu izle.
 
 ## Veri platformu ve LLMOps
@@ -75,3 +75,12 @@
 - [Yapılandırılmış log ve dağıtık izleme](https://egitim.batuhanturgut.com/sre-4.html): Bir isteği servisler boyunca takip etmek. SRE, DevOps ve sistem tasarımı yolu, ders 4.
 - [Olay yönetimi ve postmortem](https://egitim.batuhanturgut.com/sre-5.html): Roller, iletişim, suçlamasız inceleme. SRE, DevOps ve sistem tasarımı yolu, ders 5.
 - [Timeout, retry ve yeniden deneme fırtınası](https://egitim.batuhanturgut.com/sre-6.html): Yardım eden denemeyi zarar verenden ayırmak. SRE, DevOps ve sistem tasarımı yolu, ders 6.
+
+## Savunma güvenliği (mavi takım)
+
+- [Log okumak](https://egitim.batuhanturgut.com/mavi-1.html): Ham satırdan alanlara, tek saat dilimine. Savunma güvenliği (mavi takım) yolu, ders 1.
+- [Toplama ve arama](https://egitim.batuhanturgut.com/mavi-2.html): SIEM hattı, süzme, gruplama. Savunma güvenliği (mavi takım) yolu, ders 2.
+- [Saldırıyı adlandırmak: MITRE ATT&CK](https://egitim.batuhanturgut.com/mavi-3.html): Taktik, teknik ve kanıt. Savunma güvenliği (mavi takım) yolu, ders 3.
+- [Tespit kuralı yazmak: Sigma](https://egitim.batuhanturgut.com/mavi-4.html): Kural, sorguya çevirme, sınama. Savunma güvenliği (mavi takım) yolu, ders 4.
+- [Alarm ayıklama (triyaj)](https://egitim.batuhanturgut.com/mavi-5.html): Doğru ve yanlış alarm, eşik, öncelik. Savunma güvenliği (mavi takım) yolu, ders 5.
+- [Olay müdahalesi](https://egitim.batuhanturgut.com/mavi-6.html): Kanıt, sınırlandırma, zaman çizelgesi, rapor. Savunma güvenliği (mavi takım) yolu, ders 6.

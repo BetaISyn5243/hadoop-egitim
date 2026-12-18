@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Alarm ayıklama (triyaj) | Açık eğitim</title>
+<meta name="description" content="Doğru ve yanlış alarm, eşik, öncelik. Savunma güvenliği (mavi takım) yolu, ders 5.">
+<link rel="canonical" href="https://egitim.batuhanturgut.com/mavi-5.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
+<meta property="og:title" content="Alarm ayıklama (triyaj) | Açık eğitim">
+<meta property="og:description" content="Doğru ve yanlış alarm, eşik, öncelik. Savunma güvenliği (mavi takım) yolu, ders 5.">
+<meta property="og:url" content="https://egitim.batuhanturgut.com/mavi-5.html"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Alarm ayıklama (triyaj)", "description": "Doğru ve yanlış alarm, eşik, öncelik. Savunma güvenliği (mavi takım) yolu, ders 5.", "url": "https://egitim.batuhanturgut.com/mavi-5.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>Savunma güvenliği (mavi takım)</b><a href="mavi-1.html" data-done-mark="mavi-1">1. Log okumak</a><a href="mavi-2.html" data-done-mark="mavi-2">2. Toplama ve arama</a><a href="mavi-3.html" data-done-mark="mavi-3">3. Saldırıyı adlandırmak: MITRE ATT&CK</a><a href="mavi-4.html" data-done-mark="mavi-4">4. Tespit kuralı yazmak: Sigma</a><a href="mavi-5.html" class="here" data-done-mark="mavi-5">5. Alarm ayıklama (triyaj)</a><a href="mavi-6.html" data-done-mark="mavi-6">6. Olay müdahalesi</a><span class="soon">7. Linux sunucuda iz sürmek</span><span class="soon">8. Ağ trafiğini izlemek</span><span class="soon">9. Web saldırılarını loglarda görmek</span><span class="soon">10. Kimlik saldırıları</span><span class="soon">11. Zafiyet yönetimi</span><span class="soon">12. Boru hattını korumak</span><span class="soon">13. Container ve Kubernetes güvenliği</span><span class="soon">14. Bulut güvenliği</span><span class="soon">15. Tespit mühendisliği</span><span class="soon">16. Bitirme tatbikatı</span></nav>
+<main>
+<section id="ozet"><div class="crumb"><a href="index.html#mavi">Savunma güvenliği (mavi takım)</a><span>Ders 5 / 16</span></div><h1>Alarm ayıklama (triyaj)</h1><p class="lead">Bir alarmı kanıtla doğru ya da yanlış diye sınıflandırabilecek, önceliklendirebilecek ve eşik değiştirmenin neyi kazandırıp neyi kaybettirdiğini gösterebileceksin. Bakılamayacak kadar çok alarm üreten sistem, hiç alarm üretmeyen kadar kördür.</p><button type="button" class="done ghost" data-done="mavi-5" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<table><tr><th>Sonuç</th><th>Anlamı</th></tr>
+<tr><td>Doğru pozitif</td><td>Alarm var, gerçekten kötü davranış var</td></tr>
+<tr><td>Yanlış pozitif</td><td>Alarm var, masum davranış</td></tr>
+<tr><td>Yanlış negatif</td><td>Kötü davranış var, alarm yok (en sessiz hata)</td></tr>
+<tr><td>İyi huylu pozitif</td><td>Kural doğru yakaladı ama davranış izinli (ör. planlı tarama)</td></tr></table>
+<p>Her alarmda aynı sırayla ilerle ve yazarak ilerle:</p>
+<figure class="fig"><svg viewBox="0 0 720 190" role="img" aria-label="Triyaj akışı: alarmı anla, bağlam topla, başarı olup olmadığını kontrol et; sonra kapat ve gerekçe yaz ya da olaya yükselt">
+<defs><marker id="m5a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="f-mut" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="f-box" x="8" y="64" width="150" height="56" rx="8"/><text class="f-txt" x="83" y="88" text-anchor="middle">anla</text><text class="f-mut" x="83" y="106" text-anchor="middle">kural ne arıyor?</text>
+<line class="f-line" x1="158" y1="92" x2="192" y2="92" marker-end="url(#m5a)"/>
+<rect class="f-box" x="196" y="64" width="150" height="56" rx="8"/><text class="f-txt" x="271" y="88" text-anchor="middle">bağlam</text><text class="f-mut" x="271" y="106" text-anchor="middle">kim, hangi varlık?</text>
+<line class="f-line" x1="346" y1="92" x2="380" y2="92" marker-end="url(#m5a)"/>
+<rect class="f-hi" x="384" y="64" width="150" height="56" rx="8"/><text class="f-txt" x="459" y="88" text-anchor="middle">başardı mı?</text><text class="f-mut" x="459" y="106" text-anchor="middle">sonrasına bak</text>
+<line class="f-line" x1="534" y1="76" x2="568" y2="44" marker-end="url(#m5a)"/>
+<line class="f-line" x1="534" y1="108" x2="568" y2="144" marker-end="url(#m5a)"/>
+<rect class="f-box" x="572" y="16" width="140" height="52" rx="8"/><text class="f-txt" x="642" y="38" text-anchor="middle">kapat</text><text class="f-mut" x="642" y="56" text-anchor="middle">gerekçe yaz</text>
+<rect class="f-box" x="572" y="120" width="140" height="52" rx="8"/><text class="f-warn" x="642" y="142" text-anchor="middle">yükselt</text><text class="f-mut" x="642" y="160" text-anchor="middle">olay aç</text>
+</svg><figcaption>“Emin değilim” geçerli bir sonuçtur: neye baktığını ve neyin eksik olduğunu yazıp yükselt.</figcaption></figure>
+<p>Öncelik yalnız kuralın <code>level</code> alanı değildir: varlığın önemi, hesabın yetkisi ve girişimin başarılı olup olmadığı birlikte belirler. Saldırı nadir olduğu için küçük bir yanlış alarm oranı bile gerçekleri gömer: günde 100.000 masum olayın binde biri alarm üretirse 100 boş alarm eder.</p></section>
+<section id="lab"><h2>Dene</h2><p>Dört kaynak var: ikisi masum, ikisi saldırı. Ölçütü, pencereyi ve eşiği değiştirerek hiç kaçırmadan ve boş alarm üretmeden bir ayar bulmaya çalış.</p><div class="algo" data-algo="mavi_triage"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>~/mavi-lab</code> klasöründe <code>alarm.py</code>:</p>
+<pre><code># Ayni veride iki alarm kurali: adet esigi ve farkli kullanici esigi.
+import json
+from datetime import datetime, timedelta
+
+SALDIRGAN = {"203.0.113.45"}  # tatbikatin cevap anahtari; gercek hayatta bunu triyaj bulur
+hatalar = [d for d in map(json.loads, open("olaylar.jsonl")) if d["olay"] == "giris_hatali"]
+
+def alarmlar(pencere_dk, esik, say):
+    bulunan = set()
+    for son in hatalar:
+        t = datetime.fromisoformat(son["zaman"])
+        pencere = [h for h in hatalar if h["ip"] == son["ip"]
+                   and t - timedelta(minutes=pencere_dk) &lt; datetime.fromisoformat(h["zaman"]) &lt;= t]
+        if say(pencere) &gt;= esik:
+            bulunan.add(son["ip"])
+    return bulunan
+
+olcutler = {"adet": len, "farkli kullanici": lambda p: len({h["kullanici"] for h in p})}
+print(f"{'olcut':17} {'pencere':&gt;7} {'esik':&gt;4}  alarm  dogru  yanlis  kacan")
+for ad, say in olcutler.items():
+    for pencere, esik in [(5, 3), (5, 5), (10, 10), (60, 20), (10, 5)]:
+        a = alarmlar(pencere, esik, say)
+        print(f"{ad:17} {pencere:&gt;5}dk {esik:&gt;4}  {len(a):&gt;5}  {len(a &amp; SALDIRGAN):&gt;5}  {len(a - SALDIRGAN):&gt;6}  {len(SALDIRGAN - a):&gt;5}")</code></pre>
+<pre><code>python3 alarm.py</code></pre>
+<p>Adet ölçütü ya eski parolalı betik için de alarm verir ya da saldırganı kaçırır. “5 dakikada 5 farklı kullanıcı” bu veride yalnız saldırganı bulur. Eşik 10 olduğunda o da kaçar. Tek bir veri setinde temiz görünen ayar genel doğru değildir; yavaş püskürtme için uzun pencereli ikinci bir kural gerekir.</p>
+<p>Şimdi <code>192.0.2.50</code> alarmını triyaj et: hangi kullanıcı, hangi aralıkla, hiç başarılı olmuş mu? Düzenli dakikalık tekrar bir betiği düşündürür ama kanıtlamaz; kaynağın sahibine doğrulat.</p>
+<p><b>Kanıt:</b> iki alarm için kısa triyaj notu:</p>
+<pre><code>Alarm:        (kural adı, zaman UTC)
+Varlık:       (sunucu, hesap, kaynak adres)
+Gözlem:       (kanıt satırları)
+Başarı var mı: evet / hayır / bilinmiyor
+Karar:        doğru / yanlış / iyi huylu pozitif / yükseltildi
+Gerekçe:
+Sonraki adım: (ör. betiğin parolası güncellenecek)</code></pre>
+<h3>Sık hata: alarmı susturup geçmek</h3>
+<p>Gürültülü kaynağı bütünüyle beyaz listeye almak, o adresten gelecek gerçek saldırıyı da gizler. Önce kök nedeni düzelt (parolayı güncelle), süzgeci dar ve süreli tut.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Aynı adresten 500 hatalı giriş ile 8 hatalı ve 1 başarılı giriş: hangisi önce?</summary><p>İkincisi. Başarılı giriş, ele geçirme ihtimali demektir. İlki büyük ama henüz sonuç vermemiş bir deneme.</p></details>
+<details><summary>Ofisin tek dış adresinden birçok kullanıcı hata alıyor. Saldırı mı?</summary><p>NAT arkasında olağandır. Kullanıcı başına başarı, saat, cihaz ve parola değişikliği gibi bağlama bak; yalnız adrese göre karar verme.</p></details>
+<details><summary>Yanlış negatifi nasıl fark edersin?</summary><p>Alarm listesine bakarak edemezsin. Kontrollü tatbikatla bilinen davranışı üretirsin, olay sonrası “neden uyarmadı” diye sorarsın ve log akışının sürdüğünü izlersin.</p></details></section>
+<div class="pager"><a class="btn ghost" href="mavi-4.html"><small>‹ Önceki ders</small>4. Tespit kuralı yazmak: Sigma</a><a class="btn ghost" href="mavi-6.html"><small>Sonraki ders ›</small>6. Olay müdahalesi</a></div></main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-mavi.js"></script></body></html>

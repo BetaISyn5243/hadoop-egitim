@@ -1,0 +1,53 @@
+<section id="ozet"><h1>Aşırı yük ve zincirleme arıza</h1><p class="lead">Bu dersin sonunda kapasitesinin iki katı yük alan bir servisin neden neredeyse hiç iş bitirmediğini gösterebilecek ve yükü nerede, nasıl keseceğini yazabileceksin. Yeniden denemenin yükü nasıl büyüttüğü <a href="sre-6.html">ders 6</a>’daydı.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Aşırı yükte sorun yavaşlık değil, boşa çalışmaktır.</b> Gelen istek bitirilenden fazlaysa kuyruk büyür. Bekleme süresi istemcinin süre sınırını geçtiğinde sunucu artık kimsenin beklemediği cevaplar üretir: işlemci %100, yararlı iş sıfıra yakın.</p>
+<p><b>Yük atma (load shedding)</b>: kapasitenin üstündeki isteği en başta, ucuza reddet (429 ya da 503). Reddedilen istemci hemen öğrenir; kabul edilen istek zamanında biter.</p>
+<ul><li><b>Kuyruğu sınırla.</b> Sınır, kuyruktaki son isteğin süre dolmadan biteceği kadar olsun: kapasite × kabul edilebilir bekleme.</li>
+<li><b>Önceliklendir.</b> Ödeme isteği ile arka plan raporu aynı sırada beklememeli.</li>
+<li><b>Geri basınç (backpressure)</b>: alt sistem doluysa üst sisteme “yavaşla” de; sınırsız tampon sorunu yalnız erteler.</li>
+<li><b>Sade cevap ver.</b> Yük altında öneri listesi gibi ikincil işleri kapat.</li></ul>
+<figure class="fig"><svg viewBox="0 0 720 170" role="img" aria-label="Üç sunuculu havuzda biri düşünce yük kalan ikisine biner, sonra onlar da sırayla düşer.">
+<rect x="10" y="30" width="200" height="90" rx="8" class="f-box"/><text x="110" y="65" text-anchor="middle" class="f-txt">3 sunucu</text><text x="110" y="95" text-anchor="middle" class="f-txt">her biri %60</text>
+<rect x="260" y="30" width="200" height="90" rx="8" class="f-hi"/><text x="360" y="65" text-anchor="middle" class="f-txt">biri düşer</text><text x="360" y="95" text-anchor="middle" class="f-warn">ikisi %90</text>
+<rect x="510" y="30" width="200" height="90" rx="8" class="f-box"/><text x="610" y="65" text-anchor="middle" class="f-txt">ikincisi düşer</text><text x="610" y="95" text-anchor="middle" class="f-bad">sonuncu %180</text>
+<text x="235" y="82" text-anchor="middle" class="f-txt">→</text><text x="485" y="82" text-anchor="middle" class="f-txt">→</text>
+</svg><figcaption>Zincirleme arıza: düşen parçanın yükü kalanlara geçer ve onları da düşürür.</figcaption></figure>
+<h3>Zinciri kırmak</h3>
+<p>Belirtisi: bir bileşenin arızası dakikalar içinde sağlam görünenlere yayılır. Sağlık kontrolü aşırı yüklü ama çalışan sunucuyu havuzdan çıkarırsa durum kötüleşir. Çareler: kapasitede boş pay bırakmak (ders 8), yük atmak, deneme bütçesi ve bozuk bağımlılığa çağrıyı bir süre kesen <a href="algoritmalar.html#breaker">circuit breaker</a>. Toparlanırken trafiği kademeli aç.</p></section>
+<section id="lab"><h2>Dene</h2><p>Yükü kapasitenin üstüne çıkar, süreyi uzat; sonra kuyruk sınırını aç ve yararlı işe bak.</p><div class="algo" data-algo="sre_overload"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>overload.py</code> adıyla kaydedip çalıştır. Saniyede 100 istek bitirebilen, istemcisi 2 saniyeden az bekleyen bir sunucu modeli.</p>
+<pre><code>import collections
+
+CAPACITY = 100          # requests the server can finish per second
+DEADLINE = 2            # seconds a client is willing to wait
+
+def run(name, load, queue_limit=None):
+    queue = collections.deque()             # arrival second of each waiting request
+    good = late = rejected = 0
+    for t in range(60):
+        for _ in range(load):
+            if queue_limit is not None and len(queue) &gt;= queue_limit:
+                rejected += 1               # shed early: the client gets a fast 503
+            else:
+                queue.append(t)
+        for _ in range(min(CAPACITY, len(queue))):
+            arrived = queue.popleft()
+            if t - arrived &lt; DEADLINE:
+                good += 1
+            else:
+                late += 1                   # work done for a client that already left
+    print(f"{name:24} useful {good:5}  wasted {late:5}  rejected {rejected:5}  queued {len(queue):5}")
+
+run("under capacity", 90)
+run("2x, unbounded queue", 200)
+run("2x, queue limit 100", 200, queue_limit=100)</code></pre>
+<pre class="out">under capacity           useful  5400  wasted     0  rejected     0  queued     0
+2x, unbounded queue      useful   300  wasted  5700  rejected     0  queued  6000
+2x, queue limit 100      useful  6000  wasted     0  rejected  6000  queued     0</pre>
+<p>İki kat yükte sınırsız kuyruk ilk birkaç saniyeden sonra hiç yararlı iş üretmez. Sınır koyunca isteklerin yarısı reddedilir ama sunucu tam kapasitede yararlı iş yapar. Sınırı 500 yap: bekleme süre sınırını geçtiği için sonuç yine bozulur.</p>
+<p><b>Artık yapabilirsin:</b> bir servis için kuyruk sınırını hesaplayan, neyin önce atılacağını söyleyen bir aşırı yük notu yazmak.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Kapasite saniyede 200 istek, kabul edilebilir bekleme 0,5 saniye. Kuyruk sınırı ne olmalı?</summary><p>200 × 0,5 = en fazla 100 istek.</p></details>
+<details><summary>İşlemci %100 ama başarılı istek sayısı sıfıra yakın. Ne olmuş olabilir?</summary><p>Sunucu süresi dolmuş istekleri işliyordur: kuyrukta bekleme, istemcinin süre sınırını geçmiştir.</p></details>
+<details><summary>Aşırı yükte sunucu eklemek her zaman yeter mi?</summary><p>Hayır: yeni sunucu geç hazır olabilir ya da darboğaz veritabanıdır; bu sırada yük atmak gerekir.</p></details></section>

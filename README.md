@@ -136,6 +136,7 @@ Servisi ölçmek, yayınlamak, ayakta tutmak ve tasarımını savunmak. Tüm pla
 4. [Yapılandırılmış log ve dağıtık izleme](https://egitim.batuhanturgut.com/sre-4.html): Bir isteği servisler boyunca takip etmek.
 5. [Olay yönetimi ve postmortem](https://egitim.batuhanturgut.com/sre-5.html): Roller, iletişim, suçlamasız inceleme.
 6. [Timeout, retry ve yeniden deneme fırtınası](https://egitim.batuhanturgut.com/sre-6.html): Yardım eden denemeyi zarar verenden ayırmak.
+7. [Aşırı yük ve zincirleme arıza](https://egitim.batuhanturgut.com/sre-7.html): Yük atma, circuit breaker, geri basınç.
 
 ### Savunma güvenliği (mavi takım)
 

@@ -79,7 +79,7 @@ Status: lessons 1 to 6 are written, 7 to 18 are planned.
 
 ## Backlog
 
-- Write lessons 7 to 18.
+- Write lessons 8 to 18.
 - Run the alert rule of lesson 3 through `promtool test rules` and ship the test file with it.
 - Add a burn-rate rule to the day 9 stack and use it in the day 12 drill.
 - OpenTelemetry collector and a trace viewer in a compose lab for lesson 4.

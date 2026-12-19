@@ -161,4 +161,31 @@
     }
     draw();
   };
+
+  ALGOS.sre_overload = root => {
+    const { c, out, say } = panel(root);
+    const load = slider(c, 'Yük (kapasitenin yüzdesi)', 50, 300, 200, () => draw());
+    const seconds = slider(c, 'Geçen süre (sn)', 5, 120, 60, () => draw());
+    const limited = check(c, 'kuyruk sınırı 100 istek', false, () => draw());
+    function draw() {
+      const capacity = 100, deadline = 2, arrive = load();          // requests per second
+      let queue = 0, good = 0, late = 0, rejected = 0;
+      for (let t = 0; t < seconds(); t++) {
+        let accepted = arrive;
+        if (limited.checked) accepted = Math.min(arrive, 100 - queue);
+        rejected += arrive - accepted; queue += accepted;
+        const done = Math.min(capacity, queue);
+        // Waiting time of the requests served now: how long the backlog took to drain.
+        if ((queue - done) / capacity < deadline) good += done; else late += done;
+        queue -= done;
+      }
+      const max = capacity * seconds();
+      out.replaceChildren(bar('yararlı iş', good, max, num(good), false), bar('boşa iş', late, max, num(late), late > 0),
+        bar('reddedilen', rejected, max, num(rejected), false), bar('kuyrukta', queue, max, num(queue), queue > 200));
+      say.textContent = (arrive <= capacity ? 'Yük kapasitenin altında: kuyruk oluşmaz.'
+        : limited.checked ? 'Fazlası en başta reddedilir; kabul edilenler zamanında biter.'
+          : 'Kuyruk büyüyor: bir süre sonra cevapları bekleyen kimse kalmaz.') + ' (Basit model: saniyede 100 istek kapasite.)';
+    }
+    draw();
+  };
 })();

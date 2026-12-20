@@ -148,7 +148,7 @@ Saldırıyı loglardan fark etmek, durdurmak ve tekrarını önlemek. Plan: [BLU
 4. [Tespit kuralı yazmak: Sigma](https://egitim.batuhanturgut.com/mavi-4.html): Kural, sorguya çevirme, sınama.
 5. [Alarm ayıklama (triyaj)](https://egitim.batuhanturgut.com/mavi-5.html): Doğru ve yanlış alarm, eşik, öncelik.
 6. [Olay müdahalesi](https://egitim.batuhanturgut.com/mavi-6.html): Kanıt, sınırlandırma, zaman çizelgesi, rapor.
-7. Linux sunucuda iz sürmek (planlanıyor): auditd, süreçler, kalıcılık noktaları.
+7. [Linux sunucuda iz sürmek](https://egitim.batuhanturgut.com/mavi-7.html): auditd, süreçler, kalıcılık noktaları.
 8. Ağ trafiğini izlemek (planlanıyor): DNS, akış kayıtları, pcap, Suricata.
 9. Web saldırılarını loglarda görmek (planlanıyor): Tarama, injection denemesi, web shell, WAF.
 10. Kimlik saldırıları (planlanıyor): SSO, MFA, token hırsızlığı ve oturum kayıtları.

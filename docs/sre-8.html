@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Kapasite hesabı ve yük testi | Açık eğitim</title>
+<meta name="description" content="Little yasası, boş pay, ilk darboğaz. SRE, DevOps ve sistem tasarımı yolu, ders 8.">
+<link rel="canonical" href="https://egitim.batuhanturgut.com/sre-8.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
+<meta property="og:title" content="Kapasite hesabı ve yük testi | Açık eğitim">
+<meta property="og:description" content="Little yasası, boş pay, ilk darboğaz. SRE, DevOps ve sistem tasarımı yolu, ders 8.">
+<meta property="og:url" content="https://egitim.batuhanturgut.com/sre-8.html"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Kapasite hesabı ve yük testi", "description": "Little yasası, boş pay, ilk darboğaz. SRE, DevOps ve sistem tasarımı yolu, ders 8.", "url": "https://egitim.batuhanturgut.com/sre-8.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>SRE, DevOps ve sistem tasarımı</b><a href="sre-1.html" data-done-mark="sre-1">1. SLI ve SLO</a><a href="sre-2.html" data-done-mark="sre-2">2. Metrikler ve yüzdelikler</a><a href="sre-3.html" data-done-mark="sre-3">3. Hata bütçesi ve burn rate uyarıları</a><a href="sre-4.html" data-done-mark="sre-4">4. Yapılandırılmış log ve dağıtık izleme</a><a href="sre-5.html" data-done-mark="sre-5">5. Olay yönetimi ve postmortem</a><a href="sre-6.html" data-done-mark="sre-6">6. Timeout, retry ve yeniden deneme fırtınası</a><a href="sre-7.html" data-done-mark="sre-7">7. Aşırı yük ve zincirleme arıza</a><a href="sre-8.html" class="here" data-done-mark="sre-8">8. Kapasite hesabı ve yük testi</a><span class="soon">9. CI/CD hattı</span><span class="soon">10. Güvenli yayın</span><span class="soon">11. Terraform ile altyapı kodu</span><span class="soon">12. Kubernetes’te güvenilirlik</span><span class="soon">13. GitOps ve iç platform</span><span class="soon">14. Yedek ve felaket kurtarma</span><span class="soon">15. Tutarlılık, çoğunluk ve lider seçimi</span><span class="soon">16. Toil ve otomasyon</span><span class="soon">17. Bulut temelleri ve maliyet</span><span class="soon">18. Sistem tasarımı mülakatı</span></nav>
+<main>
+<section id="ozet"><div class="crumb"><a href="index.html#sre">SRE, DevOps ve sistem tasarımı</a><span>Ders 8 / 18</span></div><h1>Kapasite hesabı ve yük testi</h1><p class="lead">Bu dersin sonunda bir servis için kaç sunucu gerektiğini Little yasasıyla hesaplayabilecek, boş payı gerekçelendirebilecek ve yük testinin neyi kanıtlayıp neyi kanıtlamadığını söyleyebileceksin. Yükün kapasiteyi aşınca ne olduğu <a href="sre-7.html">ders 7</a>’deydi.</p><button type="button" class="done ghost" data-done="sre-8" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Little yasası:</b> sistemde aynı anda bulunan istek sayısı = saniyedeki istek × bir isteğin sistemde kaldığı süre. Saniyede 600 istek gelir ve her biri 50 ms sürerse ortalama 600 × 0,05 = 30 istek aynı anda işlenir. Sunucu başına 4 işçi varsa en az 7,5 sunucu gerekir.</p>
+<p><b>Sunucuyu tam doldurma.</b> Doluluk arttıkça kuyruk hızla büyür; ortalama yanıt süresi kabaca işlem süresi / (1 − doluluk) olur (M/M/1 modeli, rastgele varış varsayar; gerçek servis bundan farklıdır ama eğrinin şekli aynıdır). %50 doluluk 2 katı, %90 doluluk 10 katı, %95 doluluk 20 katı süre demektir.</p>
+<ul><li><b>Boş pay (headroom):</b> hedef doluluk %60 ile %70 arası olsun. Pay, trafik sıçramasını ve bir sunucunun düşmesini karşılar.</li>
+<li><b>N+1:</b> biri düştüğünde kalanlar yükü hedef sınırın çok üstüne çıkmadan taşımalı. Küçük havuzda bir sunucunun payı büyüktür: 3 sunucudan biri düşerse yük %50 artar, 13 sunucudan biri düşerse %8.</li>
+<li><b>İlk darboğaz:</b> ölçeklenen ilk kaynak değil, ilk tıkanan kaynaktır. Çoğu zaman bu işlemci değil bağlantı havuzu, disk ya da veritabanıdır; sunucu eklemek onu çözmez.</li>
+<li><b>Tepe değer:</b> ortalamaya göre değil, tepe saatine (ve beklenen büyümeye) göre hesapla.</li></ul>
+<figure class="fig"><svg viewBox="0 0 720 170" role="img" aria-label="Doluluk yüzde 50, 80 ve 95 olduğunda yanıt süresi sırasıyla 2, 5 ve 20 kat uzar.">
+<rect x="10" y="30" width="200" height="90" rx="8" class="f-box"/><text x="110" y="65" text-anchor="middle" class="f-txt">%50 dolu</text><text x="110" y="95" text-anchor="middle" class="f-txt">100 ms</text>
+<rect x="260" y="30" width="200" height="90" rx="8" class="f-hi"/><text x="360" y="65" text-anchor="middle" class="f-txt">%80 dolu</text><text x="360" y="95" text-anchor="middle" class="f-warn">250 ms</text>
+<rect x="510" y="30" width="200" height="90" rx="8" class="f-box"/><text x="610" y="65" text-anchor="middle" class="f-txt">%95 dolu</text><text x="610" y="95" text-anchor="middle" class="f-bad">1000 ms</text>
+<text x="235" y="82" text-anchor="middle" class="f-txt">→</text><text x="485" y="82" text-anchor="middle" class="f-txt">→</text>
+</svg><figcaption>İşlem süresi 50 ms olan bir servisin ortalama yanıt süresi doluluğa göre (M/M/1 modeli).</figcaption></figure>
+<h3>Yük testi ne kanıtlar</h3>
+<p>Yük testi hesabı doğrular, yerine geçmez. Önce tahmin yaz, sonra ölç; ikisi uzaksa model ya da test yanlıştır.</p>
+<ul><li><b>Basamaklı artır:</b> yükü adım adım yükselt, her adımda p95 ve hata oranına bak. Diz noktası (yanıt süresinin hızla büyüdüğü yer) gerçek kapasitedir.</li>
+<li><b>Açık model kullan:</b> istek hızını sabit tut. Kapalı modelde (N sanal kullanıcı, her biri cevabı bekleyip yenisini atar) sistem yavaşlayınca yük de kendiliğinden azalır ve darboğaz gizlenir.</li>
+<li><b>Gerçekçi veri ve karışım:</b> hep aynı kayıt önbellekten gelir; test yanıltıcı derecede iyi çıkar.</li>
+<li><b>Üretime benzer ortam:</b> aynı boyut, aynı veri hacmi. Test aracı da darboğaz olabilir; onun işlemcisine bak.</li></ul></section>
+<section id="lab"><h2>Dene</h2><p>İstek hızını artır, hedef dolulukla oyna. Sunucu sayısı ile biri düşünce oluşan doluluğa bak.</p><div class="algo" data-algo="sre_capacity"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>capacity.py</code> adıyla kaydedip çalıştır. Tepede saniyede 600 istek, istek başına 50 ms, sunucu başına 4 işçi.</p>
+<pre><code>import math
+
+RATE = 600          # requests per second at the peak
+SERVICE = 0.050     # seconds of work per request
+WORKERS = 4         # concurrent requests one server handles
+
+busy = RATE * SERVICE                       # Little's law: L = lambda * W
+print(f"average busy workers: {busy:.0f}")
+
+for target in (0.9, 0.6):
+    need = math.ceil(busy / (WORKERS * target))
+    print(f"target {target:.0%} busy -> {need} servers")
+
+def response_ms(rho):
+    return SERVICE / (1 - rho) * 1000       # M/M/1 mean response time, a rough guide
+
+print()
+for rho in (0.5, 0.7, 0.8, 0.9, 0.95):
+    print(f"utilization {rho:.0%}: mean response {response_ms(rho):6.0f} ms")
+
+print()
+servers = 13
+print(f"{servers} servers, one fails: utilization {busy / ((servers - 1) * WORKERS):.0%}")</code></pre>
+<pre class="out">average busy workers: 30
+target 90% busy -> 9 servers
+target 60% busy -> 13 servers
+
+utilization 50%: mean response    100 ms
+utilization 70%: mean response    167 ms
+utilization 80%: mean response    250 ms
+utilization 90%: mean response    500 ms
+utilization 95%: mean response   1000 ms
+
+13 servers, one fails: utilization 62%</pre>
+<p>%90 hedefle 9 sunucu yeter ama biri düşünce kalan 8 sunucu %94 dolulukla çalışır ve yanıt süresi yaklaşık 16 kat uzar. %60 hedefle 13 sunucu gerekir; biri düşse bile doluluk %62 kalır. Aradaki 4 sunucu, düşmeye ve sıçramaya ödenen sigorta primidir.</p>
+<p><b>Yük testi için:</b> aracın bir açık model modu olmalı. Örneğin k6’da <code>constant-arrival-rate</code> ya da <code>ramping-arrival-rate</code> yürütücüsü sabit istek hızı verir; adımları 100, 200, 400, 600 istek/sn diye ver ve her adımda p95 ile hata oranını yaz.</p>
+<p><b>Artık yapabilirsin:</b> bir servis için tepe istek hızı, işlem süresi ve işçi sayısından sunucu sayısını, boş payı ve ilk darboğaz tahminini içeren bir kapasite notu yazmak.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Tepede saniyede 400 istek, istek başına 100 ms var. Aynı anda kaç istek işleniyor?</summary><p>400 × 0,1 = 40 istek. Sunucu başına 8 işçi ve %60 hedefle 40 / (8 × 0,6) = 8,3, yani 9 sunucu.</p></details>
+<details><summary>Test sırasında 200 sanal kullanıcı var ve sistem yavaşlayınca saniyedeki istek sayısı düşüyor. Sorun ne?</summary><p>Kapalı model: yavaşlama yükü de azaltır ve darboğaz gizlenir. Sabit istek hızı veren açık model kullan.</p></details>
+<details><summary>Sunucu eklemek neden her zaman kapasiteyi artırmaz?</summary><p>İlk darboğaz sunucu değilse (veritabanı bağlantı sınırı, tek kuyruk, disk) yeni sunucu aynı sınıra daha çok yük bindirir.</p></details></section>
+<div class="pager"><a class="btn ghost" href="sre-7.html"><small>‹ Önceki ders</small>7. Aşırı yük ve zincirleme arıza</a></div></main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-sre.js"></script></body></html>

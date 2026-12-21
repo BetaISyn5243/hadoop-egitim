@@ -188,4 +188,28 @@
     }
     draw();
   };
+  ALGOS.sre_capacity = root => {
+    const { c, out, say } = panel(root);
+    const rate = slider(c, 'Gelen istek (istek/sn)', 50, 2000, 600, () => draw());
+    const svc = slider(c, 'İstek başına işlem süresi (ms)', 10, 200, 50, () => draw());
+    const workers = slider(c, 'Sunucu başına eşzamanlı işçi', 1, 16, 4, () => draw());
+    const target = slider(c, 'Hedef doluluk (%)', 40, 90, 60, () => draw());
+    function draw() {
+      const S = svc() / 1000;
+      const busy = rate() * S;                                  // Little's law: workers busy on average = rate x time
+      const perServer = workers();
+      const need = Math.ceil(busy / (perServer * target() / 100));
+      const rho = Math.min(busy / (need * perServer), 0.99);
+      const wait = S / (1 - rho);                               // M/M/1 mean response time, a rough guide
+      const max = Math.max(need * perServer, busy) * 1.2;
+      out.replaceChildren(
+        bar('ortalama meşgul işçi (λ×S)', busy, max, num(busy, 1), false),
+        bar('kurulu işçi', need * perServer, max, `${need} sunucu × ${perServer} = ${need * perServer}`, false),
+        bar('gerçek doluluk', rho, 1, `%${num(rho * 100, 0)}`, rho > 0.8),
+        bar('yanıt süresi (M/M/1)', wait, S * 20, `${num(wait * 1000, 0)} ms`, wait > 3 * S));
+      say.textContent = `Hedef %${target()} dolulukta ${need} sunucu gerekir. Biri düşerse doluluk %${num(Math.min(busy / ((need - 1) * perServer), 9.99) * 100, 0)} olur`
+        + (need > 1 && busy / ((need - 1) * perServer) >= 1 ? ': kapasite yetmez.' : '.') + ' (Kaba model: rastgele varış, tek kuyruk.)';
+    }
+    draw();
+  };
 })();

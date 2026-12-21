@@ -76,6 +76,7 @@
 - [Olay yönetimi ve postmortem](https://egitim.batuhanturgut.com/sre-5.html): Roller, iletişim, suçlamasız inceleme. SRE, DevOps ve sistem tasarımı yolu, ders 5.
 - [Timeout, retry ve yeniden deneme fırtınası](https://egitim.batuhanturgut.com/sre-6.html): Yardım eden denemeyi zarar verenden ayırmak. SRE, DevOps ve sistem tasarımı yolu, ders 6.
 - [Aşırı yük ve zincirleme arıza](https://egitim.batuhanturgut.com/sre-7.html): Yük atma, circuit breaker, geri basınç. SRE, DevOps ve sistem tasarımı yolu, ders 7.
+- [Kapasite hesabı ve yük testi](https://egitim.batuhanturgut.com/sre-8.html): Little yasası, boş pay, ilk darboğaz. SRE, DevOps ve sistem tasarımı yolu, ders 8.
 
 ## Savunma güvenliği (mavi takım)
 

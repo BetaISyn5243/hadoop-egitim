@@ -15,6 +15,11 @@
     s.onchange = onChange; parent.append(s);
     return s;
   };
+  const num = (v, digits = 0) => v.toLocaleString('tr', { maximumFractionDigits: digits });
+  const bar = (label, value, max, text, over) => {
+    const row = el('div', 'bar'), fill = el('i', over ? 'over' : ''); fill.style.width = `${max ? Math.min(100, 100 * value / max) : 0}%`;
+    row.append(el('span', '', label), fill, el('span', '', text)); return row;
+  };
   const code = text => { const p = el('pre', 'out', text); p.style.overflowWrap = 'anywhere'; return p; };
 
   ALGOS.mavi_log = root => {
@@ -214,6 +219,24 @@
       const [text, bad, why] = items[pick.value];
       out.replaceChildren(code(text));
       say.textContent = answer === null ? 'Kararını ver: bu satır kalıcılık izi mi?' : `${answer === bad ? 'Doğru' : 'Yanlış'}: ${why}`;
+    }
+    draw();
+  };
+  ALGOS.mavi_beacon = root => {
+    const { c, out, say } = panel(root);
+    const gap = slider(c, 'Ortalama aralık (sn)', 10, 300, 60, () => draw());
+    const jitter = slider(c, 'Sapma (aralığın %)', 0, 100, 10, () => draw());
+    function draw() {
+      const n = 40, mean = gap(), spread = jitter() / 100;
+      // A fixed pseudo-random pattern in [-1, 1], so the picture does not flicker.
+      const gaps = Array.from({ length: n }, (_, i) => mean * (1 + spread * Math.sin(i * i * 1.7 + 3)));
+      const avg = gaps.reduce((a, b) => a + b, 0) / n;
+      const sd = Math.sqrt(gaps.reduce((a, b) => a + (b - avg) ** 2, 0) / n);
+      const variation = sd / avg, max = Math.max(...gaps) * 1.1;
+      out.replaceChildren(...gaps.slice(0, 12).map((g, i) => bar(`#${i + 1}`, g, max, `${num(g, 0)} sn`, false)),
+        bar('değişkenlik (sd / ort)', Math.min(variation, 1), 1, num(variation, 2), variation < 0.3));
+      say.textContent = variation < 0.3 ? 'Aralıklar düzenli: insan tarayıcısı böyle değildir, beacon adayı. Eşik 0,3.'
+        : 'Aralıklar düzensiz: insan trafiğine benziyor. Saldırgan sapmayı artırarak bu kontrolden kaçabilir; tek başına yetmez.';
     }
     draw();
   };

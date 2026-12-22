@@ -67,7 +67,7 @@ TRACKS = [
                  ("Alarm ayıklama (triyaj)", "Doğru ve yanlış alarm, eşik, öncelik."),
                  ("Olay müdahalesi", "Kanıt, sınırlandırma, zaman çizelgesi, rapor."),
                  ("Linux sunucuda iz sürmek", "auditd, süreçler, kalıcılık noktaları."),
-                 ("Ağ trafiğini izlemek", "DNS, akış kayıtları, pcap, Suricata."),
+                 ("Ağ trafiğini izlemek", "DNS ve akış kayıtları, beacon ve DNS ile veri kaçırma."),
                  ("Web saldırılarını loglarda görmek", "Tarama, injection denemesi, web shell, WAF."),
                  ("Kimlik saldırıları", "SSO, MFA, token hırsızlığı ve oturum kayıtları."),
                  ("Zafiyet yönetimi", "CVE, CVSS, EPSS, KEV ve yama önceliği."),

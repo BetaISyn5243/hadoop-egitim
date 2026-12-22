@@ -87,3 +87,4 @@
 - [Alarm ayıklama (triyaj)](https://egitim.batuhanturgut.com/mavi-5.html): Doğru ve yanlış alarm, eşik, öncelik. Savunma güvenliği (mavi takım) yolu, ders 5.
 - [Olay müdahalesi](https://egitim.batuhanturgut.com/mavi-6.html): Kanıt, sınırlandırma, zaman çizelgesi, rapor. Savunma güvenliği (mavi takım) yolu, ders 6.
 - [Linux sunucuda iz sürmek](https://egitim.batuhanturgut.com/mavi-7.html): auditd, süreçler, kalıcılık noktaları. Savunma güvenliği (mavi takım) yolu, ders 7.
+- [Ağ trafiğini izlemek](https://egitim.batuhanturgut.com/mavi-8.html): DNS ve akış kayıtları, beacon ve DNS ile veri kaçırma. Savunma güvenliği (mavi takım) yolu, ders 8.

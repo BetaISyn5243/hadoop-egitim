@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Ağ trafiğini izlemek | Açık eğitim</title>
+<meta name="description" content="DNS ve akış kayıtları, beacon ve DNS ile veri kaçırma. Savunma güvenliği (mavi takım) yolu, ders 8.">
+<link rel="canonical" href="https://egitim.batuhanturgut.com/mavi-8.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
+<meta property="og:title" content="Ağ trafiğini izlemek | Açık eğitim">
+<meta property="og:description" content="DNS ve akış kayıtları, beacon ve DNS ile veri kaçırma. Savunma güvenliği (mavi takım) yolu, ders 8.">
+<meta property="og:url" content="https://egitim.batuhanturgut.com/mavi-8.html"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Ağ trafiğini izlemek", "description": "DNS ve akış kayıtları, beacon ve DNS ile veri kaçırma. Savunma güvenliği (mavi takım) yolu, ders 8.", "url": "https://egitim.batuhanturgut.com/mavi-8.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>Savunma güvenliği (mavi takım)</b><a href="mavi-1.html" data-done-mark="mavi-1">1. Log okumak</a><a href="mavi-2.html" data-done-mark="mavi-2">2. Toplama ve arama</a><a href="mavi-3.html" data-done-mark="mavi-3">3. Saldırıyı adlandırmak: MITRE ATT&CK</a><a href="mavi-4.html" data-done-mark="mavi-4">4. Tespit kuralı yazmak: Sigma</a><a href="mavi-5.html" data-done-mark="mavi-5">5. Alarm ayıklama (triyaj)</a><a href="mavi-6.html" data-done-mark="mavi-6">6. Olay müdahalesi</a><a href="mavi-7.html" data-done-mark="mavi-7">7. Linux sunucuda iz sürmek</a><a href="mavi-8.html" class="here" data-done-mark="mavi-8">8. Ağ trafiğini izlemek</a><span class="soon">9. Web saldırılarını loglarda görmek</span><span class="soon">10. Kimlik saldırıları</span><span class="soon">11. Zafiyet yönetimi</span><span class="soon">12. Boru hattını korumak</span><span class="soon">13. Container ve Kubernetes güvenliği</span><span class="soon">14. Bulut güvenliği</span><span class="soon">15. Tespit mühendisliği</span><span class="soon">16. Bitirme tatbikatı</span></nav>
+<main>
+<section id="ozet"><div class="crumb"><a href="index.html#mavi">Savunma güvenliği (mavi takım)</a><span>Ders 8 / 16</span></div><h1>Ağ trafiğini izlemek</h1><p class="lead">Bu dersin sonunda bir ağ kaydında düzenli aralıkla dışarı bağlanan (beacon) ve DNS ile veri kaçıran bir makineyi sayılarla gösterebileceksin. <a href="mavi-7.html">Ders 7</a> sunucunun içine bakıyordu; burada sunucunun ağa bıraktığı izlere bakıyoruz.</p><button type="button" class="done ghost" data-done="mavi-8" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Paket içeriği çoğu zaman şifrelidir. Yine de <b>kim, kime, ne zaman, ne kadar</b> bilgisi kalır: akış kaydı (kaynak, hedef, port, bayt, süre) ve DNS sorgu kaydı. İlk bakış çoğu zaman bu iki kayıttan yapılır; paket yakalama sonra, şüphe doğduktan sonra gelir.</p>
+<table><tr><th>Davranış</th><th>Kayıtta nasıl görünür</th><th>Neye bakılır</th></tr>
+<tr><td>Beacon (komut sunucusuna düzenli yoklama)</td><td>Aynı hedefe, hemen hemen aynı aralıkla bağlantı</td><td>Aralıkların sapması / ortalaması düşük</td></tr>
+<tr><td>DNS ile veri kaçırma</td><td>Tek bir alan adına çok sayıda, uzun, rastgele görünen alt alan adı</td><td>Etiket uzunluğu ve entropi, sorgu sayısı</td></tr>
+<tr><td>Yatay hareket</td><td>İçerideki bir makine birçok içerideki makineye yeni bağlantı açar</td><td>Farklı hedef sayısı (fan-out)</td></tr>
+<tr><td>Toplu veri çıkışı</td><td>Bir hedefe alışılmadık büyük bayt</td><td>Kaynak başına giden bayt, geçmişle kıyas</td></tr></table>
+<figure class="fig"><svg viewBox="0 0 720 130" role="img" aria-label="Sıra: kayıt topla, hedef çiftlerine grupla, düzenlilik ve DNS ölçülerini hesapla, listeyi incele, bulguyu yaz.">
+<rect class="f-hi" x="8" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="68" y="70" text-anchor="middle">kayıt topla</text>
+<rect class="f-box" x="152" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="212" y="70" text-anchor="middle">çiftlere grupla</text>
+<rect class="f-box" x="296" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="356" y="70" text-anchor="middle">ölç</text>
+<rect class="f-box" x="440" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="500" y="70" text-anchor="middle">listeyi incele</text>
+<rect class="f-box" x="584" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="644" y="70" text-anchor="middle">bulguyu yaz</text>
+<path d="M128 65h24M272 65h24M416 65h24M560 65h24" stroke="currentColor" fill="none"/>
+</svg><figcaption>Ağ kaydında avın sırası.</figcaption></figure>
+<h3>Yanlış alarmlar</h3>
+<p>Düzenli bağlantı kötü niyet demek değildir: saat eşitleme (NTP), sürüm denetimi, sağlık kontrolü, izleme ajanı da dakikada bir çağrı yapar. Bunları bilinenler listesine al, kalanına bak. Saldırgan da aralığa rastgele sapma ekler; bu yüzden eşik tek kanıt değil, inceleme sırasını belirleyen bir ipucudur. Beacon varsa karar vermeden önce makinenin içine bak (ders 7) ve kanıtı al (ders 6).</p></section>
+<section id="lab"><h2>Dene</h2><p>Ortalama aralığı ve sapmayı değiştir. Sapma hangi değerde düzenli görünüm bozuluyor?</p><div class="algo" data-algo="mavi_beacon"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>beacon.py</code> adıyla kaydedip çalıştır (yalnız standart kütüphane). Üç makine rastgele gezinir; biri 60 saniyede bir aynı adrese bağlanır; biri tek bir alana uzun rastgele DNS adları gönderir. Tüm veri uydurmadır ve adresler belgelendirme için ayrılmış aralıklardandır.</p>
+<pre><code>import math
+import random
+import statistics
+from collections import defaultdict
+
+rng = random.Random(8)
+events = []          # (second, source host, destination, query name)
+
+# Normal people: irregular browsing over 8 hours, several destinations each.
+for host in (&quot;10.0.0.11&quot;, &quot;10.0.0.12&quot;, &quot;10.0.0.13&quot;):
+    t = 0.0
+    while t &lt; 8 * 3600:
+        t += rng.expovariate(1 / 90)
+        events.append((t, host, rng.choice([&quot;cdn.example.net&quot;, &quot;mail.example.org&quot;, &quot;news.example.com&quot;, &quot;docs.example.net&quot;]), None))
+
+# One host calls the same address every 60 s with 10 % jitter (a beacon).
+t = 0.0
+while t &lt; 8 * 3600:
+    t += 60 + rng.uniform(-6, 6)
+    events.append((t, &quot;10.0.0.14&quot;, &quot;203.0.113.9&quot;, None))
+
+# One host sends data out through long DNS names to one zone.
+t = 0.0
+while t &lt; 3600:
+    t += rng.uniform(2, 5)
+    label = &quot;&quot;.join(rng.choice(&quot;abcdefghijklmnopqrstuvwxyz0123456789&quot;) for _ in range(40))
+    events.append((t, &quot;10.0.0.15&quot;, &quot;198.51.100.53&quot;, f&quot;{label}.t.example.invalid&quot;))
+
+# 1. Beaconing: same destination, intervals with a small spread.
+by_pair = defaultdict(list)
+for t, src, dst, _ in sorted(events):
+    by_pair[(src, dst)].append(t)
+
+print(&quot;pairs with regular gaps (variation = stdev / mean of the gaps, threshold 0.3)&quot;)
+checked = 0
+for (src, dst), times in sorted(by_pair.items()):
+    if len(times) &lt; 20:
+        continue
+    gaps = [b - a for a, b in zip(times, times[1:])]
+    variation = statistics.pstdev(gaps) / statistics.mean(gaps)
+    checked += 1
+    if variation &lt; 0.3:
+        print(f&quot;{src:10} -&gt; {dst:16} n={len(times):4}  mean gap {statistics.mean(gaps):6.1f}s  variation {variation:.2f}&quot;)
+print(f&quot;{checked} pairs checked&quot;)
+
+# 2. DNS: long, high entropy names.
+def entropy(s):
+    return -sum(s.count(c) / len(s) * math.log2(s.count(c) / len(s)) for c in set(s))
+
+print()
+print(&quot;dns names: length and entropy of the first label&quot;)
+seen = {}
+for _, src, _, name in events:
+    if name:
+        label = name.split(&quot;.&quot;)[0]
+        seen.setdefault(src, []).append((len(label), entropy(label)))
+for src, rows in seen.items():
+    print(f&quot;{src}: {len(rows)} queries, mean length {statistics.mean(r[0] for r in rows):.0f}, mean entropy {statistics.mean(r[1] for r in rows):.2f} bits&quot;)
+print(f&quot;for comparison, entropy of &#x27;mail&#x27;: {entropy(&#x27;mail&#x27;):.2f} bits, &#x27;docs&#x27;: {entropy(&#x27;docs&#x27;):.2f} bits&quot;)</code></pre>
+<pre class="out">pairs with regular gaps (variation = stdev / mean of the gaps, threshold 0.3)
+10.0.0.14  -&gt; 203.0.113.9      n= 481  mean gap   59.9s  variation 0.06
+10.0.0.15  -&gt; 198.51.100.53    n=1043  mean gap    3.5s  variation 0.25
+14 pairs checked
+
+dns names: length and entropy of the first label
+10.0.0.15: 1043 queries, mean length 40, mean entropy 4.44 bits
+for comparison, entropy of &#x27;mail&#x27;: 2.00 bits, &#x27;docs&#x27;: 2.00 bits</pre>
+<p>Normal makinelerde sapma 0,8 ile 1,2 arasında, beacon’da 0,06. DNS makinesi bağlantı sayısı bakımından değil, uzun etiketler ve yüksek entropi (4,44 bit; “mail” için 2,00) ile ayrılıyor. Eşik 0,3 yerine 0,2 olsaydı DNS makinesini (0,25) bu kontrol kaçırırdı ama entropi kontrolü yine yakalardı: tek ölçü yetmez, birkaçını birlikte kullan.</p>
+<p>Gerçek ortamda aynı fikir Zeek <code>conn.log</code> ve <code>dns.log</code>, güvenlik duvarı kayıtları ya da SIEM’de yazılır. Paket yakalama araçları (Wireshark/tshark, Suricata) sonraki adımdır; bu derste kurulu olmadığı için onları çalıştırmadık.</p>
+<p><b>Artık yapabilirsin:</b> bir akış ya da DNS kaydından düzenli bağlantıları ve şüpheli alan adlarını çıkaran, bilinen iyileri dışlayan bir arama yazmak.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Bir makine her 300 saniyede aynı adrese bağlanıyor. Hemen saldırı mı demelisin?</summary><p>Hayır. Güncelleme ya da sağlık kontrolü olabilir. Adres, süreç ve bayt miktarına bak; bilinen iyi mi, makinede o bağlantıyı hangi süreç açıyor?</p></details>
+<details><summary>Saldırgan beacon aralığına %50 sapma eklerse düzenlilik kontrolü ne olur?</summary><p>Sapma / ortalama büyür ve eşiği geçebilir. Bu yüzden hedefin nadirliği, bayt boyutlarının benzerliği ve süreç gibi başka ölçüleri de kullan.</p></details>
+<details><summary>Neden DNS etiketinin entropisine bakılır?</summary><p>Kodlanmış veri rastgele görünür, entropisi yüksektir; “mail” gibi insan adları düşük çıkar. CDN adları da yüksek çıkabilir, bu yüzden uzunluk ve sorgu sayısıyla birlikte değerlendirilir.</p></details></section>
+<div class="pager"><a class="btn ghost" href="mavi-7.html"><small>‹ Önceki ders</small>7. Linux sunucuda iz sürmek</a></div></main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-mavi.js"></script></body></html>

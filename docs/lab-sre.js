@@ -212,4 +212,21 @@
     }
     draw();
   };
+  ALGOS.sre_pipeline = root => {
+    const { c, out, say } = panel(root);
+    const rebuild = check(c, 'her ortamda yeniden derle', false, () => draw());
+    const dep = slider(c, 'Hazırlık ile üretim arasında çıkan bağımlılık sürümü', 0, 5, 1, () => draw());
+    function draw() {
+      const stage = (n) => (n * 2654435761 >>> 0).toString(16).slice(0, 6);   // stands for a content hash
+      const staging = stage(1);
+      const production = rebuild.checked ? stage(1 + dep()) : staging;
+      const same = staging === production;
+      out.replaceChildren(
+        bar('hazırlık ortamı', 1, 1, `paket ${staging}`, false),
+        bar('üretim', 1, 1, `paket ${production}`, !same));
+      say.textContent = same ? 'Test edilen paket ile üretime çıkan aynı: hazırlıkta geçen test üretim için de geçerli.'
+        : 'Üretimde test edilmemiş bir paket çalışıyor: aynı kaynak kodu, farklı bağımlılık.';
+    }
+    draw();
+  };
 })();

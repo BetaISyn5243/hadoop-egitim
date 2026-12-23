@@ -77,6 +77,7 @@
 - [Timeout, retry ve yeniden deneme fırtınası](https://egitim.batuhanturgut.com/sre-6.html): Yardım eden denemeyi zarar verenden ayırmak. SRE, DevOps ve sistem tasarımı yolu, ders 6.
 - [Aşırı yük ve zincirleme arıza](https://egitim.batuhanturgut.com/sre-7.html): Yük atma, circuit breaker, geri basınç. SRE, DevOps ve sistem tasarımı yolu, ders 7.
 - [Kapasite hesabı ve yük testi](https://egitim.batuhanturgut.com/sre-8.html): Little yasası, boş pay, ilk darboğaz. SRE, DevOps ve sistem tasarımı yolu, ders 8.
+- [CI/CD hattı](https://egitim.batuhanturgut.com/sre-9.html): Bir kez derle, aynı paketi ilerlet, geri dönebil. SRE, DevOps ve sistem tasarımı yolu, ders 9.
 
 ## Savunma güvenliği (mavi takım)
 

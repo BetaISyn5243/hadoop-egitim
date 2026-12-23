@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>CI/CD hattı | Açık eğitim</title>
+<meta name="description" content="Bir kez derle, aynı paketi ilerlet, geri dönebil. SRE, DevOps ve sistem tasarımı yolu, ders 9.">
+<link rel="canonical" href="https://egitim.batuhanturgut.com/sre-9.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
+<meta property="og:title" content="CI/CD hattı | Açık eğitim">
+<meta property="og:description" content="Bir kez derle, aynı paketi ilerlet, geri dönebil. SRE, DevOps ve sistem tasarımı yolu, ders 9.">
+<meta property="og:url" content="https://egitim.batuhanturgut.com/sre-9.html"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "CI/CD hattı", "description": "Bir kez derle, aynı paketi ilerlet, geri dönebil. SRE, DevOps ve sistem tasarımı yolu, ders 9.", "url": "https://egitim.batuhanturgut.com/sre-9.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>SRE, DevOps ve sistem tasarımı</b><a href="sre-1.html" data-done-mark="sre-1">1. SLI ve SLO</a><a href="sre-2.html" data-done-mark="sre-2">2. Metrikler ve yüzdelikler</a><a href="sre-3.html" data-done-mark="sre-3">3. Hata bütçesi ve burn rate uyarıları</a><a href="sre-4.html" data-done-mark="sre-4">4. Yapılandırılmış log ve dağıtık izleme</a><a href="sre-5.html" data-done-mark="sre-5">5. Olay yönetimi ve postmortem</a><a href="sre-6.html" data-done-mark="sre-6">6. Timeout, retry ve yeniden deneme fırtınası</a><a href="sre-7.html" data-done-mark="sre-7">7. Aşırı yük ve zincirleme arıza</a><a href="sre-8.html" data-done-mark="sre-8">8. Kapasite hesabı ve yük testi</a><a href="sre-9.html" class="here" data-done-mark="sre-9">9. CI/CD hattı</a><span class="soon">10. Güvenli yayın</span><span class="soon">11. Terraform ile altyapı kodu</span><span class="soon">12. Kubernetes’te güvenilirlik</span><span class="soon">13. GitOps ve iç platform</span><span class="soon">14. Yedek ve felaket kurtarma</span><span class="soon">15. Tutarlılık, çoğunluk ve lider seçimi</span><span class="soon">16. Toil ve otomasyon</span><span class="soon">17. Bulut temelleri ve maliyet</span><span class="soon">18. Sistem tasarımı mülakatı</span></nav>
+<main>
+<section id="ozet"><div class="crumb"><a href="index.html#sre">SRE, DevOps ve sistem tasarımı</a><span>Ders 9 / 18</span></div><h1>CI/CD hattı</h1><p class="lead">Bu dersin sonunda bir paketi bir kez derleyip aynı paketi ortamlar arasında ilerleten, geri dönüşü yazılı bir hat tasarlayabileceksin. Hatanın canlıya çıkmadan yakalanması için <a href="sre-3.html">ders 3</a>’teki ölçümleri kapı olarak kullanacağız (ders 10).</p><button type="button" class="done ghost" data-done="sre-9" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>CI</b> (sürekli bütünleştirme): her değişiklikte derleme ve testler otomatik koşar; kırık değişiklik ana dala girmez. <b>CD</b> (sürekli teslim): testten geçen paket her an yayınlanabilir durumda tutulur; yayın tek bir bilinçli adımdır (sürekli dağıtımda o adım da otomatiktir).</p>
+<ul><li><b>Bir kez derle, aynı paketi ilerlet.</b> Hazırlık için bir paket, üretim için ikinci bir paket derlersen test ettiğinle yayınladığın aynı şey olmaz: bağımlılıklar arada değişmiş olabilir. Paket bir kez üretilir, ortamlar yalnız ayarla (ortam değişkeni, gizli bilgi) ayrışır.</li>
+<li><b>Paketi kaynak kodun kimliğiyle etiketle.</b> Commit özeti ile etiketlenen paket her zaman aynı kaynağa bağlanır. <code>latest</code> etiketi hareket eder ve “hangi sürüm çalışıyor” sorusunu cevapsız bırakır. Kesin kimlik, içeriğin özeti olan digest’tir.</li>
+<li><b>Hızlı geri bildirim.</b> Pull request’te hızlı testler (dakikalar), daha yavaşlar ana dalda. Hat 10 dakikayı geçince insanlar onu beklemeyi bırakır.</li>
+<li><b>Gizli bilgi hatta enjekte edilir, pakete girmez.</b> İş akışı izinleri en dar haliyle verilir (<code>permissions</code>).</li>
+<li><b>Geri dönüş planı yazılı olsun.</b> En basit hali: bir önceki digest’i yeniden yayınlamak. Veritabanı şeması değişmişse geri dönüş o kadar kolay değildir (ders 10).</li></ul>
+<figure class="fig"><svg viewBox="0 0 720 130" role="img" aria-label="Sıra: commit, test, derle ve commit ile etiketle, hazırlık, onay, üretim; geri dönüş önceki digest.">
+<rect class="f-box" x="8" y="35" width="100" height="60" rx="8"/><text class="f-txt" x="58" y="70" text-anchor="middle">commit</text>
+<rect class="f-box" x="130" y="35" width="100" height="60" rx="8"/><text class="f-txt" x="180" y="70" text-anchor="middle">test</text>
+<rect class="f-hi" x="252" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="312" y="70" text-anchor="middle">bir kez derle</text>
+<rect class="f-box" x="394" y="35" width="100" height="60" rx="8"/><text class="f-txt" x="444" y="70" text-anchor="middle">hazırlık</text>
+<rect class="f-box" x="516" y="35" width="80" height="60" rx="8"/><text class="f-txt" x="556" y="70" text-anchor="middle">onay</text>
+<rect class="f-box" x="618" y="35" width="94" height="60" rx="8"/><text class="f-txt" x="665" y="70" text-anchor="middle">üretim</text>
+<path d="M108 65h22M230 65h22M372 65h22M494 65h22M596 65h22" stroke="currentColor" fill="none"/>
+</svg><figcaption>Paket bir kez üretilir; sonraki adımlar aynı digest’i ilerletir.</figcaption></figure></section>
+<section id="lab"><h2>Dene</h2><p>Önce “her ortamda yeniden derle” kutusunu işaretle, sonra bağımlılık sürümü sayısını artır.</p><div class="algo" data-algo="sre_pipeline"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>promote.py</code> adıyla kaydedip çalıştır. Kayıt defteri, etiketler ve ortamlar yalnız standart kütüphaneyle taklit edilir; digest, kaynak ile o anki bağımlılıkların özetidir.</p>
+<pre><code>import hashlib
+import json
+
+store = {}          # digest -&gt; artifact, like an image registry
+tags = {}           # tag -&gt; digest, tags can move, digests cannot
+env = {&quot;staging&quot;: None, &quot;production&quot;: None}
+history = []        # what production ran before
+
+LIBRARY = {&quot;lodash&quot;: &quot;4.17.20&quot;}     # a dependency that may change between builds
+
+def build(commit):
+    &quot;&quot;&quot;Build an artifact. The digest depends on the source AND on whatever the dependencies are right now.&quot;&quot;&quot;
+    content = json.dumps({&quot;commit&quot;: commit, &quot;deps&quot;: LIBRARY}, sort_keys=True)
+    digest = &quot;sha256:&quot; + hashlib.sha256(content.encode()).hexdigest()[:12]
+    store[digest] = content
+    tags[f&quot;app:{commit}&quot;] = digest          # tag by commit, never &quot;latest&quot;
+    return digest
+
+def deploy(name, digest):
+    if name == &quot;production&quot; and env[&quot;production&quot;]:
+        history.append(env[&quot;production&quot;])
+    env[name] = digest
+    print(f&quot;{name:10} runs {digest}&quot;)
+
+print(&quot;build once, promote the same digest&quot;)
+d1 = build(&quot;a1b2c3d&quot;)
+deploy(&quot;staging&quot;, d1)
+LIBRARY[&quot;lodash&quot;] = &quot;4.17.21&quot;                # upstream publishes a release between staging and production
+deploy(&quot;production&quot;, tags[&quot;app:a1b2c3d&quot;])    # promotion: look up the digest, do not rebuild
+print(&quot;same artifact in both:&quot;, env[&quot;staging&quot;] == env[&quot;production&quot;])
+
+print()
+print(&quot;rebuild per environment&quot;)
+env.update(staging=None, production=None); history.clear()
+deploy(&quot;staging&quot;, build(&quot;e4f5a6b&quot;))
+LIBRARY[&quot;lodash&quot;] = &quot;4.17.22&quot;
+deploy(&quot;production&quot;, build(&quot;e4f5a6b&quot;))      # same commit, different dependency
+print(&quot;same artifact in both:&quot;, env[&quot;staging&quot;] == env[&quot;production&quot;])
+
+print()
+print(&quot;rollback: move production back to the previous digest&quot;)
+LIBRARY[&quot;lodash&quot;] = &quot;4.17.21&quot;
+good = build(&quot;1111111&quot;)
+bad = build(&quot;2222222&quot;)
+deploy(&quot;production&quot;, good)
+deploy(&quot;production&quot;, bad)
+previous = history[-1]
+deploy(&quot;production&quot;, previous)
+print(&quot;rolled back to the known good build:&quot;, env[&quot;production&quot;] == good)</code></pre>
+<pre class="out">build once, promote the same digest
+staging    runs sha256:c7be0c690e2d
+production runs sha256:c7be0c690e2d
+same artifact in both: True
+
+rebuild per environment
+staging    runs sha256:9b3a76a943d3
+production runs sha256:28d900a5b53c
+same artifact in both: False
+
+rollback: move production back to the previous digest
+production runs sha256:e55c2833863f
+production runs sha256:8c8a53fe2ed7
+production runs sha256:e55c2833863f
+rolled back to the known good build: True</pre>
+<p>Bir kez derlenen paket iki ortamda da aynı digest’tedir. Aynı commit’i iki kez derleyince bağımlılık arada değiştiği için iki ortam farklı paket çalıştırır. Geri dönüş, önceki digest’i yeniden yayınlamaktır; yeniden derleme gerekmez.</p>
+<p>Aşağıdaki GitHub Actions iş akışı aynı fikri uygular: test, bir kez derleyip commit ile etiketleme, onaylı bir adımla <code>production</code> etiketinin aynı digest’e taşınması. <b>Bu dosyayı GitHub’da çalıştırmadım</b>; yalnız YAML olarak ayrıştırıp üç işin ve bağımlılık sırasının doğru olduğunu kontrol ettim. Kendi deponda denerken <code>make test</code> yerine kendi test komutunu yaz ve “production” ortamına onaylayıcı ekle (depo ayarları, Environments).</p>
+<pre><code>name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test
+
+  build:
+    needs: test
+    if: github.ref == &#x27;refs/heads/main&#x27;
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+
+  promote:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          docker buildx imagetools create \
+            --tag ghcr.io/${{ github.repository }}:production \
+            ghcr.io/${{ github.repository }}@${{ needs.build.outputs.digest }}</code></pre>
+<p><b>Artık yapabilirsin:</b> bir servis için test, derleme, etiketleme, onay ve geri dönüş adımlarını ve her adımın hangi digest’i taşıdığını gösteren bir hat şeması yazmak.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Hazırlıkta geçen test, üretimde neden bir şey kanıtlamayabilir?</summary><p>Üretime farklı bir paket çıkıyorsa (yeniden derleme, hareket eden etiket). Test edilen digest ile yayınlanan digest aynı olmalı.</p></details>
+<details><summary><code>latest</code> etiketi neden sorun?</summary><p>Hareket eder: bugünkü latest ile dünkü farklıdır. Hangi sürümün çalıştığı ve nereye dönüleceği belirsizleşir. Commit ya da digest kullan.</p></details>
+<details><summary>Geri dönüş her zaman önceki paketi yeniden yayınlamak kadar basit midir?</summary><p>Hayır. Yeni sürüm veritabanı şemasını değiştirdiyse eski paket yeni şemayla çalışmayabilir; bu yüzden şema değişiklikleri geriye uyumlu adımlarla yapılır (ders 10).</p></details></section>
+<div class="pager"><a class="btn ghost" href="sre-8.html"><small>‹ Önceki ders</small>8. Kapasite hesabı ve yük testi</a></div></main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-sre.js"></script></body></html>

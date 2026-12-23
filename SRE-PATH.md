@@ -60,7 +60,7 @@ use it for ordering priorities, not as a market measurement.
 Order: A before B, because incidents are detected by SLOs. 6 to 8 can be read before 5.
 D can start after lesson 3 for readers who want delivery work early.
 
-Status: lessons 1 to 8 are written, 9 to 18 are planned.
+Status: lessons 1 to 9 are written, 10 to 18 are planned.
 
 ## References
 
@@ -79,7 +79,7 @@ Status: lessons 1 to 8 are written, 9 to 18 are planned.
 
 ## Backlog
 
-- Write lessons 9 to 18.
+- Write lessons 10 to 18 (14 on backup and disaster recovery is low priority for the owner).
 - Run the alert rule of lesson 3 through `promtool test rules` and ship the test file with it.
 - Add a burn-rate rule to the day 9 stack and use it in the day 12 drill.
 - OpenTelemetry collector and a trace viewer in a compose lab for lesson 4.

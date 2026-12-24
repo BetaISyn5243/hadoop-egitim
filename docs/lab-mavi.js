@@ -240,4 +240,25 @@
     }
     draw();
   };
+  ALGOS.mavi_web = root => {
+    const { c, out, say } = panel(root);
+    const items = [
+      ['GET /urun/101  200  Firefox', false, 'sıradan ürün sayfası isteği.'],
+      ['GET /search?q=how+to+use+union+select+in+sql  200', false, 'kelime desen ile eşleşir ama arama kutusuna yazılmış bir cümle; cevap normal ve hata yok. Kural burada yanlış alarm verir.'],
+      ["GET /api/items?id='+OR+1=1--  500", true, 'SQL injection denemesi; sunucunun 500 vermesi girdinin sorguya ulaştığını düşündürür, hemen incele.'],
+      ['GET /.env  404  (aynı adresten 96 kez, her seferinde farklı yol)', true, 'tarama: var olmayan yolları sırayla deniyor.'],
+      ['GET /uploads/avatar.php?cmd=id  200  (az önce bir dosya yüklenmişti)', true, 'yükleme klasöründe çalışan betik: olası web shell, yüklemeyi yapan adresle birlikte bak.'],
+      ['POST /login  401  (bir kullanıcı, bir kez)', false, 'tek başarısız giriş olağan; ancak aynı adresten çok sayıda olursa ders 5’teki eşiğe bak.'],
+    ];
+    const pick = choice(c, 'İstek', items.map(([text], i) => [i, text]), () => { answer = null; draw(); });
+    let answer = null;
+    button(c, 'Şüpheli', () => { answer = true; draw(); }, 'ghost');
+    button(c, 'Normal görünüyor', () => { answer = false; draw(); }, 'ghost');
+    function draw() {
+      const [text, bad, why] = items[pick.value];
+      out.replaceChildren(code(text));
+      say.textContent = answer === null ? 'Kararını ver: bu istek şüpheli mi?' : `${answer === bad ? 'Doğru' : 'Yanlış'}: ${why}`;
+    }
+    draw();
+  };
 })();

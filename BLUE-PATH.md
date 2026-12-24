@@ -22,7 +22,7 @@ breadth (network, identity, pipeline, container, cloud) after that; detection en
 
 ## Lessons
 
-Status: 1-8 written, 9-16 planned. "Proof" is an artifact the learner keeps.
+Status: 1-9 written, 10-16 planned. "Proof" is an artifact the learner keeps.
 
 | # | Lesson | Practical exercise | Proof | Status |
 |---|---|---|---|---|
@@ -34,7 +34,7 @@ Status: 1-8 written, 9-16 planned. "Proof" is an artifact the learner keeps.
 | 6 | Incident response | Build a timeline, hash evidence, contain on an own VM | One-page incident report | written |
 | 7 | Linux host investigation | `auditd` watches, journal, processes, cron, systemd units, SSH keys | Persistence checklist run on an own VM with findings | written |
 | 8 | Network monitoring | Beacon and DNS exfiltration detection from synthetic flow and DNS records (Python, standard library) | Query that lists regular connections and long high-entropy DNS names, with known-good exclusions | written |
-| 9 | Web attacks in logs | Injection, scanning and web shell indicators in synthetic access logs; WAF trade-offs | Detection rule plus false positive analysis | planned |
+| 9 | Web attacks in logs | Injection, scanning and web shell indicators in synthetic access logs; WAF trade-offs | Detection rule plus false positive analysis | written |
 | 10 | Identity attacks | SSO sign-in logs, MFA fatigue, token theft, impossible travel and its limits | Triage of a synthetic sign-in set | planned |
 | 11 | Vulnerability management | CVE, CVSS, EPSS, CISA KEV, asset context, VEX | Prioritised remediation list with deadlines and reasons | planned |
 | 12 | Pipeline security | Secret, dependency and image scanning, SBOM, pinned actions, least-privilege CI tokens | CI run that fails on a planted fake secret and passes after the fix | planned |
@@ -69,7 +69,7 @@ Free tiers and terms change; check each site before relying on one. Use attack t
 
 ## Backlog
 
-- Write lessons 9-16, one at a time, with every command run before publishing.
+- Write lessons 10-16, one at a time, with every command run before publishing.
 - Lesson 8 as planned with `tshark` and a Suricata rule on a self-made pcap, once the tools can be installed and run (they were not available when lesson 8 was written).
 - Download link or script for the shared sample data, so later lessons do not depend on copying lesson 1.
 - Windows and Sysmon events (most SOC queues are Windows heavy); decide whether it is part of lesson 7 or its own lesson.

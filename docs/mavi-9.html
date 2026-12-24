@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Web saldırılarını loglarda görmek | Açık eğitim</title>
+<meta name="description" content="Tarama, injection denemesi, web shell, WAF. Savunma güvenliği (mavi takım) yolu, ders 9.">
+<link rel="canonical" href="https://egitim.batuhanturgut.com/mavi-9.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
+<meta property="og:title" content="Web saldırılarını loglarda görmek | Açık eğitim">
+<meta property="og:description" content="Tarama, injection denemesi, web shell, WAF. Savunma güvenliği (mavi takım) yolu, ders 9.">
+<meta property="og:url" content="https://egitim.batuhanturgut.com/mavi-9.html"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Web saldırılarını loglarda görmek", "description": "Tarama, injection denemesi, web shell, WAF. Savunma güvenliği (mavi takım) yolu, ders 9.", "url": "https://egitim.batuhanturgut.com/mavi-9.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>Savunma güvenliği (mavi takım)</b><a href="mavi-1.html" data-done-mark="mavi-1">1. Log okumak</a><a href="mavi-2.html" data-done-mark="mavi-2">2. Toplama ve arama</a><a href="mavi-3.html" data-done-mark="mavi-3">3. Saldırıyı adlandırmak: MITRE ATT&CK</a><a href="mavi-4.html" data-done-mark="mavi-4">4. Tespit kuralı yazmak: Sigma</a><a href="mavi-5.html" data-done-mark="mavi-5">5. Alarm ayıklama (triyaj)</a><a href="mavi-6.html" data-done-mark="mavi-6">6. Olay müdahalesi</a><a href="mavi-7.html" data-done-mark="mavi-7">7. Linux sunucuda iz sürmek</a><a href="mavi-8.html" data-done-mark="mavi-8">8. Ağ trafiğini izlemek</a><a href="mavi-9.html" class="here" data-done-mark="mavi-9">9. Web saldırılarını loglarda görmek</a><span class="soon">10. Kimlik saldırıları</span><span class="soon">11. Zafiyet yönetimi</span><span class="soon">12. Boru hattını korumak</span><span class="soon">13. Container ve Kubernetes güvenliği</span><span class="soon">14. Bulut güvenliği</span><span class="soon">15. Tespit mühendisliği</span><span class="soon">16. Bitirme tatbikatı</span></nav>
+<main>
+<section id="ozet"><div class="crumb"><a href="index.html#mavi">Savunma güvenliği (mavi takım)</a><span>Ders 9 / 16</span></div><h1>Web saldırılarını loglarda görmek</h1><p class="lead">Bu dersin sonunda erişim kaydında tarama, injection denemesi ve web shell izini üç ayrı kuralla bulabilecek ve her kuralın yanlış alarmını yazabileceksin. Kural yazımı için <a href="mavi-4.html">ders 4</a>, eşikler için <a href="mavi-5.html">ders 5</a>.</p><button type="button" class="done ghost" data-done="mavi-9" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Web sunucusu her isteği kaydeder: kim (adres), ne (yöntem, yol, sorgu), sonuç (durum kodu, boyut), hangi istemci. Saldırı da bu satırlarda iz bırakır; ama <b>girişim ile başarı ayrı şeydir</b>: durum kodu ve sonraki istekler hangisi olduğunu söyler.</p>
+<table><tr><th>Davranış</th><th>Kayıtta nasıl görünür</th><th>Kural fikri</th><th>Yanlış alarm</th></tr>
+<tr><td>Tarama</td><td>Tek adresten çok sayıda 404, her seferinde farklı yol</td><td>Adres başına 404 sayısı eşiği</td><td>Kırık bir bağlantıyı yenileyen gerçek kullanıcı; eşik buna göre seçilir</td></tr>
+<tr><td>Injection denemesi</td><td>Sorguda <code>OR 1=1</code>, <code>UNION SELECT</code>, <code>../</code>, <code>&lt;script</code></td><td>Çözülmüş (URL decode) isteğe desen</td><td>SQL öğreten bir blog ya da arama kutusuna yazılan cümle</td></tr>
+<tr><td>Web shell</td><td>Yüklemeden sonra yükleme klasöründen betik çalıştırma, 200 dönmesi</td><td>Yükleme klasöründe betik uzantısı + 200</td><td>Meşru bir yükleme klasörü betiği (nadir; yine de doğrula)</td></tr>
+<tr><td>Brute force</td><td>Aynı adresten çok sayıda başarısız giriş</td><td>Ders 5’teki sayı ve farklı kullanıcı eşiği</td><td>Ofis NAT’ı arkasındaki çok sayıda kullanıcı</td></tr></table>
+<h3>İki tuzak</h3>
+<ul><li><b>Kodlama.</b> Saldırgan <code>%27%20OR%201%3D1</code> gibi gönderir. Deseni ham satırda değil, çözülmüş metinde ara; çift kodlamayı da düşün.</li>
+<li><b>Desen = saldırı değildir.</b> Yanlış alarmı azaltmak için kuralı daraltmak kör nokta açar: aşağıda <code>/search</code> yolunu dışlamak onu kullanan saldırgana da kapıyı açar. Dışlamayı yazılı gerekçeyle yap ve başka sinyalle (durum kodu 500, hata sayısı) telafi et.</li></ul>
+<p><b>WAF</b> (web uygulama güvenlik duvarı) bu desenleri istek anında engeller. Güvenli tarafta engeller ama yanlış alarmı gerçek kullanıcıyı engeller; önce yalnız kayıt tutan (izleme) kipte çalıştırıp kuralları ayarlamak yaygın yöntemdir. WAF uygulamadaki açığı kapatmaz, yalnızca bilinen kalıbı süzer.</p></section>
+<section id="lab"><h2>Dene</h2><p>Her isteği şüpheli ya da normal olarak işaretle, açıklamaya bak.</p><div class="algo" data-algo="mavi_web"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>weblog.py</code> adıyla kaydedip çalıştır (yalnız standart kütüphane). Bir saatlik uydurma erişim kaydı üretir: normal ziyaretçiler, bir tarayıcı, bir injection denemesi, bir web shell isteği ve zararsız bir arama. Adresler belgelendirme aralıklarından, her şey uydurmadır.</p>
+<pre><code>import random
+import re
+from collections import Counter, defaultdict
+from urllib.parse import unquote_plus, urlsplit
+
+rng = random.Random(9)
+rows = []      # (second, ip, method, url, status, user agent)
+
+BROWSER = &quot;Mozilla/5.0 (X11; Linux x86_64) Firefox/120.0&quot;
+pages = [&quot;/&quot;, &quot;/urun/101&quot;, &quot;/urun/102&quot;, &quot;/kategori/kitap&quot;, &quot;/api/items?page=2&quot;, &quot;/sepet&quot;, &quot;/blog/sql-giris&quot;]
+
+# Normal visitors over one hour.
+for i in range(500):
+    ip = f&quot;192.0.2.{rng.randint(10, 60)}&quot;
+    rows.append((rng.uniform(0, 3600), ip, &quot;GET&quot;, rng.choice(pages), 200, BROWSER))
+for i in range(40):
+    rows.append((rng.uniform(0, 3600), f&quot;192.0.2.{rng.randint(10, 60)}&quot;, &quot;POST&quot;, &quot;/login&quot;, rng.choice([200, 200, 302, 401]), BROWSER))
+
+# A reader looking for SQL help: a harmless request that looks like an attack.
+rows.append((1200, &quot;192.0.2.33&quot;, &quot;GET&quot;, &quot;/search?q=how+to+use+union+select+in+sql&quot;, 200, BROWSER))
+
+# A scanner: many paths that do not exist.
+for i, path in enumerate([&quot;/.env&quot;, &quot;/wp-login.php&quot;, &quot;/admin&quot;, &quot;/phpmyadmin&quot;, &quot;/backup.zip&quot;, &quot;/.git/config&quot;, &quot;/server-status&quot;, &quot;/config.php&quot;] * 12):
+    rows.append((1800 + i * 0.5, &quot;198.51.100.20&quot;, &quot;GET&quot;, path, 404, &quot;curl/8.0&quot;))
+
+# Injection attempts on a real endpoint.
+for i, q in enumerate([&quot;&#x27; OR 1=1--&quot;, &quot;1 UNION SELECT user,pass FROM users&quot;, &quot;../../etc/passwd&quot;, &quot;&lt;script&gt;alert(1)&lt;/script&gt;&quot;]):
+    rows.append((2400 + i * 3, &quot;203.0.113.77&quot;, &quot;GET&quot;, f&quot;/api/items?id={q.replace(&#x27; &#x27;, &#x27;+&#x27;)}&quot;, 500 if i &lt; 2 else 400, &quot;python-requests/2.31&quot;))
+
+# A web shell: an upload, then a script request in the upload folder.
+rows.append((3000, &quot;203.0.113.77&quot;, &quot;POST&quot;, &quot;/upload&quot;, 200, &quot;python-requests/2.31&quot;))
+rows.append((3010, &quot;203.0.113.77&quot;, &quot;GET&quot;, &quot;/uploads/avatar.php?cmd=id&quot;, 200, &quot;python-requests/2.31&quot;))
+rows.sort()
+
+# Rule 1: attack patterns in the decoded request.
+PATTERNS = {
+    &quot;sql injection&quot;: re.compile(r&quot;(&#x27;|%27)\s*or\s+1=1|union\s+select&quot;, re.I),
+    &quot;path traversal&quot;: re.compile(r&quot;\.\./&quot;),
+    &quot;script injection&quot;: re.compile(r&quot;&lt;script&quot;, re.I),
+}
+def decode(url):
+    return unquote_plus(url)
+
+print(&quot;rule 1: attack patterns&quot;)
+hits = [(ip, name, url) for _, ip, _, url, _, _ in rows for name, rx in PATTERNS.items() if rx.search(decode(url))]
+for ip, name, url in hits:
+    print(f&quot;  {ip:15} {name:16} {url}&quot;)
+
+# Rule 2: scanning, many 404 responses from one address.
+print(&quot;\nrule 2: more than 20 not-found responses from one address&quot;)
+notfound = Counter(ip for _, ip, _, _, status, _ in rows if status == 404)
+for ip, n in notfound.items():
+    if n &gt; 20:
+        print(f&quot;  {ip:15} {n} x 404&quot;)
+
+# Rule 3: a script executed from the upload folder.
+print(&quot;\nrule 3: script file requested under /uploads/&quot;)
+for t, ip, method, url, status, _ in rows:
+    if urlsplit(url).path.startswith(&quot;/uploads/&quot;) and urlsplit(url).path.endswith((&quot;.php&quot;, &quot;.jsp&quot;, &quot;.aspx&quot;)) and status == 200:
+        print(f&quot;  {ip:15} {method} {url} -&gt; {status}&quot;)
+
+# False positives: which rule 1 hits came from a request that was answered normally on a content page?
+print(&quot;\nrule 1 false positive check&quot;)
+for ip, name, url in hits:
+    if url.startswith(&quot;/search&quot;):
+        print(f&quot;  {ip} {url}  (a reader, status 200, no error)&quot;)
+refined = [h for h in hits if not h[2].startswith(&quot;/search&quot;)]
+print(f&quot;hits before: {len(hits)}, after excluding /search: {len(refined)}&quot;)</code></pre>
+<pre class="out">rule 1: attack patterns
+  192.0.2.33      sql injection    /search?q=how+to+use+union+select+in+sql
+  203.0.113.77    sql injection    /api/items?id=&#x27;+OR+1=1--
+  203.0.113.77    sql injection    /api/items?id=1+UNION+SELECT+user,pass+FROM+users
+  203.0.113.77    path traversal   /api/items?id=../../etc/passwd
+  203.0.113.77    script injection /api/items?id=&lt;script&gt;alert(1)&lt;/script&gt;
+
+rule 2: more than 20 not-found responses from one address
+  198.51.100.20   96 x 404
+
+rule 3: script file requested under /uploads/
+  203.0.113.77    GET /uploads/avatar.php?cmd=id -&gt; 200
+
+rule 1 false positive check
+  192.0.2.33 /search?q=how+to+use+union+select+in+sql  (a reader, status 200, no error)
+hits before: 5, after excluding /search: 4</pre>
+<p>Üç kural da gerçek davranışı buldu. Kural 1 ayrıca zararsız arama sorgusunu da yakaladı. <code>/search</code>’i dışlamak yanlış alarmı siler, ama o yola yapılan gerçek bir saldırı da kaçar: bu kör noktayı bulgu notuna yaz.</p>
+<p><b>Artık yapabilirsin:</b> bir erişim kaydı için tarama, injection ve web shell kuralları yazmak; her kural için bir yanlış alarm örneği ve dışlamanın kör noktasını belgelemek.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>İstekte <code>UNION SELECT</code> var ve durum kodu 200. Saldırı başarılı mı?</summary><p>Bilemezsin. 200 sorgunun çalıştığını ya da sayfanın normal döndüğünü gösterebilir. Cevap boyutuna, sonraki isteklere ve veritabanı kayıtlarına bak.</p></details>
+<details><summary>Neden deseni ham satırda değil çözülmüş metinde ararsın?</summary><p>Saldırgan karakterleri URL kodlamasıyla gizleyebilir; ham satırda <code>%27</code> görürsün, <code>'</code> görmezsin.</p></details>
+<details><summary>Tarama kuralında eşiği 5 yapsan ne olur?</summary><p>Kırık bağlantıyı tekrar deneyen gerçek kullanıcılar da alarm üretir. Eşiği veriye bakarak koy (ders 5’teki gibi).</p></details></section>
+<div class="pager"><a class="btn ghost" href="mavi-8.html"><small>‹ Önceki ders</small>8. Ağ trafiğini izlemek</a></div></main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-mavi.js"></script></body></html>

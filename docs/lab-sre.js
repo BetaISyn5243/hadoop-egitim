@@ -229,4 +229,22 @@
     }
     draw();
   };
+  ALGOS.sre_canary = root => {
+    const { c, out, say } = panel(root);
+    const bad = slider(c, 'Canary hata oranı (%)', 0, 20, 8, () => draw());
+    const seen = slider(c, 'Canary’nin gördüğü istek', 10, 2000, 1000, () => draw());
+    const extra = slider(c, 'İzin verilen fark (puan)', 0, 5, 1, () => draw());
+    function draw() {
+      const base = 0.5, minRequests = 200;                       // baseline error rate in percent
+      let verdict, why;
+      if (seen() < minRequests) { verdict = 'bekle'; why = 'karar için yeterli istek yok'; }
+      else if (bad() > base + extra()) { verdict = 'geri al'; why = `canary %${num(bad(), 1)} hata, taban %${base}`; }
+      else { verdict = 'ilerlet'; why = `canary %${num(bad(), 1)} hata, taban %${base}`; }
+      const max = Math.max(20, bad());
+      out.replaceChildren(bar('taban hata (%)', base, max, `%${base}`, false), bar('canary hata (%)', bad(), max, `%${num(bad(), 1)}`, bad() > base + extra()),
+        bar('gözlenen istek', seen(), 2000, num(seen()), seen() < minRequests));
+      say.textContent = `Karar: ${verdict} (${why}). Az istekle hata oranı güvenilmezdir: 50 istekte tek hata %2 eder.`;
+    }
+    draw();
+  };
 })();

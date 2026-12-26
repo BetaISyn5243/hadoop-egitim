@@ -1,0 +1,95 @@
+<section id="ozet"><h1>Güvenli yayın</h1><p class="lead">Bu dersin sonunda yeni sürümü tüm kullanıcıya açmadan önce küçük bir kısmıyla deneyen, kötüleşince kendiliğinden geri alan bir yayın planı yazabilecek ve veritabanı sütununu kesintisiz değiştirebileceksin. Paketin nasıl üretilip ilerletildiği <a href="sre-9.html">ders 9</a>’da, kapı için gereken hata oranı ölçümü <a href="sre-3.html">ders 3</a>’te.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Her yayın küçük bir deneydir.</b> Kod testten geçse de gerçek trafik, gerçek veri ve gerçek bağımlılıklarla ilk kez üretimde karşılaşır. Amaç hatayı önlemek değil, hatanın etkisini küçük tutmak ve hızlı geri dönmektir.</p>
+<ul><li><b>Canary:</b> yeni sürüm önce trafiğin küçük payına (örneğin %5) gider. Aynı anda çalışan eski sürümle (taban) hata oranı ve gecikme karşılaştırılır. Kötüyse yayın durur ve geri alınır.</li>
+<li><b>Otomatik kapı:</b> karar insana bırakılmaz. Eşik önceden yazılır; yeterince istek görülmeden karar verilmez (az istekte oran güvenilmezdir).</li>
+<li><b>Aşamalı açma:</b> %5, %25, %50, %100. Her adımda kapı yeniden değerlendirilir.</li>
+<li><b>Özellik bayrağı:</b> kodu yayınlamak (deploy) ile özelliği açmak (release) ayrılır. Sorun çıkarsa bayrak kapatılır, yeniden yayın gerekmez.</li>
+<li><b>Mavi/yeşil:</b> yeni sürüm yanında hazır bekler, trafik anahtarla geçer; geri dönüş anahtarı geri çevirmektir. Çift altyapı maliyeti vardır.</li></ul>
+<h3>Veritabanı değişikliği: genişlet, taşı, daralt</h3>
+<p>Kod geri alınabilir, silinmiş sütun alınamaz. Bu yüzden şema değişikliği, her adımda hem eski hem yeni sürümün çalışacağı küçük adımlara bölünür:</p>
+<ol><li><b>Genişlet (expand):</b> yeni sütunu ekle (boş olabilir). Eski kod bundan etkilenmez.</li>
+<li><b>Taşı:</b> mevcut veriyi yeni sütuna kopyala; büyük tabloda parça parça yap, kilit tutma.</li>
+<li><b>Yeni sürümü yayınla:</b> yeni kod her iki sütuna yazar, yenisinden okur. Geri dönersen eski sürüm güncel veriyi hâlâ görür.</li>
+<li><b>Daralt (contract):</b> hiçbir sürüm eski sütunu kullanmıyorsa, en son adımda sil. Bu adım geri alınamaz; ayrı bir yayında yap.</li></ol>
+<figure class="fig"><svg viewBox="0 0 720 130" role="img" aria-label="Sıra: sütun ekle, veriyi taşı, yeni sürümü canary ile yayınla, tamamen aç, eski sütunu sil.">
+<rect class="f-box" x="8" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="68" y="70" text-anchor="middle">genişlet</text>
+<rect class="f-box" x="152" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="212" y="70" text-anchor="middle">veriyi taşı</text>
+<rect class="f-hi" x="296" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="356" y="70" text-anchor="middle">canary %5</text>
+<rect class="f-box" x="440" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="500" y="70" text-anchor="middle">%100</text>
+<rect class="f-box" x="584" y="35" width="120" height="60" rx="8"/><text class="f-txt" x="644" y="70" text-anchor="middle">daralt</text>
+<path d="M128 65h24M272 65h24M416 65h24M560 65h24" stroke="currentColor" fill="none"/>
+</svg><figcaption>Her adımda geri dönüş mümkündür; geri dönülemeyen tek adım en sondadır.</figcaption></figure></section>
+<section id="lab"><h2>Dene</h2><p>Canary’nin hata oranını yükselt. Sonra gördüğü istek sayısını 50’ye indir ve kararın neden beklediğine bak.</p><div class="algo" data-algo="sre_canary"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>safe_release.py</code> adıyla kaydedip çalıştır (yalnız standart kütüphane; SQLite 3.35 ya da üstü gerekir). İlk bölüm <code>fullname</code> sütununu <code>name</code> olarak taşır ve her adımda eski ve yeni uygulama sürümünü dener. İkinci bölüm tabana göre karar veren bir canary kapısıdır; trafik rastgele üretilir ama tohum sabit olduğundan çıktı her çalıştırmada aynıdır.</p>
+<pre><code>import random
+import sqlite3
+
+# Part 1: rename users.fullname to users.name without downtime (expand, migrate, contract).
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.execute(&quot;CREATE TABLE users (id INTEGER PRIMARY KEY, fullname TEXT)&quot;)
+db.executemany(&quot;INSERT INTO users (fullname) VALUES (?)&quot;, [(&quot;Ada Lovelace&quot;,), (&quot;Alan Turing&quot;,)])
+
+def old_app_reads():                  # version 1 of the application
+    return db.execute(&quot;SELECT fullname FROM users ORDER BY id&quot;).fetchall()
+
+def new_app_reads():                  # version 2 reads the new column, falls back to the old one
+    return db.execute(&quot;SELECT COALESCE(name, fullname) FROM users ORDER BY id&quot;).fetchall()
+
+def check(step):
+    ok_old = old_app_reads() is not None
+    try:
+        ok_new = [r[0] for r in new_app_reads()] == [r[0] for r in old_app_reads()]
+    except sqlite3.OperationalError:
+        ok_new = &quot;n/a (column missing)&quot;
+    print(f&quot;{step:34} old app ok: {ok_old}   new app ok: {ok_new}&quot;)
+
+check(&quot;0 start&quot;)
+db.execute(&quot;ALTER TABLE users ADD COLUMN name TEXT&quot;)            # expand: only adds, nothing breaks
+check(&quot;1 expand: add nullable column&quot;)
+db.execute(&quot;UPDATE users SET name = fullname WHERE name IS NULL&quot;)   # migrate: copy existing data (in batches on a big table)
+check(&quot;2 backfill the new column&quot;)
+# Step 3 is a deploy: version 2 writes both columns, so a rollback to version 1 still sees fresh data.
+db.execute(&quot;INSERT INTO users (fullname, name) VALUES (&#x27;Grace Hopper&#x27;, &#x27;Grace Hopper&#x27;)&quot;)
+check(&quot;3 deploy v2 (writes both)&quot;)
+db.execute(&quot;ALTER TABLE users DROP COLUMN fullname&quot;)            # contract: only after no version reads the old column
+try:
+    old_app_reads()
+except sqlite3.OperationalError as e:
+    print(f&quot;{&#x27;4 contract: drop old column&#x27;:34} old app breaks: {e}&quot;)
+
+# Part 2: an automatic canary gate. Compare canary and baseline error rates on enough traffic.
+def gate(canary_ok, canary_n, base_ok, base_n, min_requests=200, max_extra=0.01):
+    if canary_n &lt; min_requests:
+        return &quot;wait&quot;, &quot;not enough traffic yet&quot;
+    c_err, b_err = 1 - canary_ok / canary_n, 1 - base_ok / base_n
+    if c_err &gt; b_err + max_extra:
+        return &quot;rollback&quot;, f&quot;canary errors {c_err:.1%} vs baseline {b_err:.1%}&quot;
+    return &quot;promote&quot;, f&quot;canary errors {c_err:.1%} vs baseline {b_err:.1%}&quot;
+
+print()
+rng = random.Random(10)
+def traffic(n, error_rate):
+    return sum(rng.random() &gt;= error_rate for _ in range(n))
+
+for name, canary_err in ((&quot;healthy canary&quot;, 0.005), (&quot;bad canary&quot;, 0.08)):
+    for n in (50, 1000):
+        verdict, why = gate(traffic(n, canary_err), n, traffic(10000, 0.005), 10000)
+        print(f&quot;{name:15} after {n:4} requests: {verdict:8} ({why})&quot;)</code></pre>
+<pre class="out">0 start                            old app ok: True   new app ok: n/a (column missing)
+1 expand: add nullable column      old app ok: True   new app ok: True
+2 backfill the new column          old app ok: True   new app ok: True
+3 deploy v2 (writes both)          old app ok: True   new app ok: True
+4 contract: drop old column        old app breaks: no such column: fullname
+
+healthy canary  after   50 requests: wait     (not enough traffic yet)
+healthy canary  after 1000 requests: promote  (canary errors 0.3% vs baseline 0.5%)
+bad canary      after   50 requests: wait     (not enough traffic yet)
+bad canary      after 1000 requests: rollback (canary errors 8.2% vs baseline 0.4%)</pre>
+<p>İlk dört adımın hepsinde eski sürüm çalışıyor, bu yüzden sorun çıkarsa yayın geri alınabilir. Eski sütun silinince eski sürüm çöküyor: bu adım yalnız hiçbir sürüm onu kullanmıyorsa ve ayrı bir yayında yapılır. Kapı, 50 istekte karar vermiyor; 1000 istekte sağlıklı canary’yi ilerletiyor, %8 hatalıyı geri alıyor.</p>
+<p><b>Artık yapabilirsin:</b> bir servis için canary yüzdeleri, kapı eşiği, bekleme süresi ve geri alma adımını yazmak; bir sütun yeniden adlandırmasını geri dönüşü her adımda açık dört adıma bölmek.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Canary 20 istek gördü, 1 hata aldı (%5). Geri alır mısın?</summary><p>Hayır, bekle. 20 istek karar için çok az; tek hata oranı %5 gösterir. Yeterli istek (örneğin 200+) birikince karar ver.</p></details>
+<details><summary>Sütunu <code>ALTER TABLE ... RENAME COLUMN</code> ile tek adımda yeniden adlandırmak neden riskli?</summary><p>Yayın sırasında iki sürüm birlikte çalışır: eski sürüm eski adı arar ve hata verir; geri dönüşte de yeni ad yok. Genişlet–taşı–daralt adımları ikisini de korur.</p></details>
+<details><summary>Özellik bayrağı canary’nin yerini tutar mı?</summary><p>Hayır, tamamlarlar. Canary sürümü, bayrak özelliği kademeli açar. Bayrak hatayı yeniden yayın olmadan kapatmayı sağlar ama bayrak kodunu da test etmen gerekir.</p></details></section>

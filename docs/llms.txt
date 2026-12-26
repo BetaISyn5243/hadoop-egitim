@@ -78,6 +78,7 @@
 - [Aşırı yük ve zincirleme arıza](https://egitim.batuhanturgut.com/sre-7.html): Yük atma, circuit breaker, geri basınç. SRE, DevOps ve sistem tasarımı yolu, ders 7.
 - [Kapasite hesabı ve yük testi](https://egitim.batuhanturgut.com/sre-8.html): Little yasası, boş pay, ilk darboğaz. SRE, DevOps ve sistem tasarımı yolu, ders 8.
 - [CI/CD hattı](https://egitim.batuhanturgut.com/sre-9.html): Bir kez derle, aynı paketi ilerlet, geri dönebil. SRE, DevOps ve sistem tasarımı yolu, ders 9.
+- [Güvenli yayın](https://egitim.batuhanturgut.com/sre-10.html): Canary, özellik bayrağı, kesintisiz şema değişikliği. SRE, DevOps ve sistem tasarımı yolu, ders 10.
 
 ## Savunma güvenliği (mavi takım)
 

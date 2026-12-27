@@ -151,7 +151,7 @@ Saldırıyı loglardan fark etmek, durdurmak ve tekrarını önlemek. Plan: [BLU
 7. [Linux sunucuda iz sürmek](https://egitim.batuhanturgut.com/mavi-7.html): auditd, süreçler, kalıcılık noktaları.
 8. [Ağ trafiğini izlemek](https://egitim.batuhanturgut.com/mavi-8.html): DNS ve akış kayıtları, beacon ve DNS ile veri kaçırma.
 9. [Web saldırılarını loglarda görmek](https://egitim.batuhanturgut.com/mavi-9.html): Tarama, injection denemesi, web shell, WAF.
-10. Kimlik saldırıları (planlanıyor): SSO, MFA, token hırsızlığı ve oturum kayıtları.
+10. [Kimlik saldırıları](https://egitim.batuhanturgut.com/mavi-10.html): SSO, MFA yorgunluğu, parola püskürtme, imkânsız seyahat, oturum hırsızlığı.
 11. Zafiyet yönetimi (planlanıyor): CVE, CVSS, EPSS, KEV ve yama önceliği.
 12. Boru hattını korumak (planlanıyor): Sır, bağımlılık ve imaj taraması, SBOM, CI yetkileri.
 13. Container ve Kubernetes güvenliği (planlanıyor): En az yetki, RBAC, ağ kuralları, çalışma anı tespiti.

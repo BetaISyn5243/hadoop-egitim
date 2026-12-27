@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Kimlik saldırıları | Açık eğitim</title>
+<meta name="description" content="SSO, MFA, token hırsızlığı ve oturum kayıtları. Savunma güvenliği (mavi takım) yolu, ders 10.">
+<link rel="canonical" href="https://egitim.batuhanturgut.com/mavi-10.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Açık eğitim">
+<meta property="og:title" content="Kimlik saldırıları | Açık eğitim">
+<meta property="og:description" content="SSO, MFA, token hırsızlığı ve oturum kayıtları. Savunma güvenliği (mavi takım) yolu, ders 10.">
+<meta property="og:url" content="https://egitim.batuhanturgut.com/mavi-10.html"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Kimlik saldırıları", "description": "SSO, MFA, token hırsızlığı ve oturum kayıtları. Savunma güvenliği (mavi takım) yolu, ders 10.", "url": "https://egitim.batuhanturgut.com/mavi-10.html", "inLanguage": "tr", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Batuhan Turgut", "url": "https://batuhanturgut.com"}, "isPartOf": {"@type": "WebSite", "name": "Açık eğitim", "url": "https://egitim.batuhanturgut.com/", "inLanguage": "tr"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<nav><a class="brand" href="index.html">Açık eğitim</a><a href="index.html">Yol haritası</a><div class="toc"><b>Bu sayfada</b><a href="#kavram">Kavram</a><a href="#lab">Dene</a><a href="#dene">Kendi bilgisayarında</a><a href="#soru">Kendini sına</a></div><b>Savunma güvenliği (mavi takım)</b><a href="mavi-1.html" data-done-mark="mavi-1">1. Log okumak</a><a href="mavi-2.html" data-done-mark="mavi-2">2. Toplama ve arama</a><a href="mavi-3.html" data-done-mark="mavi-3">3. Saldırıyı adlandırmak: MITRE ATT&CK</a><a href="mavi-4.html" data-done-mark="mavi-4">4. Tespit kuralı yazmak: Sigma</a><a href="mavi-5.html" data-done-mark="mavi-5">5. Alarm ayıklama (triyaj)</a><a href="mavi-6.html" data-done-mark="mavi-6">6. Olay müdahalesi</a><a href="mavi-7.html" data-done-mark="mavi-7">7. Linux sunucuda iz sürmek</a><a href="mavi-8.html" data-done-mark="mavi-8">8. Ağ trafiğini izlemek</a><a href="mavi-9.html" data-done-mark="mavi-9">9. Web saldırılarını loglarda görmek</a><a href="mavi-10.html" class="here" data-done-mark="mavi-10">10. Kimlik saldırıları</a><span class="soon">11. Zafiyet yönetimi</span><span class="soon">12. Boru hattını korumak</span><span class="soon">13. Container ve Kubernetes güvenliği</span><span class="soon">14. Bulut güvenliği</span><span class="soon">15. Tespit mühendisliği</span><span class="soon">16. Bitirme tatbikatı</span></nav>
+<main>
+<section id="ozet"><div class="crumb"><a href="index.html#mavi">Savunma güvenliği (mavi takım)</a><span>Ders 10 / 16</span></div><h1>Kimlik saldırıları</h1><p class="lead">Bu dersin sonunda bir tek oturum açma (SSO) kaydında MFA yorgunluğunu, parola püskürtmeyi, imkânsız seyahati ve çalınmış oturumu ayırt edebilecek, her kuralın yanlış alarmını söyleyebileceksin. Eşik ve alarm ayıklama için <a href="mavi-5.html">ders 5</a>.</p><button type="button" class="done ghost" data-done="mavi-10" aria-pressed="false">Bu dersi tamamladım</button></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Saldırganlar çoğu zaman bir açığı değil <b>geçerli bir hesabı</b> kullanır; bu yüzden izi sistem günlüğünde değil kimlik sağlayıcının (SSO) oturum açma kaydında aranır. Her olayda dört şeye bak: <b>kim</b>, <b>nereden</b> (adres, konum), <b>hangi cihazdan</b>, <b>sonuç</b> (başarılı, başarısız, MFA reddedildi).</p>
+<table><tr><th>Saldırı</th><th>Kayıtta nasıl görünür</th><th>Kural</th><th>Yanlış alarm</th></tr>
+<tr><td>Parola püskürtme</td><td>Tek kaynaktan çok sayıda farklı kullanıcıya birer başarısız giriş</td><td>Kaynak başına farklı kullanıcı sayısı</td><td>Ofis çıkış adresi arkasında hatalı parola yazan çok kişi</td></tr>
+<tr><td>MFA yorgunluğu</td><td>Art arda MFA bildirimi, çoğu reddedilmiş, sonunda onay</td><td>N reddedilen bildirimden sonra gelen onay</td><td>Bildirimi yanlışlıkla tekrar tekrar reddeden kullanıcı</td></tr>
+<tr><td>İmkânsız seyahat</td><td>İki başarılı giriş arasında uçakla bile yetişilemeyen mesafe</td><td>Mesafe / süre &gt; yaklaşık 900 km/sa</td><td>VPN, kurumsal vekil, mobil operatör çıkışı, yanlış konum</td></tr>
+<tr><td>Oturum belirteci hırsızlığı</td><td>Başka cihazda oturum kullanımı; o cihazdan giriş olayı yok</td><td>Girişi görülmemiş cihazdan oturum</td><td>Cihaz kaydının eksik olması, tarayıcı güncellemesi</td></tr></table>
+<h3>Sınırlar</h3>
+<ul><li><b>İmkânsız seyahat tek başına kanıt değildir.</b> Konum, adresten tahmin edilir; VPN ve vekil sinyali bozar. Cihaz kimliği ve MFA sonucuyla birlikte yorumla.</li>
+<li><b>Şifre doğru olsa da MFA korur, ama yorgunlukla delinebilir.</b> Numara eşleştirme gibi daha zor onay yöntemlerini ve bildirim sayısı sınırını kimlik sağlayıcıda etkinleştirmeyi düşün.</li>
+<li><b>Belirteç çalınınca MFA zaten geçilmiştir.</b> Tek çare oturumu geçersiz kılmak ve cihaz uyumluluğunu şart koşmaktır.</li>
+<li><b>Karar:</b> şüphe hesabın ele geçirildiği yönündeyse önce oturumları kapat ve parolayı sıfırla, sonra kanıtı topla (ders 6).</li></ul></section>
+<section id="lab"><h2>Dene</h2><p>Her olayı şüpheli ya da normal diye işaretle ve açıklamayı oku.</p><div class="algo" data-algo="mavi_kimlik"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>signin.py</code> adıyla kaydedip çalıştır (yalnız standart kütüphane). Uydurma bir SSO kaydı: dört kullanıcıda dört saldırı, ikisi zararsız. Şehirler ve cihazlar uydurmadır; mesafe iki şehir arasındaki büyük çember uzaklığıdır.</p>
+<pre><code>import math
+from collections import defaultdict
+from datetime import datetime, timedelta
+
+CITY = {&quot;Istanbul&quot;: (41.0, 28.9), &quot;Ankara&quot;: (39.9, 32.9), &quot;Frankfurt&quot;: (50.1, 8.7), &quot;Singapore&quot;: (1.35, 103.8), &quot;Lagos&quot;: (6.5, 3.4)}
+T0 = datetime(2026, 12, 1, 8, 0)
+
+def at(minutes):
+    return T0 + timedelta(minutes=minutes)
+
+# (time, user, event, city, device, vpn)
+events = [
+    (at(0), &quot;ayse&quot;, &quot;login_ok&quot;, &quot;Istanbul&quot;, &quot;laptop-1&quot;, False),
+    (at(30), &quot;ayse&quot;, &quot;login_ok&quot;, &quot;Ankara&quot;, &quot;laptop-1&quot;, False),          # about 350 km in 30 minutes: fast, but under the threshold
+    (at(60), &quot;can&quot;, &quot;login_ok&quot;, &quot;Istanbul&quot;, &quot;laptop-2&quot;, False),
+    (at(120), &quot;can&quot;, &quot;login_ok&quot;, &quot;Frankfurt&quot;, &quot;laptop-2&quot;, True),        # same device, company VPN exit
+    (at(200), &quot;deniz&quot;, &quot;login_ok&quot;, &quot;Istanbul&quot;, &quot;phone-3&quot;, False),
+    (at(215), &quot;deniz&quot;, &quot;login_ok&quot;, &quot;Singapore&quot;, &quot;unknown-9&quot;, False),    # new device, far away, 15 minutes later
+]
+# MFA fatigue: repeated push prompts, then an approval.
+for i in range(9):
+    events.append((at(300 + i * 2), &quot;elif&quot;, &quot;mfa_denied&quot;, &quot;Lagos&quot;, &quot;unknown-5&quot;, False))
+events.append((at(320), &quot;elif&quot;, &quot;mfa_approved&quot;, &quot;Lagos&quot;, &quot;unknown-5&quot;, False))
+# Password spray: one password against many users from one address, a few succeed.
+for i, user in enumerate([&quot;ayse&quot;, &quot;can&quot;, &quot;deniz&quot;, &quot;elif&quot;, &quot;mert&quot;, &quot;zeynep&quot;]):
+    events.append((at(400 + i), user, &quot;login_failed&quot;, &quot;Lagos&quot;, &quot;unknown-7&quot;, False))
+# Token theft: a session is used from a new place without any sign-in event for that user.
+events.append((at(490), &quot;mert&quot;, &quot;login_ok&quot;, &quot;Istanbul&quot;, &quot;laptop-4&quot;, False))
+events.append((at(500), &quot;mert&quot;, &quot;session_use&quot;, &quot;Istanbul&quot;, &quot;laptop-4&quot;, False))
+events.append((at(530), &quot;mert&quot;, &quot;session_use&quot;, &quot;Lagos&quot;, &quot;unknown-8&quot;, False))
+events.sort()
+
+def km(a, b):
+    (la1, lo1), (la2, lo2) = map(lambda c: tuple(map(math.radians, CITY[c])), (a, b))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 2 * 6371 * math.asin(math.sqrt(h))
+
+print(&quot;1. impossible travel (speed above 900 km/h between two successes)&quot;)
+last = {}
+for t, user, kind, city, device, vpn in events:
+    if kind not in (&quot;login_ok&quot;, &quot;session_use&quot;):
+        continue
+    if user in last:
+        pt, pcity, pdev = last[user]
+        hours = (t - pt).total_seconds() / 3600
+        dist = km(pcity, city)
+        if dist &gt; 50 and dist / hours &gt; 900:
+            note = &quot;  (same device, VPN: likely benign)&quot; if device == pdev and vpn else &quot;&quot;
+            print(f&quot;  {user:7} {pcity} -&gt; {city}: {dist:5.0f} km in {hours*60:3.0f} min = {dist/hours:5.0f} km/h{note}&quot;)
+    last[user] = (t, city, device)
+
+print(&quot;\n2. mfa fatigue (5 or more denied prompts, then an approval)&quot;)
+denied = defaultdict(int)
+for t, user, kind, city, device, vpn in events:
+    if kind == &quot;mfa_denied&quot;:
+        denied[user] += 1
+    elif kind == &quot;mfa_approved&quot; and denied[user] &gt;= 5:
+        print(f&quot;  {user}: {denied[user]} denied prompts, then approved from {city} on {device}&quot;)
+
+print(&quot;\n3. password spray (one source, many users, failures)&quot;)
+sources = defaultdict(set)
+for t, user, kind, city, device, vpn in events:
+    if kind == &quot;login_failed&quot;:
+        sources[device].add(user)
+for device, users in sources.items():
+    if len(users) &gt;= 5:
+        print(f&quot;  {device}: {len(users)} different users&quot;)
+
+print(&quot;\n4. session used from a device that never signed in&quot;)
+signed_in = {(user, device) for t, user, kind, city, device, vpn in events if kind == &quot;login_ok&quot;}
+for t, user, kind, city, device, vpn in events:
+    if kind == &quot;session_use&quot; and (user, device) not in signed_in:
+        print(f&quot;  {user}: session used on {device} in {city}&quot;)</code></pre>
+<pre class="out">1. impossible travel (speed above 900 km/h between two successes)
+  can     Istanbul -&gt; Frankfurt:  1861 km in  60 min =  1861 km/h  (same device, VPN: likely benign)
+  deniz   Istanbul -&gt; Singapore:  8647 km in  15 min = 34586 km/h
+  mert    Istanbul -&gt; Lagos:  4594 km in  30 min =  9188 km/h
+
+2. mfa fatigue (5 or more denied prompts, then an approval)
+  elif: 9 denied prompts, then approved from Lagos on unknown-5
+
+3. password spray (one source, many users, failures)
+  unknown-7: 6 different users
+
+4. session used from a device that never signed in
+  mert: session used on unknown-8 in Lagos</pre>
+<p>Kural 1 üç kişiyi yakaladı; <code>can</code> aynı cihazdan ve VPN’den geldiği için notla işaretlendi. <code>ayse</code> yaklaşık 700 km/sa ile eşiğin altında kaldı: eşiği düşürürsen yakalarsın ama yanlış alarm artar. Kural 2, 3 ve 4 farklı sinyallerle çalıştığı için tek bir kuralın kaçırdığını başkası görür; <code>mert</code>’i yalnız dördüncü kural (giriş olmadan oturum kullanımı) ve imkânsız seyahat birlikte ortaya çıkardı.</p>
+<p><b>Artık yapabilirsin:</b> bir SSO kaydı için dört kuralı yazmak, her biri için bir yanlış alarm ve eşiğin gerekçesini not etmek, şüphede ilk adımı (oturum kapatma, parola sıfırlama) söylemek.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>Bir kullanıcının girişi Ankara’dan, 20 dakika sonrakisi Frankfurt’tan görünüyor ve cihaz aynı. Ne yaparsın?</summary><p>Önce VPN ve vekil çıkışına bak. Aynı cihaz, kurumsal VPN ise büyük olasılıkla zararsızdır; yine de MFA sonucu ve sonraki etkinliğe bak.</p></details>
+<details><summary>Neden parola püskürtme saldırgan başına birkaç denemeyle yapılır?</summary><p>Hesap kilitleme eşiğine takılmamak için: her hesaba az, çok hesaba dağıtık dener. Bu yüzden kaynak başına farklı kullanıcı sayısına bakılır, hesap başına hataya değil.</p></details>
+<details><summary>Oturum belirteci çalınmışsa MFA neden işe yaramaz?</summary><p>MFA oturum açılırken sorulur; belirteç, açılmış bir oturumun kanıtıdır. Saldırgan onu kullanınca yeniden MFA sorulmaz. Oturumu iptal etmek ve cihaz kontrolü gerekir.</p></details></section>
+<div class="pager"><a class="btn ghost" href="mavi-9.html"><small>‹ Önceki ders</small>9. Web saldırılarını loglarda görmek</a></div></main>
+<script src="app.js"></script><script src="algo.js"></script><script src="lab-mavi.js"></script></body></html>

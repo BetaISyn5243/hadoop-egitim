@@ -261,4 +261,25 @@
     }
     draw();
   };
+  ALGOS.mavi_kimlik = root => {
+    const { c, out, say } = panel(root);
+    const items = [
+      ['ayse: İstanbul → Ankara, 30 dk arayla, aynı dizüstü', false, 'yaklaşık 700 km/sa: hızlı ama eşiğin altında; aynı cihaz, olağan bir iş gezisi ya da konum yanlışlığı olabilir.'],
+      ['can: İstanbul → Frankfurt, 1 sa arayla, aynı cihaz, şirket VPN’i', false, 'konum VPN çıkışından gelir; cihaz aynı. İmkânsız seyahat kuralının bilinen yanlış alarmı.'],
+      ['deniz: İstanbul’da telefon, 15 dk sonra Singapur’da bilinmeyen cihaz', true, 'yeni cihaz ve fiziksel olarak imkânsız hız: kimlik bilgisi çalınmış olabilir.'],
+      ['elif: 9 reddedilen MFA bildirimi, sonra Lagos’tan onay', true, 'MFA yorgunluğu: kullanıcı bıkıp onaylamış olabilir. Onayı iptal et, oturumları kapat, kullanıcıyla ara.'],
+      ['bilinmeyen cihaz: 6 farklı kullanıcıya birer başarısız giriş', true, 'parola püskürtme: tek parola, çok hesap; hesap kilitleme eşiğine takılmamak için yavaş yapılır.'],
+      ['mert: oturum Lagos’taki bilinmeyen cihazda kullanıldı, o cihazdan giriş kaydı yok', true, 'oturum belirteci çalınmış olabilir: giriş olayı olmadan oturum kullanımı. Oturumu geçersiz kıl.'],
+    ];
+    const pick = choice(c, 'Olay', items.map(([text], i) => [i, text]), () => { answer = null; draw(); });
+    let answer = null;
+    button(c, 'Şüpheli', () => { answer = true; draw(); }, 'ghost');
+    button(c, 'Normal görünüyor', () => { answer = false; draw(); }, 'ghost');
+    function draw() {
+      const [text, bad, why] = items[pick.value];
+      out.replaceChildren(code(text));
+      say.textContent = answer === null ? 'Kararını ver: bu olay şüpheli mi?' : `${answer === bad ? 'Doğru' : 'Yanlış'}: ${why}`;
+    }
+    draw();
+  };
 })();

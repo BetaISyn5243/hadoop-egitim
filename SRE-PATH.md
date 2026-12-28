@@ -60,7 +60,7 @@ use it for ordering priorities, not as a market measurement.
 Order: A before B, because incidents are detected by SLOs. 6 to 8 can be read before 5.
 D can start after lesson 3 for readers who want delivery work early.
 
-Status: lessons 1 to 10 are written, 11 to 18 are planned.
+Status: lessons 1 to 10 and 15 are written, 11 to 14 and 16 to 18 are planned (15 was written early because it needs no extra tools).
 
 ## References
 
@@ -79,7 +79,7 @@ Status: lessons 1 to 10 are written, 11 to 18 are planned.
 
 ## Backlog
 
-- Write lessons 11 to 18 (14 on backup and disaster recovery is low priority for the owner).
+- Write lessons 11 to 14 and 16 to 18 (14 on backup and disaster recovery is low priority for the owner). Lessons 11 and 12 need `terraform` and a K3s cluster, which are not installed on this PC: install them or write those lessons as a model plus a clearly marked unrun command list.
 - Run the alert rule of lesson 3 through `promtool test rules` and ship the test file with it.
 - Add a burn-rate rule to the day 9 stack and use it in the day 12 drill.
 - OpenTelemetry collector and a trace viewer in a compose lab for lesson 4.

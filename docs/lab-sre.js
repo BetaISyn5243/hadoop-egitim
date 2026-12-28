@@ -247,4 +247,18 @@
     }
     draw();
   };
+  ALGOS.sre_quorum = root => {
+    const { c, out, say } = panel(root);
+    const nodes = slider(c, 'Düğüm sayısı', 3, 9, 3, () => draw());
+    const down = slider(c, 'Çöken ya da ayrı kalan düğüm', 0, 8, 1, () => draw());
+    function draw() {
+      const n = nodes(), alive = Math.max(n - down(), 0), need = Math.floor(n / 2) + 1, tolerate = n - need;
+      const ok = alive >= need;
+      out.replaceChildren(bar('ulaşılabilir düğüm', alive, n, `${alive} / ${n}`, !ok), bar('gereken çoğunluk', need, n, String(need), false),
+        bar('dayanılan kayıp', tolerate, n, `${tolerate} düğüm`, false));
+      say.textContent = ok ? `Çoğunluk (${need}) var: yazma ve lider seçimi çalışır. ${n} düğüm en çok ${tolerate} kaybı kaldırır.`
+        : `Çoğunluk (${need}) yok: yazmalar kabul edilmez. Veri güvende kalır ama servis yazmaya kapanır. Çift sayı eklemek dayanıklılığı artırmaz: 4 düğüm de 1 kaybı kaldırır.`;
+    }
+    draw();
+  };
 })();

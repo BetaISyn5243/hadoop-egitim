@@ -1,0 +1,104 @@
+<section id="ozet"><h1>Tutarlılık, çoğunluk ve lider seçimi</h1><p class="lead">Bu dersin sonunda üç ya da beş düğümlü bir kümede biri ya da ikisi düşünce ya da ağ bölününce hangi tarafın yazmaya devam edeceğini ve nedenini söyleyebileceksin. Veri yerleşimi için <a href="tasarim-3.html">tasarım 3</a>, sistem tasarımı dilini bu derste kullanacağız.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p><b>Çoğunluk (quorum):</b> N düğümlü kümede bir işlemin kabul edilmesi için N/2’den fazla düğümün onayı gerekir. 3 düğümde 2, 5 düğümde 3. Gerekçe: iki ayrı çoğunluk aynı anda var olamaz, bu yüzden bölünen ağın iki yarısı birbirinden habersiz farklı şeyler kabul edemez.</p>
+<ul><li><b>Kaç kayıp kaldırır?</b> 3 düğüm 1, 5 düğüm 2, 7 düğüm 3. Çift sayı kazandırmaz: 4 düğüm de 1 kayıp kaldırır (çoğunluk 3).</li>
+<li><b>Lider seçimi:</b> her dönem (term) için bir lider seçilir; aday çoğunluktan oy almalı. Bir düğüm bir dönemde bir oy verir. Kayıt defteri adaydan kısa olan düğüm oy vermez, böylece onaylanmış kayıtlar kaybolmaz.</li>
+<li><b>Ağ bölünmesi:</b> çoğunluk tarafı yeni lider seçip yazmaya devam eder; azınlık tarafındaki eski lider yazmaları onaylatamaz. İki taraf da yazarsa iki gerçek doğar (split brain); çoğunluk kuralı bunu önler.</li>
+<li><b>CAP’ın pratik hali:</b> bölünme sırasında tutarlılık ile erişilebilirlik arasında seçersin. Çoğunluklu sistemler tutarlılığı seçer: azınlık tarafı yazmaya kapanır.</li>
+<li><b>Tutarlılık seviyeleri:</b> güçlü (okuyan her zaman son onaylı yazmayı görür) ile sonunda tutarlı (okuyan eski değer görebilir) arasındaki fark gecikme ve erişilebilirlikle ödenir. Hangisinin gerektiği iş kuralına bağlı: bakiye için güçlü, beğeni sayacı için sonunda tutarlı.</li></ul>
+<figure class="fig"><svg viewBox="0 0 720 150" role="img" aria-label="Ağ bölünmesinde üç düğümden ikisi bir tarafta yazmaya devam eder, tek kalan düğüm yazmayı onaylatamaz.">
+<rect class="f-hi" x="20" y="30" width="300" height="90" rx="8"/><text class="f-txt" x="170" y="62" text-anchor="middle">b, c: çoğunluk (2 / 3)</text><text class="f-txt" x="170" y="92" text-anchor="middle">yeni lider, yazma çalışır</text>
+<rect class="f-box" x="400" y="30" width="300" height="90" rx="8"/><text class="f-txt" x="550" y="62" text-anchor="middle">a: azınlık (1 / 3)</text><text class="f-bad" x="550" y="92" text-anchor="middle">yazma onaylanmaz</text>
+<path d="M330 75h60" stroke="currentColor" fill="none" stroke-dasharray="6 6"/><text class="f-txt" x="360" y="62" text-anchor="middle">bölünme</text>
+</svg><figcaption>Çoğunluk tarafı devam eder, azınlık bekler. İyileşince azınlık çoğunluğun kaydını alır.</figcaption></figure></section>
+<section id="lab"><h2>Dene</h2><p>Düğüm sayısını ve kaybı değiştir. Hangi sayıda bir düğüm daha eklemek dayanıklılığı artırmıyor?</p><div class="algo" data-algo="sre_quorum"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>quorum.py</code> adıyla kaydedip çalıştır (yalnız standart kütüphane). Küçük bir çoğunluk modeli: <b>tam Raft değildir</b> (süre aşımı, ağ gecikmesi, tam kayıt eşleştirmesi yok); yalnız “kim lider olabilir, ne onaylanmış sayılır” kurallarını gösterir.</p>
+<pre><code>class Node:
+    def __init__(self, name):
+        self.name, self.up, self.term, self.log, self.voted = name, True, 0, [], {}
+
+class Cluster:
+    &quot;&quot;&quot;A tiny majority-vote model: not full Raft, but the same rules for who may lead and what counts as committed.&quot;&quot;&quot;
+    def __init__(self, names):
+        self.nodes = {n: Node(n) for n in names}
+        self.groups = [set(names)]          # who can talk to whom
+        self.leader = None
+
+    def reachable(self, name):
+        group = next(g for g in self.groups if name in g)
+        return [self.nodes[n] for n in group if self.nodes[n].up]
+
+    def elect(self, candidate):
+        c = self.nodes[candidate]
+        peers = self.reachable(candidate)
+        c.term += 1
+        votes = 0
+        for p in peers:
+            # A voter grants one vote per term, and only to a candidate whose log is at least as long as its own.
+            if p.voted.get(c.term) is None and len(c.log) &gt;= len(p.log):
+                p.voted[c.term] = candidate
+                p.term = max(p.term, c.term)
+                votes += 1
+        won = votes &gt; len(self.nodes) // 2
+        if won:
+            self.leader = candidate
+        return won, votes
+
+    def heal(self):
+        &quot;&quot;&quot;Rejoin: followers copy the log of the leader that won a majority; uncommitted entries are dropped.&quot;&quot;&quot;
+        self.groups = [set(self.nodes)]
+        for n in self.nodes.values():
+            n.log = list(self.nodes[self.leader].log)
+
+    def write(self, value):
+        if self.leader is None or not self.nodes[self.leader].up:
+            return &quot;rejected: no leader&quot;
+        peers = self.reachable(self.leader)
+        self.nodes[self.leader].log.append(value)       # the leader always records it locally
+        if len(peers) &lt;= len(self.nodes) // 2:
+            return f&quot;not committed: only {len(peers)} of {len(self.nodes)} reachable&quot;
+        for p in peers:
+            if p.name != self.leader:
+                p.log.append(value)
+        return f&quot;committed on {len(peers)} of {len(self.nodes)}&quot;
+
+def show(step, result):
+    print(f&quot;{step:42} {result}&quot;)
+
+c = Cluster([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;])
+show(&quot;elect a&quot;, c.elect(&quot;a&quot;))
+show(&quot;write x=1 (all up)&quot;, c.write(&quot;x=1&quot;))
+c.nodes[&quot;c&quot;].up = False
+show(&quot;c stops: write x=2&quot;, c.write(&quot;x=2&quot;))
+c.nodes[&quot;b&quot;].up = False
+show(&quot;b stops too: write x=3&quot;, c.write(&quot;x=3&quot;))
+c.nodes[&quot;b&quot;].up = c.nodes[&quot;c&quot;].up = True
+
+print()
+c = Cluster([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;])
+c.elect(&quot;a&quot;); c.write(&quot;x=1&quot;)
+c.groups = [{&quot;a&quot;}, {&quot;b&quot;, &quot;c&quot;}]                  # network partition: a alone, b and c together
+show(&quot;partition: old leader a alone writes x=2&quot;, c.write(&quot;x=2&quot;))
+show(&quot;b asks for votes (reaches b, c)&quot;, c.elect(&quot;b&quot;))
+show(&quot;write x=3 through the new leader&quot;, c.write(&quot;x=3&quot;))
+print(&quot;before heal, logs:&quot;, {n: node.log for n, node in c.nodes.items()})
+c.heal()
+print(&quot;after heal, logs:&quot;, {n: node.log for n, node in c.nodes.items()})</code></pre>
+<pre class="out">elect a                                    (True, 3)
+write x=1 (all up)                         committed on 3 of 3
+c stops: write x=2                         committed on 2 of 3
+b stops too: write x=3                     not committed: only 1 of 3 reachable
+
+partition: old leader a alone writes x=2   not committed: only 1 of 3 reachable
+b asks for votes (reaches b, c)            (True, 2)
+write x=3 through the new leader           committed on 2 of 3
+before heal, logs: {&#x27;a&#x27;: [&#x27;x=1&#x27;, &#x27;x=2&#x27;], &#x27;b&#x27;: [&#x27;x=1&#x27;, &#x27;x=3&#x27;], &#x27;c&#x27;: [&#x27;x=1&#x27;, &#x27;x=3&#x27;]}
+after heal, logs: {&#x27;a&#x27;: [&#x27;x=1&#x27;, &#x27;x=3&#x27;], &#x27;b&#x27;: [&#x27;x=1&#x27;, &#x27;x=3&#x27;], &#x27;c&#x27;: [&#x27;x=1&#x27;, &#x27;x=3&#x27;]}</pre>
+<p>İlk bölümde bir düğüm düşünce yazma sürüyor (2 / 3), ikincisi düşünce onaylanmıyor (1 / 3). İkinci bölümde bölünmede <code>a</code> kendi kayıt defterine <code>x=2</code> yazıyor ama onaylanmıyor; <code>b</code> ve <code>c</code> yeni lider seçip <code>x=3</code>’ü onaylıyor. İyileşince <code>a</code>’nın onaylanmamış <code>x=2</code> kaydı atılıyor ve çoğunluğun kaydı geliyor. Bu yüzden onay almamış bir yazmaya güvenmemek gerekir.</p>
+<p>Gerçek sistemlerde aynı fikri etcd, Consul, ZooKeeper (kümeyi yönetmek için) ve çoğu dağıtık veritabanı kullanır; ayrıntılar (süre aşımı, anlık görüntü, üye değişimi) modelde yok.</p>
+<p><b>Artık yapabilirsin:</b> bir küme için düğüm sayısını, dayanılan kaybı ve bölünmede hangi tarafın yazacağını söylemek; “neden 4 değil 5 düğüm” sorusunu cevaplamak.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>5 düğümlü küme 3 + 2 olarak bölündü. Hangi taraf yazar?</summary><p>3’lük taraf: çoğunluk 3. 2’lik taraf yazmayı onaylatamaz.</p></details>
+<details><summary>İki merkezde 2 + 2 = 4 düğüm var ve merkezler arası bağ koptu. Ne olur?</summary><p>Hiçbir taraf çoğunluğa (3) ulaşmaz; ikisi de yazmaya kapanır. Bu yüzden iki merkez yerine üç merkez (2 + 2 + 1 ya da 1 + 1 + 1) tercih edilir.</p></details>
+<details><summary>Azınlık tarafındaki eski lider bölünme sırasında bir yazma kabul etti. İyileşince ne olur?</summary><p>Onay alamadığı için kayıt atılır. İstemciye “tamam” dediyse tutarlılık bozulmuş olur; bu yüzden lider ancak çoğunluk onayından sonra cevap vermelidir.</p></details></section>

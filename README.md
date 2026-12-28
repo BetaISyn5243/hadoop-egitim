@@ -137,6 +137,10 @@ Servisi ölçmek, yayınlamak, ayakta tutmak ve tasarımını savunmak. Tüm pla
 5. [Olay yönetimi ve postmortem](https://egitim.batuhanturgut.com/sre-5.html): Roller, iletişim, suçlamasız inceleme.
 6. [Timeout, retry ve yeniden deneme fırtınası](https://egitim.batuhanturgut.com/sre-6.html): Yardım eden denemeyi zarar verenden ayırmak.
 7. [Aşırı yük ve zincirleme arıza](https://egitim.batuhanturgut.com/sre-7.html): Yük atma, circuit breaker, geri basınç.
+8. [Kapasite hesabı ve yük testi](https://egitim.batuhanturgut.com/sre-8.html): Little yasası, boş pay, ilk darboğaz.
+9. [CI/CD hattı](https://egitim.batuhanturgut.com/sre-9.html): Bir kez derle, aynı paketi ilerlet, geri dönebil.
+10. [Güvenli yayın](https://egitim.batuhanturgut.com/sre-10.html): Canary, özellik bayrağı, kesintisiz şema değişikliği.
+15. [Tutarlılık, çoğunluk ve lider seçimi](https://egitim.batuhanturgut.com/sre-15.html): Ağ bölününce ne çalışır, neden.
 
 ### Savunma güvenliği (mavi takım)
 

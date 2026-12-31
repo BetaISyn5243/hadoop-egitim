@@ -282,4 +282,25 @@
     }
     draw();
   };
+  ALGOS.mavi_zafiyet = root => {
+    const { c, out, say } = panel(root);
+    const cvss = slider(c, 'CVSS puanı', 0, 10, 7.5, () => draw());
+    const epss = slider(c, 'EPSS (%)', 0, 100, 5, () => draw());
+    const kev = check(c, 'KEV listesinde', false, () => draw());
+    const net = check(c, 'internete açık varlık', false, () => draw());
+    const crit = check(c, 'kritik varlık', false, () => draw());
+    function draw() {
+      const v = cvss(), e = epss() / 100;
+      let days, why;
+      if (kev.checked) [days, why] = [7, 'bilinen biçimde sömürülüyor (KEV)'];
+      else if (e >= 0.5) [days, why] = [14, `sömürülme olasılığı yüksek (EPSS %${epss()})`];
+      else if (net.checked && v >= 9) [days, why] = [14, 'internete açık ve kritik puan'];
+      else if ((net.checked || crit.checked) && v >= 7) [days, why] = [30, 'yüksek puan, açık ya da kritik varlık'];
+      else if (crit.checked && e >= 0.1) [days, why] = [30, 'kritik varlık, bir miktar sömürülme olasılığı'];
+      else [days, why] = [90, 'olağan döngü'];
+      out.replaceChildren(bar('CVSS', v, 10, String(v), false), bar('EPSS', e, 1, `%${epss()}`, e >= 0.5), bar('yama süresi', 90 - days, 90, `${days} gün`, days <= 14));
+      say.textContent = `Süre: ${days} gün, çünkü ${why}. (Örnek politika; kendi kuruluşunun süresini kendi risk kabulüyle belirle.)`;
+    }
+    draw();
+  };
 })();

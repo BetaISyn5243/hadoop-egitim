@@ -1,0 +1,86 @@
+<section id="ozet"><h1>Zafiyet yönetimi</h1><p class="lead">Bu dersin sonunda bir tarama çıktısından, “hangisini önce yamalayayım” sorusunu CVSS, EPSS, KEV ve varlık bağlamıyla cevaplayan, süre ve gerekçe içeren bir yama listesi çıkarabileceksin. Yeni bir zafiyetin saldırıda kullanıldığını fark etmek için <a href="mavi-8.html">ağ</a> ve <a href="mavi-9.html">web günlüklerine</a> bakmak gerekir; bu ders önlemi anlatıyor.</p></section>
+<section id="kavram"><h2>Kavram</h2>
+<p>Bir tarama yüzlerce bulgu listeler; hepsini aynı hızla yamalayamazsın. Amaç: <b>gerçek riski en çok azaltan işi ilk yapmak</b>. Birkaç sinyal ve her birinin sınırı:</p>
+<table><tr><th>Sinyal</th><th>Ne söyler</th><th>Ne söylemez</th></tr>
+<tr><td><b>CVE</b></td><td>Zafiyetin herkesçe kullanılan kimliği (örnek: <code>CVE-2026-1234</code>)</td><td>Ciddiyeti ya da sömürülüp sömürülmediğini</td></tr>
+<tr><td><b>CVSS</b></td><td>Teknik ciddiyet, 0–10 (sömürme kolaylığı, etkisi)</td><td>Risk değil: senin ortamında erişilebilir mi, saldırgan kullanıyor mu bilmez</td></tr>
+<tr><td><b>EPSS</b></td><td>Önümüzdeki 30 günde sömürülme olasılığı tahmini (FIRST kuruluşu, 0–1)</td><td>Bir olasılıktır, kesinlik değil; yeni zafiyette veri azdır</td></tr>
+<tr><td><b>KEV</b></td><td>CISA’nın “gerçekte sömürüldüğü bilinen zafiyetler” kataloğu; kayıt varsa saldırgan kullanıyor demektir</td><td>Listede olmaması güvenli olduğu anlamına gelmez</td></tr>
+<tr><td><b>Varlık bağlamı</b></td><td>İnternete açık mı, kritik veri tutuyor mu, kompanzasyon (WAF, ağ ayrımı) var mı</td><td>Sende tutulur, tarayıcıdan gelmez</td></tr>
+<tr><td><b>VEX</b></td><td>Ürün üreticisinin “bu zafiyet ürünümü etkiliyor mu” beyanı (etkileniyor, etkilenmiyor, düzeltildi)</td><td>Beyan doğru olmayabilir; kanıt olarak sakla</td></tr></table>
+<h3>Önceliklendirme</h3>
+<ol><li><b>Önce KEV:</b> saldırgan zaten kullanıyor. En kısa süre.</li>
+<li><b>Sonra EPSS yüksek</b> ya da internete açık kritik puan.</li>
+<li><b>Varlığa göre ayarla:</b> kritik ve açık varlıkta CVSS 7 bile acildir; içeride, izole bir yazıcıda 9,9 bile bekleyebilir.</li>
+<li><b>VEX ile ele:</b> etkilenmeyen bulguyu listeden çıkar, ama gerekçeyi sakla.</li>
+<li><b>Yama yoksa:</b> geçici önlem (servisi kapat, erişimi sınırla, izleme kuralı yaz) ve tarih belirle.</li></ol>
+<p>Süreler kuruluşa göre değişir: aşağıdaki 7/14/30/90 gün bir <i>örnek politikadır</i>, standart değildir. KEV girişleri için CISA, federal kurumlara kendi son tarihlerini verir; özel kuruluşlar yine de bu listeyi güçlü bir sinyal olarak kullanır.</p></section>
+<section id="lab"><h2>Dene</h2><p>CVSS’i yüksek tutup KEV’i işaretle ve süreye bak. Sonra CVSS’i 9,9 yapıp varlığı içeride ve önemsiz bırak.</p><div class="algo" data-algo="mavi_zafiyet"></div></section>
+<section id="dene"><h2>Kendi bilgisayarında</h2>
+<p><code>vulns.py</code> adıyla kaydedip çalıştır (yalnız standart kütüphane). Bulgular uydurmadır: kimliklerde bilerek 2099 yılı var, gerçek CVE değildir. Aynı yedi bulguyu önce yalnız CVSS’e, sonra bağlama göre sıralar.</p>
+<pre><code># Synthetic findings. The IDs use the year 2099 on purpose: they are not real CVEs.
+findings = [
+    # id, CVSS, EPSS (chance of exploitation in the next 30 days), in KEV, asset, exposure, critical asset, VEX status
+    (&quot;CVE-2099-0001&quot;, 9.8, 0.02, False, &quot;intranet-wiki&quot;,   &quot;internal&quot;, False, &quot;affected&quot;),
+    (&quot;CVE-2099-0002&quot;, 7.5, 0.91, True,  &quot;vpn-gateway&quot;,     &quot;internet&quot;, True,  &quot;affected&quot;),
+    (&quot;CVE-2099-0003&quot;, 9.1, 0.04, False, &quot;web-frontend&quot;,    &quot;internet&quot;, False, &quot;affected&quot;),
+    (&quot;CVE-2099-0004&quot;, 8.8, 0.55, False, &quot;build-server&quot;,    &quot;internal&quot;, True,  &quot;affected&quot;),
+    (&quot;CVE-2099-0005&quot;, 9.9, 0.01, False, &quot;legacy-printer&quot;,  &quot;internal&quot;, False, &quot;affected&quot;),
+    (&quot;CVE-2099-0006&quot;, 9.8, 0.80, False, &quot;web-frontend&quot;,    &quot;internet&quot;, False, &quot;not_affected&quot;),   # vulnerable code is not reachable
+    (&quot;CVE-2099-0007&quot;, 5.3, 0.30, False, &quot;customer-db&quot;,     &quot;internal&quot;, True,  &quot;affected&quot;),
+]
+
+def deadline(cvss, epss, kev, exposure, critical):
+    &quot;&quot;&quot;Example policy, not a standard: the strongest signal sets the deadline in days.&quot;&quot;&quot;
+    if kev:
+        return 7, &quot;known exploited (KEV)&quot;
+    if epss &gt;= 0.5:
+        return 14, f&quot;EPSS {epss:.0%}&quot;
+    if exposure == &quot;internet&quot; and cvss &gt;= 9.0:
+        return 14, &quot;internet-facing and critical score&quot;
+    if (exposure == &quot;internet&quot; or critical) and cvss &gt;= 7.0:
+        return 30, &quot;high score on an exposed or critical asset&quot;
+    if critical and epss &gt;= 0.1:
+        return 30, &quot;critical asset with some exploitation chance&quot;
+    return 90, &quot;routine&quot;
+
+print(&quot;ranked by CVSS only:&quot;)
+for f in sorted(findings, key=lambda f: -f[1]):
+    print(f&quot;  {f[0]}  CVSS {f[1]:.1f}  {f[4]}&quot;)
+
+print(&quot;\nranked by context (deadline in days, reason):&quot;)
+plan = []
+skipped = []
+for fid, cvss, epss, kev, asset, exposure, critical, vex in findings:
+    if vex == &quot;not_affected&quot;:
+        skipped.append((fid, asset))
+        continue
+    days, why = deadline(cvss, epss, kev, exposure, critical)
+    plan.append((days, -epss, fid, cvss, asset, why))
+for days, _, fid, cvss, asset, why in sorted(plan):
+    print(f&quot;  {days:3} days  {fid}  CVSS {cvss:.1f}  {asset:14} {why}&quot;)
+for fid, asset in skipped:
+    print(f&quot;  excluded  {fid}  {asset}: VEX says not affected (keep the statement as evidence)&quot;)</code></pre>
+<pre class="out">ranked by CVSS only:
+  CVE-2099-0005  CVSS 9.9  legacy-printer
+  CVE-2099-0001  CVSS 9.8  intranet-wiki
+  CVE-2099-0006  CVSS 9.8  web-frontend
+  CVE-2099-0003  CVSS 9.1  web-frontend
+  CVE-2099-0004  CVSS 8.8  build-server
+  CVE-2099-0002  CVSS 7.5  vpn-gateway
+  CVE-2099-0007  CVSS 5.3  customer-db
+
+ranked by context (deadline in days, reason):
+    7 days  CVE-2099-0002  CVSS 7.5  vpn-gateway    known exploited (KEV)
+   14 days  CVE-2099-0004  CVSS 8.8  build-server   EPSS 55%
+   14 days  CVE-2099-0003  CVSS 9.1  web-frontend   internet-facing and critical score
+   30 days  CVE-2099-0007  CVSS 5.3  customer-db    critical asset with some exploitation chance
+   90 days  CVE-2099-0001  CVSS 9.8  intranet-wiki  routine
+   90 days  CVE-2099-0005  CVSS 9.9  legacy-printer routine
+  excluded  CVE-2099-0006  web-frontend: VEX says not affected (keep the statement as evidence)</pre>
+<p>Yalnız CVSS’e göre sıralarsan ilk üç sırayı içerideki bir yazıcı, bir wiki ve sömürülemeyen bir bulgu alır; gerçekten sömürülen VPN zafiyeti (CVSS 7,5) en alta yakın kalır. Bağlamla sıralayınca VPN 7 güne iner, <code>customer-db</code>’deki düşük puanlı bulgu kritik varlık olduğu için öne geçer.</p>
+<p><b>Artık yapabilirsin:</b> bir tarama çıktısını CVSS, EPSS, KEV ve varlık bilgisiyle zenginleştirip her bulgu için süre ve gerekçe yazmak; etkilenmeyen bulguyu VEX gerekçesiyle ayıklamak.</p></section>
+<section id="soru"><h2>Kendini sına</h2>
+<details><summary>CVSS 9,8 bir zafiyet ile CVSS 7,5 olup KEV’de bulunan bir zafiyet var. Hangisini önce yamalarsın?</summary><p>KEV’deki: saldırgan onu zaten kullanıyor. 9,8 olan, erişilemiyor ya da sömürü yoksa bekleyebilir.</p></details>
+<details><summary>EPSS %2 görünen bir zafiyeti neden yine de izlersin?</summary><p>EPSS bir olasılıktır ve zamanla değişir; ayrıca internete açık ya da kritik varlıkta sonucu ağırdır. Süreyi bağlam belirler, tek sinyal değil.</p></details>
+<details><summary>Tarayıcı bir kütüphanede zafiyet bildiriyor ama kodun etkilenen işlevi çağrılmıyor. Ne yaparsın?</summary><p>Çağrılmadığını doğrula, VEX beyanı (etkilenmiyor) olarak gerekçeyle kaydet ve bulguyu kapat. Beyanı sakla: denetimde kanıt olarak istenir.</p></details></section>

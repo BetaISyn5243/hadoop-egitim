@@ -93,3 +93,4 @@
 - [Ağ trafiğini izlemek](https://egitim.batuhanturgut.com/mavi-8.html): DNS ve akış kayıtları, beacon ve DNS ile veri kaçırma. Savunma güvenliği (mavi takım) yolu, ders 8.
 - [Web saldırılarını loglarda görmek](https://egitim.batuhanturgut.com/mavi-9.html): Tarama, injection denemesi, web shell, WAF. Savunma güvenliği (mavi takım) yolu, ders 9.
 - [Kimlik saldırıları](https://egitim.batuhanturgut.com/mavi-10.html): SSO, MFA, token hırsızlığı ve oturum kayıtları. Savunma güvenliği (mavi takım) yolu, ders 10.
+- [Zafiyet yönetimi](https://egitim.batuhanturgut.com/mavi-11.html): CVE, CVSS, EPSS, KEV ve yama önceliği. Savunma güvenliği (mavi takım) yolu, ders 11.
